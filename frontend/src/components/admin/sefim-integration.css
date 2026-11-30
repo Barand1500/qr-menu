@@ -957,6 +957,11 @@
   margin: 12px -20px -20px;
   border-radius: 0 0 24px 24px;
 }
+/* Kapalıyken 1px'lik kenarlık bile kalmasın (yapışkan olduğu için kaydırınca yazıların üstünden çizgi gibi geçiyordu) */
+.sf-save:not(.is-show) {
+  visibility: hidden;
+  border-top-width: 0;
+}
 .sf .ig-btn.sf-savebtn {
   color: var(--admin-btn-primary-text, #fff);
   background: var(--sf);
