@@ -1,3 +1,4 @@
+import { queueSefimOrder } from '../lib/sefim-orders.js';
 import { presencePrefs, summarizePresence } from '../lib/table-presence.js';
 import { appendLog, buildHistory, repeatCounts } from '../lib/table-people.js';
 import { logTable } from '../lib/table-session-log.js';
@@ -312,6 +313,7 @@ router.post('/resolve', async (req, res) => {
       result: true,
     }));
     await logTable(restaurantId, request.groupSlug, request.tableNumber, { k: 'done', w: me.name, r: request.id });
+    await queueSefimOrder(restaurantId, request.id, 'approved');
   }
   res.json({ ok: true });
 });

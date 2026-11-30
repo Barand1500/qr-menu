@@ -1133,3 +1133,14 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Backend: `SefimMap.manual` (şema değişti → deploy'da `npm run setup`), `kind='skip'` satırı = "bu ürünü alma". `planSync` artık atlananlara dokunmuyor, elle bağlananın menüdeki adını koruyor (ad güncellenmez), her Şefim ürünü için durum satırı üretiyor (new/link/update/same/skip/gone), `restrictPlan` ile yalnızca seçilenler uygulanabiliyor. Yeni uçlar: `GET /api/admin/sefim/review`, `GET /api/admin/sefim/local`, `POST /api/admin/sefim/items/:sid {action: link|new|skip|unskip|apply, localId}`, `POST /api/admin/sefim/apply {sids}`.
 - Panel (SefimIntegration.tsx + css baştan): başlıkta durum + mini hat + aç/kapa (anında kaydeder); sekmeler Gelenler / Ayarlar / Geçmiş. Gelenler: durum süzgeçleri (Bekleyen, Yeni, Eşleşme önerisi, Değişen, Kalkan, Güncel, Alınmayan), arama, grup seçimi; her satırda Şefim'den gelen → menüdeki karşılığı ve Ekle/Bağla/Alma, Onayla/Değiştir, Uygula, Gizle/Dokunma, Geri al; seçip "Seçilenleri uygula" ya da "Hepsini uygula". Bağla penceresi (AdminOverlay; X/Escape ile kapanır): menüde arama, benzer adlar üstte, "Yeni ürün olarak ekle". Ayarlar kocaman kartlar yerine satır + segment düğmeleri; ince ayarlar anahtarlarla.
 - Doğrulama: backend tsc, test:sefim (elle bağlama/adın korunması, atla, geri al + yalnızca o ürünü uygula, aynı adlıyı yine de yeni ekle, yetkisiz ürün/bağlama 400), test:garson; frontend tsc + vite build; panel fixture 1280/390/320 açık/koyu: kurulum, gelenler, bağla penceresi, seçim çubuğu, ayarlar, geçmiş — taşma ve konsol hatası yok. Canlı veritabanı ve gerçek Şefim verisiyle denenmedi.
+
+## 2026-11-30 — Sipariş yönü (QR menü → Şefim) planlandı
+- Amaç: QR siparişi isteğe bağlı olarak Şefim'e kendiliğinden düşsün (masaya ya da ayrı QR masasına; mutfak fişi ayarlı; açık adisyon varsa ona eklenir).
+- Şefim'in sipariş tabloları (BillHeader, OrderHeader, Bill, PrintJob) incelendi, yazma tarifi çıkarıldı: `docs/sefim-entegrasyon/SIPARIS-YONU.md`.
+- Doğrulanan: şirket bilgisayarında elle yazma denemesi başarılı (S-20 → 100,00 "QR MENU", Keşkül + Sütlaç). Mutfak fişi ve hesap kapatma henüz denenmedi.
+- Kalan: sunucu kuyruğu, Çırak yazıcısı, panel ayarları, garson ekranı bilgisi (kod yazılmadı).
+
+## 2026-11-30 — Sipariş yönü: sunucu kuyruğu
+- Ayrıntı: `docs/sefim-entegrasyon/SIPARIS-YONU.md` → "Sunucu kısmı". Yeni tablo `SefimOrder` (deploy'da `npm run setup`), `lib/sefim-orders.ts`, Çırak uçları `/api/sefim/orders`, panel uçları `/api/admin/sefim/orders`. Ayar varsayılan kapalı; kapalıyken sipariş akışı aynen eskisi gibi.
+- Doğrulama: backend tsc; test:sefim (yeni sefim-orders testi: masa adı, porsiyon eşleme, onay bekletme, tekrar koruması, eksik ürün, yönetici siparişi hariç, yeniden deneme, zaman aşımı, başka restoran); test:garson geçti. Gerçek veritabanında ve Çırak ile denenmedi (Çırak kısmı henüz yok).
+- Kalan: Çırak yazıcısı, panel ayarları/listesi, garson ekranı bilgisi.

@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
 import { allowCustomerEmailRequest as allow } from '../lib/customer-email.js';
 import { adminState, applyNow, applyOnly, createPairCode, itemAction, ItemError, linkFromToken, localProducts, pairWithCode, previewOps, receivePush, reviewData, saveSettings, unlink } from '../lib/sefim-link.js';
+import { bridgeOrders, orderAction, recentOrders, reportOrder } from '../lib/sefim-orders.js';
 
 /** Çırak (restoran bilgisayarındaki köprü) bu uçları kullanır: /api/sefim/... */
 export const sefimBridgeRouter = Router();
@@ -27,6 +28,21 @@ sefimBridgeRouter.post('/push', async (req, res) => {
     console.error('[sefim] push', e);
     res.status(500).json({ message: 'Sunucu görüntüyü işleyemedi.' });
   }
+});
+
+/** Sipariş yönü: Çırak birkaç saniyede bir bekleyen siparişleri alır, Şefim'e yazar, sonucu bildirir. */
+sefimBridgeRouter.get('/orders', async (req, res) => {
+  if (!allow(`sefim-orders:${req.ip || 'unknown'}`, 1200)) return res.status(429).json({ message: 'Çok sık istek.' });
+  const link = await linkFromToken(req.headers.authorization);
+  if (!link) return res.status(401).json({ message: 'Bağlantı anahtarı geçersiz.', code: 'UNLINKED' });
+  res.json(await bridgeOrders(link.restaurantId));
+});
+
+sefimBridgeRouter.post('/orders/result', async (req, res) => {
+  const link = await linkFromToken(req.headers.authorization);
+  if (!link) return res.status(401).json({ message: 'Bağlantı anahtarı geçersiz.', code: 'UNLINKED' });
+  if (!(await reportOrder(link.restaurantId, req.body))) return res.status(404).json({ message: 'Sipariş bulunamadı.' });
+  res.json({ ok: true });
 });
 
 /** Panel: /api/admin/sefim/... */
@@ -101,6 +117,19 @@ sefimAdminRouter.post('/apply', async (req, res) => {
   } catch {
     res.status(500).json({ message: 'Menü güncellenemedi. Hiçbir değişiklik yarım kalmadı; tekrar deneyin.' });
   }
+});
+
+sefimAdminRouter.get('/orders', async (req, res) => {
+  const id = await rid(req, res);
+  if (id) res.json(await recentOrders(id));
+});
+
+/** Düşmeyen sipariş: retry (tekrar dene) · dismiss (elle girdim, listeden kaldır) */
+sefimAdminRouter.post('/orders/:oid', async (req, res) => {
+  const id = await rid(req, res);
+  if (!id) return;
+  if (!(await orderAction(id, Number(req.params.oid), String(req.body?.action || '')))) return res.status(400).json({ message: 'Bu sipariş için bu işlem yapılamaz.' });
+  res.json(await recentOrders(id));
 });
 
 sefimAdminRouter.delete('/', async (req, res) => {

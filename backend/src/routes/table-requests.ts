@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
+import { queueSefimOrder } from '../lib/sefim-orders.js';
 
 const router = Router();
 router.use(authRequired);
@@ -120,6 +121,7 @@ router.patch('/:id/read', async (req, res) => {
     where: { id },
     data: { isRead: true },
   });
+  if (!existing.isRead) await queueSefimOrder(restaurantId!, id, 'approved');
   res.json(updated);
 });
 

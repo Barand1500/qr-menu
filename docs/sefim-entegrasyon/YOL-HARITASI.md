@@ -136,7 +136,7 @@ Gruplar: `$Trendyol`, `$Yemeksepeti`, `$Getir`, `$MigrosYemek`, `$KUVER` (adı `
 ## 10. Sıradaki olası işler (henüz yapılmadı)
 - Fiyat değişikliklerini mevcut fiyat geçmişine (PriceChange) "Şefim eşitlemesi" olarak yazmak.
 - Çırak için kod imzalama sertifikası (SmartScreen uyarısını kaldırır).
-- Sipariş yönü (QR menü siparişini Şefim'e yazmak) — Şefim'e yazmayı gerektirir, ayrıca konuşulmalı.
+- Sipariş yönü (QR menü → Şefim): ayrıntılı plan ve yazma tarifi `SIPARIS-YONU.md` içinde (elle deneme 2026-11-30 başarılı, kod henüz yok).
 
 ## 11. Güvenlik
 

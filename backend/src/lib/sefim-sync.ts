@@ -136,7 +136,46 @@ export type SefimSettings = {
   newVisible: boolean;
   tidyNames: boolean;
   autoApply: boolean;
+  /** Sipariş yönü: QR siparişlerini Şefim'e yazma (varsayılan kapalı) */
+  orders: OrderSettings;
 };
+
+export type OrderSettings = {
+  enabled: boolean;
+  /** table = masanın kendi adisyonu, separate = tek bir ayrı Şefim masası */
+  target: 'table' | 'separate';
+  separateTable: string;
+  /** approved = garson "Hallettim" deyince, instant = sipariş gelir gelmez */
+  when: 'approved' | 'instant';
+  /** Mutfak fişi (Şefim PrintJob) */
+  print: boolean;
+  /** Fişi basacak Şefim bilgisayarı; boşsa Çırak son kullanılanı seçer */
+  computerName: string;
+  /** QR masa grubu (slug) → Şefim masa öneki, ör. salon → "S-" ("Salon 5" → "S-5") */
+  tables: Record<string, string>;
+};
+
+export const DEFAULT_ORDER_SETTINGS: OrderSettings = { enabled: false, target: 'table', separateTable: 'QR MENÜ', when: 'approved', print: true, computerName: '', tables: {} };
+
+export function normalizeOrderSettings(raw: unknown): OrderSettings {
+  const r = obj(raw);
+  const d = DEFAULT_ORDER_SETTINGS;
+  const tables: Record<string, string> = {};
+  for (const [k, v] of Object.entries(obj(r.tables)).slice(0, 100)) {
+    const key = str(k, 100);
+    const val = str(v, 40);
+    if (key && val) tables[key] = val;
+  }
+  return {
+    enabled: r.enabled === true,
+    target: r.target === 'separate' ? 'separate' : 'table',
+    separateTable: str(r.separateTable, 40) || d.separateTable,
+    when: r.when === 'instant' ? 'instant' : 'approved',
+    print: typeof r.print === 'boolean' ? r.print : d.print,
+    computerName: str(r.computerName, 60),
+    tables,
+  };
+}
 
 export const DEFAULT_SETTINGS: SefimSettings = {
   enabled: true,
@@ -149,6 +188,7 @@ export const DEFAULT_SETTINGS: SefimSettings = {
   newVisible: true,
   tidyNames: true,
   autoApply: true,
+  orders: DEFAULT_ORDER_SETTINGS,
 };
 
 export function normalizeSettings(raw: unknown): SefimSettings {
@@ -167,6 +207,7 @@ export function normalizeSettings(raw: unknown): SefimSettings {
     newVisible: bool(r.newVisible, d.newVisible),
     tidyNames: bool(r.tidyNames, d.tidyNames),
     autoApply: bool(r.autoApply, d.autoApply),
+    orders: normalizeOrderSettings(r.orders),
   };
 }
 

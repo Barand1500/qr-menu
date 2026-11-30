@@ -99,6 +99,7 @@ import {
   parseWelcomeCupsConfig,
 } from '../lib/welcome-cups-config.js';
 import { activeOptionGroups } from '../lib/product-options.js';
+import { queueSefimOrder } from '../lib/sefim-orders.js';
 
 /** Müşteriye yalnızca açık ve içeriği olan kart gider; metinler istenen dile çevrilmiş gelir. */
 function publicContactCard(raw: string | null | undefined, dict: Awaited<ReturnType<typeof loadDict>>, lang: string) {
@@ -1556,6 +1557,9 @@ router.post('/:slug/table-request', async (req, res) => {
       orderJson,
     },
   });
+
+  // Vega Şefim sipariş yönü açıksa kuyruğa al (ayar kapalıysa hiçbir şey yapmaz)
+  if (orderJson) await queueSefimOrder(restaurant.id, row.id, 'created');
 
   // Masa görünümü: oturumu aç + müşteri siparişini ekle
   if (masa !== 'admin') {

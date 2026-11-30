@@ -52,6 +52,7 @@ model Restaurant {
   priceChanges   PriceChange[]
   sefimLink      SefimLink?
   sefimMaps      SefimMap[]
+  sefimOrders    SefimOrder[]
 
   @@map("restoranlar")
 }
@@ -559,4 +560,32 @@ model SefimMap {
   @@unique([restaurantId, kind, sefimKey])
   @@index([restaurantId, kind, localId])
   @@map("sefim_esler")
+}
+
+/// Şefim'e yazılacak QR siparişleri (sipariş yönü). Çırak "pending" olanları alır, yazar, sonucu bildirir.
+/// status: held (garson onayı bekliyor) | pending (Çırak'a verilecek) | sent (Şefim'e düştü) | failed (düşmedi, elle girilmeli) | cancelled
+model SefimOrder {
+  id           Int       @id @default(autoincrement())
+  restaurantId Int       @map("restoran_id")
+  /// Kaynak garson çağrısı (masa_cagrilari.id); aynı sipariş iki kez kuyruğa girmez
+  requestId    Int       @map("cagri_id")
+  tableNumber  String    @map("masa_no") @db.VarChar(40)
+  groupSlug    String?   @map("grup_slug") @db.VarChar(100)
+  /// Şefim'deki masa adı (ör. S-5)
+  sefimTable   String    @map("sefim_masa") @db.VarChar(50)
+  status       String    @default("held") @db.VarChar(12)
+  /// {lines:[{pid,name,c1,c2,options,price,qty,comment}], print, computerName}
+  payload      Json      @map("icerik")
+  error        String?   @map("hata") @db.VarChar(300)
+  tries        Int       @default(0) @map("deneme")
+  /// Şefim adisyon Id'si (yazıldıysa)
+  sefimBillId  Int?      @map("sefim_adisyon")
+  createdAt    DateTime  @default(now()) @map("olusturma")
+  sentAt       DateTime? @map("gonderim")
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, requestId])
+  @@index([restaurantId, status])
+  @@map("sefim_siparisler")
 }

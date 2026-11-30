@@ -248,7 +248,7 @@ export async function receivePush(link: LinkRow, body: unknown) {
   const now = new Date();
   const settings = normalizeSettings(link.settings);
   let hash = link.snapshotHash;
-  const config = { groups: settings.groups, settingsVer: link.settingsVer, intervalSec: PUSH_INTERVAL_SEC, paused: !settings.enabled };
+  const config = { groups: settings.groups, settingsVer: link.settingsVer, intervalSec: PUSH_INTERVAL_SEC, paused: !settings.enabled, orders: settings.orders.enabled };
   const version = typeof b.version === 'string' ? b.version.slice(0, 40) : link.bridgeVersion;
   if (b.bye === true) {
     await prisma.sefimLink.update({ where: { restaurantId: link.restaurantId }, data: { bridgeNote: CLOSED_NOTE, bridgeVersion: version } });
@@ -327,7 +327,9 @@ export async function saveSettings(restaurantId: number, raw: unknown): Promise<
   const next = normalizeSettings(raw);
   const prev = normalizeSettings(link.settings);
   if (JSON.stringify(prev) === JSON.stringify(next)) return next;
-  await prisma.sefimLink.update({ where: { restaurantId }, data: { settings: next as unknown as Prisma.InputJsonValue, settingsVer: { increment: 1 } } });
+  // Yalnızca sipariş ayarı değiştiyse menü görüntüsünü yeniden istemeye gerek yok
+  const menuChanged = JSON.stringify({ ...prev, orders: null }) !== JSON.stringify({ ...next, orders: null });
+  await prisma.sefimLink.update({ where: { restaurantId }, data: { settings: next as unknown as Prisma.InputJsonValue, ...(menuChanged ? { settingsVer: { increment: 1 } } : {}) } });
   return next;
 }
 
