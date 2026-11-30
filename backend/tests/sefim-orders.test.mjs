@@ -157,4 +157,16 @@ third.createdAt = new Date(Date.now() - 21 * 60_000);
 assert.equal((await bridgeOrders(1)).orders.length, 0, 'çok bekleyen sipariş geç düşmesin');
 assert.equal(third.status, 'failed');
 
+// ── masa grupları Şefim'den geldiyse önek yazmaya gerek yok
+const tablesSnap = JSON.stringify({ groups: [], templates: [], products: [durum, kahve], notes: [], scope: null, tables: [{ id: 3, name: 'SALON', prefix: 'S-', count: 20 }, { id: 1005, name: 'VIP', prefix: 'PATRON,MÜZİSYEN', count: 0 }] });
+T.link = { restaurantId: 1, tokenHash: 'x', snapshot: tablesSnap, settings: { orders: { ...o, tables: {}, when: 'instant' } } };
+T.requests.push({ id: 10, restaurantId: 1, tableNumber: '2', groupSlug: 'vip', orderJson: JSON.stringify({ items: [{ productId: 11, name: 'Türk Kahvesi', qty: 1, price: 60 }] }) });
+T.requests.push({ id: 11, restaurantId: 1, tableNumber: 's-7', groupSlug: 'salon', orderJson: JSON.stringify({ items: [{ productId: 11, name: 'Türk Kahvesi', qty: 1, price: 60 }] }) });
+T.requests.push({ id: 12, restaurantId: 1, tableNumber: 's-21', groupSlug: 'salon', orderJson: JSON.stringify({ items: [{ productId: 11, name: 'Türk Kahvesi', qty: 1, price: 60 }] }) });
+for (const id of [10, 11, 12]) await queueSefimOrder(1, id, 'created');
+const byReq = (id) => T.orders.find((x) => x.requestId === id);
+assert.equal(byReq(10).sefimTable, 'MÜZİSYEN', 'adlı masa');
+assert.equal(byReq(11).sefimTable, 'S-7', 'numaralı masa');
+assert.equal(byReq(12).status, 'failed', "Şefim'de olmayan masa numarası elle girilir");
+
 console.log('sefim-orders testleri geçti');

@@ -128,6 +128,7 @@ export default function BarcodePage() {
   const [styles, setStyles] = useState<GroupStyles>(initial.styles);
   const [groupsReady, setGroupsReady] = useState(false);
   const [groupsReadOk, setGroupsReadOk] = useState(false);
+  const [fromSefim, setFromSefim] = useState(false);
   const [selectedTable, setSelectedTable] = useState<number | null>(null);
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
   const [campaignState, setCampaignState] = useState<
@@ -192,11 +193,13 @@ export default function BarcodePage() {
         styles?: Record<string, Partial<TableStyle>>;
       }[];
       activeGroupId: string;
+      fromSefim?: boolean;
     }>('/api/admin/barcode/table-groups', { signal: abort.signal })
       .then((d) => {
         if (abort.signal.aborted) return;
         if (!d.groups?.length) throw new Error('Masa grupları alınamadı.');
         setGroupsReadOk(true);
+        setFromSefim(Boolean(d.fromSefim));
         setGroups(
           d.groups.map((g) => ({
             id: g.id,
@@ -945,6 +948,7 @@ export default function BarcodePage() {
                   setSelectedTable(n);
                   setCallHighlight(null);
                 }}
+                fromSefim={fromSefim}
               />
             )}
             {mode === 'campaign' && (

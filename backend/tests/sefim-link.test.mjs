@@ -35,13 +35,15 @@ await build({
 });
 
 // ── basit bellek içi Prisma
-const tables = { sefimLink: [], sefimMap: [], group: [], product: [], currency: [], restaurant: [{ id: 1, name: 'Test Dürüm' }] };
+const tables = { sefimLink: [], sefimMap: [], group: [], product: [], currency: [], qrTableGroup: [{ id: 1, restaurantId: 1, slug: 'salon', name: 'Salon', tableCount: 12, prefix: '', sortOrder: 0, tableStyles: { 3: { colorId: 'mavi' } } }, { id: 2, restaurantId: 1, slug: 'teras', name: 'Teras', tableCount: 8, prefix: '', sortOrder: 1, tableStyles: {} }], sefimOrder: [], restaurant: [{ id: 1, name: 'Test Dürüm' }] };
 let seq = 100;
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 const matches = (row, where = {}) =>
   Object.entries(where).every(([k, v]) => {
     if (k === 'restaurantId_kind_sefimKey') return row.restaurantId === v.restaurantId && row.kind === v.kind && row.sefimKey === v.sefimKey;
     if (k === 'NOT') return !matches(row, v);
+    if (k === 'restaurantId_slug') return row.restaurantId === v.restaurantId && row.slug === v.slug;
+    if (v && typeof v === 'object' && Array.isArray(v.in)) return v.in.includes(row[k]);
     if (v && typeof v === 'object' && !(v instanceof Date) && 'gt' in v) return row[k] > v.gt;
     return row[k] === v;
   });
@@ -110,6 +112,8 @@ const db = {
   group: model('group', () => ({ isActive: true, parentId: null })),
   product: model('product', () => ({ isActive: true, optionGroups: [] })),
   currency: model('currency', () => ({ isActive: true })),
+  qrTableGroup: model('qrTableGroup'),
+  sefimOrder: model('sefimOrder'),
   $transaction: async (fn) => fn(db),
 };
 tables.currency.push({ id: 1, code: 'TRY', isActive: true });
@@ -289,6 +293,26 @@ try {
   assert.ok(tables.product.some((p) => p.i18n.tr.name === 'Cola Zero'));
   assert.equal((await call('POST', '/api/admin/sefim/items/999999', { action: 'link', localId: 900 }, admin)).status, 400, 'listede olmayan ürün');
   assert.equal((await call('POST', '/api/admin/sefim/items/502', { action: 'link', localId: 424242 }, admin)).status, 400, 'menüde olmayan ürüne bağlanamaz');
+
+  // 6b) masa grupları Şefim'den gelsin: Salon güncellenir (stil korunur), Teras kalkar, VIP adlı masalarla gelir, JOKER (masasız) atlanır
+  const groupsBefore = tables.qrTableGroup.length;
+  state = (await call('PUT', '/api/admin/sefim/settings', { ...state.settings, tableGroups: 'keep' }, admin)).body;
+  const withTables = { ...snapshot, tables: [{ id: 1, name: 'BAHÇE', prefix: 'B-', count: 24 }, { id: 3, name: 'SALON', prefix: 'S-', count: 20 }, { id: 1005, name: 'VIP', prefix: 'PATRON,MÜZİSYEN', count: 0 }, { id: 1006, name: 'JOKER', prefix: '', count: 0 }] };
+  await call('POST', '/api/sefim/push', { snapshot: withTables }, bearer);
+  assert.equal(tables.qrTableGroup.length, groupsBefore, 'mevcut dursun iken gruplara dokunulmaz');
+  state = (await call('PUT', '/api/admin/sefim/settings', { ...state.settings, tableGroups: 'sefim' }, admin)).body;
+  assert.deepEqual(tables.qrTableGroup.map((g) => g.slug).sort(), ['bahce', 'salon', 'vip'], 'Şefim gruplarıyla aynı');
+  const salon = tables.qrTableGroup.find((g) => g.slug === 'salon');
+  assert.equal(salon.tableCount, 20);
+  assert.equal(salon.prefix, 's');
+  assert.equal(salon.name, 'Salon');
+  assert.equal(salon.tableStyles[3].colorId, 'mavi', 'masa tasarımı korunur');
+  const vip = tables.qrTableGroup.find((g) => g.slug === 'vip');
+  assert.equal(vip.tableCount, 2);
+  assert.equal(vip.tableStyles[2].name, 'MÜZİSYEN');
+  assert.equal(state.tables.length, 3);
+  assert.equal(state.qrGroups.length, 3);
+  assert.deepEqual(state.orders, []);
 
   // 7) bağlantıyı kes → eski anahtar çalışmaz
   state = (await call('DELETE', '/api/admin/sefim', null, admin)).body;

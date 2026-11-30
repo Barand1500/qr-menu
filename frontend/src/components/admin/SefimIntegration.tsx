@@ -39,7 +39,19 @@ export type SefimSettings = {
   newVisible: boolean;
   tidyNames: boolean;
   autoApply: boolean;
+  orders: OrderSettings;
+  tableGroups: 'sefim' | 'keep';
 };
+type OrderSettings = {
+  enabled: boolean;
+  target: 'table' | 'separate';
+  separateTable: string;
+  when: 'approved' | 'instant';
+  print: boolean;
+  computerName: string;
+  tables: Record<string, string>;
+};
+type OrderRow = { id: number; table: string; group: string | null; sefimTable: string; status: 'held' | 'pending' | 'sent' | 'failed' | 'cancelled'; error: string | null; at: string; lines: { name: string; qty: number }[] };
 type Summary = { create: number; update: number; price: number; link: number; hide: number; show: number; groups: number; same: number; total: number };
 type HistoryEntry = { at: string; ok: boolean; auto: boolean; summary?: Summary; error?: string; warnings?: string[] };
 type SefimState = {
@@ -58,6 +70,11 @@ type SefimState = {
   waitingGroups: string[];
   preview: { summary: Summary; warnings: string[]; pending: boolean } | null;
   history: HistoryEntry[];
+  /** Şefim masa grupları */
+  tables: { slug: string; name: string; count: number; sefim: string }[];
+  /** Menüdeki QR masa grupları */
+  qrGroups: { slug: string; name: string; example: string }[];
+  orders: OrderRow[];
 };
 type Status = 'new' | 'link' | 'update' | 'same' | 'skip' | 'gone';
 export type ReviewItem = {
@@ -209,6 +226,16 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
     }
   }
   /** Tek ürün kararı: link · new · skip · unskip · apply */
+  async function orderAct(id: number, action: 'retry' | 'dismiss') {
+    try {
+      await api(`/api/admin/sefim/orders/${id}`, { method: 'POST', body: JSON.stringify({ action }) });
+      toast(action === 'retry' ? "Sipariş yeniden Şefim'e gönderilecek." : 'Sipariş listeden kaldırıldı.');
+      await load();
+    } catch (e) {
+      toast(apiError(e), true);
+    }
+  }
+
   async function act(sid: number, action: 'link' | 'new' | 'skip' | 'unskip' | 'apply', localId?: number) {
     setRowBusy(sid);
     try {
@@ -290,6 +317,7 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
     save,
     apply,
     act,
+    orderAct,
     newCode,
     unlinkNow,
     reset: () => state && setDraft(state.settings),
@@ -338,6 +366,152 @@ function Row({ title, hint, children, stack, block }: { title: string; hint?: Re
       </div>
       <div className="sf-row__ctl">{children}</div>
     </div>
+  );
+}
+
+/* ───────────── Sipariş yönü ve masa grupları ───────────── */
+const ORDER_STATUS: Record<OrderRow['status'], string> = {
+  held: 'Garson onayı bekliyor',
+  pending: "Şefim'e gidiyor",
+  sent: "Şefim'e düştü",
+  failed: 'Düşmedi, elle girin',
+  cancelled: 'Kapatıldı',
+};
+
+function OrderSettingsRows({ h }: { h: SefimHook }) {
+  const s = h.state!;
+  const d = h.draft!;
+  const o = d.orders;
+  const setO = (patch: Partial<OrderSettings>) => h.setDraft({ ...d, orders: { ...o, ...patch } });
+  const fromSefim = d.tableGroups === 'sefim' && s.tables.length > 0;
+  const tableSummary = s.tables.map((t) => `${t.name} ${t.count}`).join(' · ');
+  const unmapped = o.target === 'table' && !fromSefim ? s.qrGroups.filter((g) => !o.tables[g.slug]) : [];
+  const recent = s.orders.filter((x) => x.status !== 'cancelled').slice(0, 5);
+  return (
+    <>
+      <Row
+        title="Masa grupları"
+        hint={
+          s.tables.length
+            ? d.tableGroups === 'sefim'
+              ? `Barkod Yazdır'daki gruplar Şefim ile aynı: ${tableSummary}`
+              : `Şefim'de: ${tableSummary}`
+            : "Çırak'ın yeni sürümü bağlanınca Şefim'deki masa grupları burada görünür."
+        }
+        stack
+      >
+        <Seg
+          label="Masa grupları"
+          value={d.tableGroups}
+          onChange={(tableGroups) => h.setDraft({ ...d, tableGroups })}
+          options={[
+            { id: 'sefim', label: "Şefim'den gelsin" },
+            { id: 'keep', label: 'Mevcut dursun' },
+          ]}
+        />
+      </Row>
+      <Row title="QR siparişleri Şefim'e düşsün" hint={o.enabled ? 'Sipariş Şefim\'de "QR MENÜ" adıyla görünür.' : 'Kapalıyken siparişler yalnızca garson ekranına gelir.'}>
+        <Toggle on={o.enabled} onChange={(enabled) => setO({ enabled })} label="QR siparişleri Şefim'e düşsün" />
+      </Row>
+      {o.enabled ? (
+        <div className="sf-fine sf-orders">
+          <Row
+            title="Nereye düşsün?"
+            hint={o.target === 'table' ? 'Masada açık adisyon varsa ona eklenir, yoksa yeni adisyon açılır.' : "Bütün QR siparişleri Şefim'de tek bir masada toplanır."}
+            stack
+          >
+            <Seg
+              label="Siparişin düşeceği yer"
+              value={o.target}
+              onChange={(target) => setO({ target })}
+              options={[
+                { id: 'table', label: 'Kendi masasına' },
+                { id: 'separate', label: 'Ayrı QR masasına' },
+              ]}
+            />
+          </Row>
+          {o.target === 'separate' ? (
+            <Row title="Şefim'deki masa adı" hint="Şefim'de bu adla bir masa açılır (ör. QR MENÜ)." stack>
+              <input className="sf-input" value={o.separateTable} maxLength={40} aria-label="Şefim'deki masa adı" onChange={(e) => setO({ separateTable: e.target.value })} />
+            </Row>
+          ) : fromSefim ? null : (
+            <Row
+              title="Masa eşleşmesi"
+              hint={
+                unmapped.length
+                  ? `${unmapped.length} grubun Şefim karşılığı yok; bu gruplardan gelen sipariş elle girilir. Masa gruplarını "Şefim'den gelsin" yaparsanız kendiliğinden eşleşir.`
+                  : 'Örn. Salon için "S-" yazılırsa Salon 5, Şefim\'de S-5 olur.'
+              }
+              block
+            >
+              <div className="sf-map">
+                {s.qrGroups.map((g) => (
+                  <label key={g.slug}>
+                    <span>{g.name}</span>
+                    <input
+                      className="sf-input"
+                      value={o.tables[g.slug] || ''}
+                      placeholder="Şefim öneki, ör. S-"
+                      maxLength={40}
+                      onChange={(e) => {
+                        const tables = { ...o.tables };
+                        if (e.target.value.trim()) tables[g.slug] = e.target.value;
+                        else delete tables[g.slug];
+                        setO({ tables });
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+            </Row>
+          )}
+          <Row
+            title="Ne zaman düşsün?"
+            hint={o.when === 'approved' ? 'Garson "Hallettim" deyince. Şaka siparişler Şefim\'e gitmez.' : 'Müşteri gönderir göndermez.'}
+            stack
+          >
+            <Seg
+              label="Gönderme anı"
+              value={o.when}
+              onChange={(when) => setO({ when })}
+              options={[
+                { id: 'approved', label: 'Garson onaylayınca' },
+                { id: 'instant', label: 'Hemen' },
+              ]}
+            />
+          </Row>
+          <Row title="Mutfak fişi çıksın" hint="Şefim, kendi siparişlerindeki gibi mutfak yazıcısına basar.">
+            <Toggle on={o.print} onChange={(print) => setO({ print })} label="Mutfak fişi çıksın" />
+          </Row>
+          {recent.length ? (
+            <div className="sf-orderlist" aria-label="Son QR siparişleri">
+              {recent.map((x) => (
+                <div key={x.id} className={`sf-order is-${x.status}`}>
+                  <div>
+                    <b>{x.sefimTable || x.table}</b>
+                    <small>
+                      {x.lines.map((l) => `${l.qty}× ${l.name}`).join(', ')} · {ago(x.at)}
+                    </small>
+                    {x.status === 'failed' && x.error ? <small className="sf-order__err">{x.error}</small> : null}
+                  </div>
+                  <span className="sf-order__st">{ORDER_STATUS[x.status]}</span>
+                  {x.status === 'failed' ? (
+                    <span className="sf-order__btns">
+                      <button type="button" className="ig-btn ig-btn--ghost" onClick={() => void h.orderAct(x.id, 'retry')}>
+                        Tekrar dene
+                      </button>
+                      <button type="button" className="ig-btn ig-btn--ghost" onClick={() => void h.orderAct(x.id, 'dismiss')}>
+                        Elle girdim
+                      </button>
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -868,6 +1042,8 @@ function SettingsTab({ h }: { h: SefimHook }) {
           </div>
         ) : null}
       </Row>
+
+      <OrderSettingsRows h={h} />
 
       <button type="button" className="sf-more" onClick={() => setMore(!more)} aria-expanded={more}>
         İnce ayarlar <ChevronDown size={16} className={more ? 'is-up' : ''} aria-hidden />

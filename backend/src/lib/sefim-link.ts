@@ -8,12 +8,15 @@ import { prisma } from './prisma.js';
 import { getByLang } from './i18n-json.js';
 import { ensureDefaultCurrency } from './currencies.js';
 import { normalizeOptionGroups } from './product-options.js';
+import { tableCode } from './table-floor.js';
+import { recentOrders } from './sefim-orders.js';
 import {
   isSystemGroup,
   normalizeSettings,
   tidyName,
   parseSnapshot,
   planSync,
+  planTableGroups,
   productShape,
   restrictPlan,
   snapshotKey,
@@ -276,6 +279,7 @@ export async function receivePush(link: LinkRow, body: unknown) {
         ...(hash !== link.snapshotHash ? { snapshot: JSON.stringify(snapshot), snapshotHash: hash, snapshotAt: now } : {}),
       },
     });
+    if (hash !== link.snapshotHash && settings.tableGroups === 'sefim') await syncTableGroups(link.restaurantId, snapshot, settings).catch((e) => console.error('[sefim] masa grupları', e));
   }
   let applied: { summary: PlanSummary; warnings: string[] } | null = null;
   let error = '';
@@ -319,6 +323,11 @@ export async function adminState(restaurantId: number) {
     waitingGroups: snapshot ? [...wanted].filter((g) => !(snapshot.scope ?? snapshot.groups.filter((x) => !isSystemGroup(x.name)).map((x) => x.name)).includes(g)) : [],
     preview: planned ? { summary: planned.plan.summary, warnings: planned.plan.warnings, pending: settings.enabled && planned.plan.ops.some((o) => o.k !== 'linkGroup') } : null,
     history: Array.isArray(link.history) ? (link.history as unknown as HistoryEntry[]) : [],
+    /** Şefim masa grupları (barkod sayfası ve sipariş masası için) */
+    tables: snapshot ? planTableGroups(snapshot.tables, settings.tidyNames).map((g) => ({ slug: g.slug, name: g.name, count: g.count, sefim: g.names ? g.names.join(', ') : `${g.sefimPrefix}1…${g.sefimPrefix}${g.count}` })) : [],
+    /** Menüdeki QR masa grupları (sipariş masa eşleştirmesi için) */
+    qrGroups: (await prisma.qrTableGroup.findMany({ where: { restaurantId }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { slug: true, name: true, prefix: true } })).map((g) => ({ slug: g.slug, name: g.name, example: tableCode(1, g.prefix) })),
+    orders: await recentOrders(restaurantId, 8),
   };
 }
 
@@ -330,6 +339,8 @@ export async function saveSettings(restaurantId: number, raw: unknown): Promise<
   // Yalnızca sipariş ayarı değiştiyse menü görüntüsünü yeniden istemeye gerek yok
   const menuChanged = JSON.stringify({ ...prev, orders: null }) !== JSON.stringify({ ...next, orders: null });
   await prisma.sefimLink.update({ where: { restaurantId }, data: { settings: next as unknown as Prisma.InputJsonValue, ...(menuChanged ? { settingsVer: { increment: 1 } } : {}) } });
+  const snap = readSnapshot(link);
+  if (next.tableGroups === 'sefim' && prev.tableGroups !== 'sefim' && snap) await syncTableGroups(restaurantId, snap, next);
   return next;
 }
 
@@ -470,4 +481,28 @@ export async function localProducts(restaurantId: number) {
   return local.products
     .map((p) => ({ id: p.id, name: p.name, group: groupName.get(p.groupId) || '', price: p.price, image: p.image || null, active: p.isActive, linkedTo: linked.get(p.id) ? Number(linked.get(p.id)) : null }))
     .sort((a, b) => a.group.localeCompare(b.group, 'tr') || a.name.localeCompare(b.name, 'tr'));
+}
+
+/**
+ * Barkod/masa gruplarını Şefim'in masa gruplarıyla aynı yapar ("Şefim'den gelsin" seçiliyse).
+ * Aynı adlı mevcut grup güncellenir (renk/çerçeve gibi masa stilleri korunur); Şefim'de olmayan gruplar kaldırılır.
+ * Şefim'den hiç masa grubu gelmediyse (eski Çırak) hiçbir şeye dokunulmaz.
+ */
+export async function syncTableGroups(restaurantId: number, snapshot: Snapshot, settings: SefimSettings): Promise<number> {
+  const plan = planTableGroups(snapshot.tables, settings.tidyNames);
+  if (!plan.length) return 0;
+  await prisma.$transaction(async (tx) => {
+    const existing = await tx.qrTableGroup.findMany({ where: { restaurantId } });
+    const keep = new Set(plan.map((g) => g.slug));
+    const drop = existing.filter((e) => !keep.has(e.slug)).map((e) => e.id);
+    if (drop.length) await tx.qrTableGroup.deleteMany({ where: { id: { in: drop } } });
+    for (const [i, g] of plan.entries()) {
+      const old = existing.find((e) => e.slug === g.slug);
+      const styles = { ...((old?.tableStyles && typeof old.tableStyles === 'object' ? old.tableStyles : {}) as Record<string, Record<string, unknown>>) };
+      if (g.names) g.names.forEach((n, k) => (styles[String(k + 1)] = { ...(styles[String(k + 1)] || {}), name: n }));
+      const data = { name: g.name, tableCount: g.count, prefix: g.qrPrefix, sortOrder: i, tableStyles: styles as Prisma.InputJsonValue };
+      await tx.qrTableGroup.upsert({ where: { restaurantId_slug: { restaurantId, slug: g.slug } }, create: { restaurantId, slug: g.slug, ...data }, update: data });
+    }
+  });
+  return plan.length;
 }

@@ -6,7 +6,7 @@
  */
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma.js';
-import { normName, normalizeSettings, type OrderSettings, type SnapProduct } from './sefim-sync.js';
+import { normName, normalizeSettings, sefimTableFromGroups, type OrderSettings, type SnapProduct } from './sefim-sync.js';
 import { readSnapshot } from './sefim-link.js';
 
 /** Bu kadar süre Çırak'a ulaşamayan sipariş artık Şefim'e yazılmaz (geç düşmesin), elle girilir. */
@@ -122,7 +122,8 @@ export async function queueSefimOrder(restaurantId: number, requestId: number, t
     const productMap = new Map(maps.map((m) => [m.localId, Number(m.sefimKey)]));
     const snapshot = new Map((snap?.products || []).map((p) => [p.id, p]));
     const { lines, missing } = buildLines(order.items, order.note, productMap, snapshot);
-    const table = sefimTableFor(o, req.groupSlug, req.tableNumber);
+    // Önce elle verilen önek; yoksa masa grupları Şefim'den geldiyse oradan ("b-5" → "B-5", VIP 1 → "PATRON")
+    const table = sefimTableFor(o, req.groupSlug, req.tableNumber) ?? sefimTableFromGroups(snap?.tables || [], req.groupSlug, req.tableNumber);
 
     let status = o.when === 'instant' ? 'pending' : 'held';
     let error: string | null = null;

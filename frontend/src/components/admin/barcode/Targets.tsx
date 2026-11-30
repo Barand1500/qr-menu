@@ -82,6 +82,7 @@ export function TablesTargets({
   onDeleteGroup,
   onCount,
   onSelect,
+  fromSefim = false,
 }: {
   groups: TableGroup[];
   active: TableGroup;
@@ -99,6 +100,8 @@ export function TablesTargets({
   onDeleteGroup: () => void;
   onCount: (n: number) => void;
   onSelect: (n: number) => void;
+  /** Masa grupları Vega Şefim'den geliyor: grup ekleme/silme/sayı burada değiştirilmez */
+  fromSefim?: boolean;
 }) {
   return (
     <section className="bq-card-panel">
@@ -114,10 +117,17 @@ export function TablesTargets({
             <small>{g.count}</small>
           </button>
         ))}
-        <button type="button" className="bq-chip-add" onClick={onAddGroup}>
-          <Plus size={16} /> Grup
-        </button>
+        {!fromSefim && (
+          <button type="button" className="bq-chip-add" onClick={onAddGroup}>
+            <Plus size={16} /> Grup
+          </button>
+        )}
       </div>
+      {fromSefim ? (
+        <p className="bq-sefim-note">
+          Masa grupları Vega Şefim'den geliyor. Masa eklemek ya da kaldırmak için Şefim'de düzenleyin.
+        </p>
+      ) : (
       <div className="bq-grouptools">
         <div className="bq-field bq-field--inline">
           <div className="bq-field__label">
@@ -148,6 +158,7 @@ export function TablesTargets({
           )}
         </div>
       </div>
+      )}
       <div
         className="bq-tiles"
         role="group"

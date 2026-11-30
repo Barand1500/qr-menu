@@ -1,6 +1,6 @@
 # Sipariş yönü: QR menü → Vega Şefim (plan)
 
-Durum: **sunucu kısmı yazıldı (2026-11-30); Çırak, panel ve garson ekranı bekliyor.** Şirket bilgisayarında elle yazma denemesi 2026-11-30'da başarılı oldu.
+Durum: **sunucu, Çırak 1.2.0 ve panel yazıldı (2026-11-30). Kalan: şirket bilgisayarında gerçek deneme, garson ekranında durum bilgisi.** Şirket bilgisayarında elle yazma denemesi 2026-11-30'da başarılı oldu.
 
 ## Amaç
 QR menüden gelen sipariş, restoran isterse Şefim'e kendiliğinden düşsün; garson ikinci kez elle girmesin. Ayar kapalıysa şimdiki gibi hiçbir şey yazılmaz.

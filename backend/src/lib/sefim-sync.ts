@@ -30,7 +30,11 @@ export type Snapshot = {
   notes: string[];
   /** Görüntü hangi gruplar için çekildi (null = varsayılan kural) */
   scope: string[] | null;
+  /** Şefim masa grupları (TableGroups): numaralı (B- × 24) ya da adlı (PATRON, MÜZİSYEN) */
+  tables: SnapTableGroup[];
 };
+
+export type SnapTableGroup = { id: number; name: string; prefix: string; count: number };
 
 export const MAX_PRODUCTS = 5000;
 const MAX_NAME = 150;
@@ -117,7 +121,11 @@ export function parseSnapshot(raw: unknown): Snapshot {
     .slice(0, 50);
   const notes = arr(r.notes).map((n) => str(n, 300)).filter(Boolean).slice(0, 20);
   const scope = Array.isArray(r.scope) ? arr(r.scope).map((g) => str(g, 190)).filter(Boolean) : null;
-  return { groups, templates, products, notes, scope };
+  const tables = arr(r.tables)
+    .map((t) => ({ id: int(obj(t).id), name: str(obj(t).name, 100), prefix: str(obj(t).prefix, 400), count: Math.max(0, Math.min(500, int(obj(t).count))) }))
+    .filter((t) => t.name)
+    .slice(0, 100);
+  return { groups, templates, products, notes, scope, tables };
 }
 
 // ───────────── Ayarlar ─────────────
@@ -138,6 +146,8 @@ export type SefimSettings = {
   autoApply: boolean;
   /** Sipariş yönü: QR siparişlerini Şefim'e yazma (varsayılan kapalı) */
   orders: OrderSettings;
+  /** Barkod/masa grupları: 'sefim' = Şefim'in masa gruplarıyla aynı tutulur, 'keep' = menüdeki mevcut gruplar kalır */
+  tableGroups: 'sefim' | 'keep';
 };
 
 export type OrderSettings = {
@@ -189,6 +199,7 @@ export const DEFAULT_SETTINGS: SefimSettings = {
   tidyNames: true,
   autoApply: true,
   orders: DEFAULT_ORDER_SETTINGS,
+  tableGroups: 'keep',
 };
 
 export function normalizeSettings(raw: unknown): SefimSettings {
@@ -208,6 +219,7 @@ export function normalizeSettings(raw: unknown): SefimSettings {
     tidyNames: bool(r.tidyNames, d.tidyNames),
     autoApply: bool(r.autoApply, d.autoApply),
     orders: normalizeOrderSettings(r.orders),
+    tableGroups: r.tableGroups === 'sefim' ? 'sefim' : 'keep',
   };
 }
 
@@ -573,5 +585,65 @@ export function restrictPlan(plan: Plan, only: Set<string>): Plan {
 
 /** Görüntünün değişip değişmediğini anlamak için kararlı özet girdisi. */
 export function snapshotKey(s: Snapshot): string {
-  return JSON.stringify([s.groups, s.templates, s.products, s.scope]);
+  return JSON.stringify([s.groups, s.templates, s.products, s.scope, s.tables]);
+}
+
+// ───────────── Masa grupları ─────────────
+/** Barkod sayfasıyla aynı kural: "Bahçe Üst" → "bahce-ust" */
+export function slugify(text: string) {
+  return text
+    .toLocaleLowerCase('tr-TR')
+    .trim()
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+export type QrGroupPlan = {
+  slug: string;
+  name: string;
+  /** QR masa kodu öneki ("B-" → "b", kod "b-5"); adlı masalarda boş */
+  qrPrefix: string;
+  count: number;
+  /** Adlı masalar (PATRON, MÜZİSYEN); numaralıysa null */
+  names: string[] | null;
+  /** Şefim'deki masa adı öneki (numaralılarda "B-") */
+  sefimPrefix: string;
+};
+
+/** Şefim masa gruplarını QR masa gruplarına çevirir. Masası olmayan grup (JOKER) atlanır. QR sayfası en çok 60 masa gösterir. */
+export function planTableGroups(tables: SnapTableGroup[], tidy = true): QrGroupPlan[] {
+  const out: QrGroupPlan[] = [];
+  const seen = new Set<string>();
+  for (const t of tables) {
+    const slug = slugify(t.name) || `grup-${t.id}`;
+    if (seen.has(slug)) continue;
+    const listed = t.prefix.includes(',') || (t.count <= 0 && t.prefix.trim() !== '');
+    const names = listed ? t.prefix.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 60) : null;
+    const count = names ? names.length : Math.min(60, t.count);
+    if (count <= 0) continue;
+    seen.add(slug);
+    out.push({
+      slug,
+      name: (tidy ? tidyName(t.name) : t.name).slice(0, 100),
+      qrPrefix: names ? '' : t.prefix.toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').replace(/[^a-z0-9]/g, '').slice(0, 20),
+      count,
+      names,
+      sefimPrefix: names ? '' : t.prefix,
+    });
+  }
+  return out;
+}
+
+/** QR masası → Şefim masa adı (masa grupları Şefim'den geldiyse). "b-5" → "B-5", vip "2" → "MÜZİSYEN". */
+export function sefimTableFromGroups(tables: SnapTableGroup[], groupSlug: string | null, tableNumber: string): string | null {
+  const g = planTableGroups(tables).find((x) => x.slug === (groupSlug || ''));
+  const n = Number(/(\d+)\s*$/.exec(tableNumber)?.[1]);
+  if (!g || !Number.isInteger(n) || n < 1 || n > g.count) return null;
+  return g.names ? g.names[n - 1] : `${g.sefimPrefix}${n}`;
 }

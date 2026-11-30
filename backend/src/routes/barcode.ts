@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
+import { normalizeSettings } from '../lib/sefim-sync.js';
 
 const router = Router();
 router.use(authRequired);
@@ -111,7 +112,11 @@ router.get('/table-groups', async (req, res) => {
   const activeGroupId =
     groups.find((g) => g.id === setting?.value)?.id || groups[0]?.id || 'salon';
 
-  res.json({ groups, activeGroupId });
+  // Vega Şefim ayarında "Masa grupları Şefim'den gelsin" seçiliyse sayfada grup yapısı değiştirilmez
+  const sefim = await prisma.sefimLink.findUnique({ where: { restaurantId: restaurantId! }, select: { settings: true, tokenHash: true } });
+  const fromSefim = Boolean(sefim?.tokenHash) && normalizeSettings(sefim?.settings).tableGroups === 'sefim';
+
+  res.json({ groups, activeGroupId, fromSefim });
 });
 
 router.put('/table-groups', async (req, res) => {
