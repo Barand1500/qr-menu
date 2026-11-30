@@ -167,4 +167,27 @@ assert.equal(bad.price, 'base');
 assert.deepEqual(bad.groups, ['A']);
 assert.equal(bad.fields.name, false);
 assert.equal(bad.fields.price, true);
+// ── ayraç ürünler ve karışık seçenekler
+const sep = s.parseSnapshot({ products: [
+  { id: 500, name: '<<<<<<<<<<<<<<<', group: 'RAMAZAN', price: 0 },
+  { id: 501, name: '>>>>>>>>>>>>>>>', group: 'RAMAZAN', price: 0 },
+  { id: 502, name: 'ÇORBA', group: 'RAMAZAN', price: 90 },
+] });
+assert.deepEqual(sep.products.map((x) => x.id), [502], 'Şefim ayraç düğmeleri ürün olarak gelmez');
+
+assert.equal(s.isRemoval('MAYONEZSİZ'), true);
+assert.equal(s.isRemoval('Turşusuz'), true);
+assert.equal(s.isRemoval('SOĞANSIZ'), true);
+assert.equal(s.isRemoval('Sütsüz'), true);
+assert.equal(s.isRemoval('Çift Lavaş'), false);
+const loose = s.splitLooseOptions([{ id: 'all', name: 'Seçenekler', min: 0, max: 0, order: 0, items: [
+  { id: '1', name: 'ÇİFT LAVAŞ', price: 15, order: 1 },
+  { id: '2', name: 'MAYONEZSİZ', price: 0, order: 2 },
+  { id: '3', name: 'GOBİT EKMEK', price: 20, order: 3 },
+  { id: '4', name: 'TURŞUSUZ', price: 0, order: 4 },
+] }]);
+assert.deepEqual(loose.map((c) => [c.name, c.items.map((i) => i.id).join(',')]), [['Ekstralar', '1,3'], ['Çıkarılsın', '2,4']], 'karışık seçenekler ikiye ayrılır');
+const named = s.splitLooseOptions([{ id: 'c7', name: 'SOSLAR', min: 0, max: 0, order: 0, items: [{ id: '1', name: 'KETÇAPSIZ', price: 0, order: 1 }, { id: '2', name: 'MAYONEZ', price: 0, order: 2 }] }]);
+assert.equal(named.length, 1, 'Şefim\'de kategorisi olan seçeneğe dokunulmaz');
+
 console.log('sefim-sync testleri geçti');

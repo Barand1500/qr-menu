@@ -69,7 +69,8 @@ export function parseSnapshot(raw: unknown): Snapshot {
     const id = int(p.id);
     const name = str(p.name);
     const group = str(p.group, 190);
-    if (!id || !name || !group || seen.has(id)) continue;
+    // Şefim kasa ekranındaki ayraç/sayfa düğmeleri ("<<<<<<", ">>>>>>", "-----") ürün değildir
+    if (!id || !name || !group || seen.has(id) || !/[\p{L}\p{N}]/u.test(name)) continue;
     seen.add(id);
     products.push({
       id,
@@ -306,7 +307,7 @@ export function productShape(p: SnapProduct, settings: Pick<SefimSettings, 'pric
     const items = c.subs.map((s) => ({ id: `sf_c2_${s.id}`, name: nm(s.name), price: tplPrice(p, t, c.id, s.id, s.price), order: s.order }));
     groups.push(singleGroup(`sf_c1_${c.id}`, nm(c.name), items, groups.length));
   }
-  for (const cat of p.options.slice().sort((a, b) => a.order - b.order)) {
+  for (const cat of splitLooseOptions(p.options).sort((a, b) => a.order - b.order)) {
     groups.push({
       id: `sf_oc_${cat.id}`,
       name: nm(cat.name),
@@ -325,6 +326,28 @@ export function productShape(p: SnapProduct, settings: Pick<SefimSettings, 'pric
   const replace = groups.find((g) => g.pricing === 'replace');
   if (price <= 0 && replace) price = Math.min(...replace.options.map((o) => o.price));
   return { price, optionGroups: groups };
+}
+
+/** "MAYONEZSİZ", "Turşusuz", "SOĞANSIZ" gibi çıkarma istekleri */
+export const isRemoval = (name: string) => /s[ıiuü]z$/.test(name.trim().toLocaleLowerCase('tr-TR'));
+
+/**
+ * Kategorisi olmayan seçenekler (Şefim'de tek "Seçenekler" yığını) müşteriye karışık görünmesin:
+ * ücretli/ekstra olanlar "Ekstralar", "-sız/-siz" olanlar "Çıkarılsın" grubuna ayrılır. Seçenek Id'leri değişmez.
+ */
+export function splitLooseOptions(cats: SnapOptionCat[]): SnapOptionCat[] {
+  const out: SnapOptionCat[] = [];
+  for (const cat of cats) {
+    const loose = cat.id === 'all' || /^se[cç]enekler$/i.test(cat.name.trim());
+    const removals = loose ? cat.items.filter((i) => isRemoval(i.name)) : [];
+    if (!removals.length || removals.length === cat.items.length) {
+      out.push(cat);
+      continue;
+    }
+    out.push({ ...cat, name: 'Ekstralar', items: cat.items.filter((i) => !isRemoval(i.name)) });
+    out.push({ ...cat, id: `${cat.id}_x`, name: 'Çıkarılsın', min: 0, order: cat.order + 0.5, items: removals });
+  }
+  return out;
 }
 
 /**
