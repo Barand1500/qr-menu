@@ -14,6 +14,8 @@ import {
   tidyName,
   parseSnapshot,
   planSync,
+  productShape,
+  restrictPlan,
   snapshotKey,
   type LocalGroup,
   type LocalProduct,
@@ -104,7 +106,7 @@ async function addHistory(restaurantId: number, entry: HistoryEntry) {
 async function loadLocal(restaurantId: number): Promise<{ groups: LocalGroup[]; products: LocalProduct[]; maps: MapRow[] }> {
   const [groups, products, maps] = await Promise.all([
     prisma.group.findMany({ where: { restaurantId }, select: { id: true, i18n: true } }),
-    prisma.product.findMany({ where: { restaurantId }, select: { id: true, groupId: true, i18n: true, price: true, isActive: true, optionGroups: true } }),
+    prisma.product.findMany({ where: { restaurantId }, select: { id: true, groupId: true, i18n: true, price: true, isActive: true, optionGroups: true, imageUrl: true } }),
     prisma.sefimMap.findMany({ where: { restaurantId } }),
   ]);
   return {
@@ -116,16 +118,17 @@ async function loadLocal(restaurantId: number): Promise<{ groups: LocalGroup[]; 
       price: Number(p.price),
       isActive: p.isActive,
       optionGroups: normalizeOptionGroups(p.optionGroups),
+      image: p.imageUrl,
     })),
-    maps: maps.map((m) => ({ kind: m.kind === 'group' ? 'group' : 'product', sefimKey: m.sefimKey, localId: m.localId, sefimGroup: m.sefimGroup, hiddenBySync: m.hiddenBySync })),
+    maps: maps.map((m) => ({ kind: m.kind === 'group' ? 'group' : m.kind === 'skip' ? 'skip' : 'product', sefimKey: m.sefimKey, localId: m.localId, sefimGroup: m.sefimGroup, hiddenBySync: m.hiddenBySync, manual: m.manual })),
   };
 }
 
-export async function planFor(restaurantId: number, link: LinkRow): Promise<{ plan: Plan; snapshot: Snapshot } | null> {
+export async function planFor(restaurantId: number, link: LinkRow, forceNew?: Set<string>) {
   const snapshot = readSnapshot(link);
   if (!snapshot) return null;
   const local = await loadLocal(restaurantId);
-  return { plan: planSync({ snapshot, settings: normalizeSettings(link.settings), ...local }), snapshot };
+  return { plan: planSync({ snapshot, settings: normalizeSettings(link.settings), ...local, forceNew }), snapshot, local };
 }
 
 const appliedKeyOf = (link: Pick<LinkRow, 'snapshotHash' | 'settingsVer'>) => `${link.snapshotHash ?? ''}:${link.settingsVer}`;
@@ -314,7 +317,7 @@ export async function adminState(restaurantId: number) {
     templates: snapshot?.templates || [],
     /** Görüntü seçili grupların hepsini içeriyor mu (grup seçimi yeni değiştiyse Çırak'ın bir sonraki gönderimi beklenir) */
     waitingGroups: snapshot ? [...wanted].filter((g) => !(snapshot.scope ?? snapshot.groups.filter((x) => !isSystemGroup(x.name)).map((x) => x.name)).includes(g)) : [],
-    preview: planned ? { summary: planned.plan.summary, warnings: planned.plan.warnings, pending: settings.enabled && appliedKeyOf(link) !== link.appliedKey && planned.plan.ops.length > 0 } : null,
+    preview: planned ? { summary: planned.plan.summary, warnings: planned.plan.warnings, pending: settings.enabled && planned.plan.ops.some((o) => o.k !== 'linkGroup') } : null,
     history: Array.isArray(link.history) ? (link.history as unknown as HistoryEntry[]) : [],
   };
 }
@@ -361,4 +364,108 @@ export async function previewOps(restaurantId: number) {
       }
     });
   return { ops, summary: planned.plan.summary, warnings: planned.plan.warnings };
+}
+
+// ───────────── "Önce ben bakayım" paneli: ürün ürün karar ─────────────
+
+/** Yalnızca seçilen Şefim ürünlerini menüye uygular (geri kalanına dokunmaz). */
+export function applyOnly(restaurantId: number, sids: string[], forceNew?: Set<string>) {
+  return serial(restaurantId, async () => {
+    const link = await getLink(restaurantId);
+    const planned = await planFor(restaurantId, link, forceNew);
+    if (!planned) return null;
+    const plan = restrictPlan(planned.plan, new Set(sids));
+    await writePlan(restaurantId, plan);
+    if (plan.ops.length) await addHistory(restaurantId, { at: new Date().toISOString(), ok: true, auto: false, summary: plan.summary });
+    return { summary: plan.summary };
+  });
+}
+
+export class ItemError extends Error {}
+
+/**
+ * link: Şefim ürününü menüdeki bir ürüne bağla (adlar farklı olabilir; menüdeki ad korunur), sonra uygula.
+ * new: aynı adlı ürün olsa bile yeni ürün olarak ekle. skip: bu ürünü hiç alma. unskip: geri al.
+ */
+export async function itemAction(restaurantId: number, sid: string, action: string, localId?: number) {
+  if (!/^\d{1,10}$/.test(sid)) throw new ItemError('Geçersiz ürün.');
+  const key = { restaurantId_kind_sefimKey: { restaurantId, kind: 'skip', sefimKey: sid } };
+  if (action === 'skip') {
+    await prisma.sefimMap.upsert({ where: key, create: { restaurantId, kind: 'skip', sefimKey: sid, localId: 0 }, update: {} });
+    return null;
+  }
+  if (action === 'unskip') {
+    await prisma.sefimMap.deleteMany({ where: { restaurantId, kind: 'skip', sefimKey: sid } });
+    return null;
+  }
+  const link = await getLink(restaurantId);
+  const snap = readSnapshot(link);
+  const sp = snap?.products.find((p) => String(p.id) === sid);
+  if (!sp) throw new ItemError("Bu ürün Şefim'den gelen listede yok.");
+  await prisma.sefimMap.deleteMany({ where: { restaurantId, kind: 'skip', sefimKey: sid } });
+  if (action === 'link') {
+    const target = await prisma.product.findFirst({ where: { id: Number(localId), restaurantId }, select: { id: true } });
+    if (!target) throw new ItemError('Menüde böyle bir ürün yok.');
+    // Bir menü ürünü yalnızca bir Şefim ürününe bağlı olabilir
+    await prisma.sefimMap.deleteMany({ where: { restaurantId, kind: 'product', localId: target.id, NOT: { sefimKey: sid } } });
+    await prisma.sefimMap.upsert({
+      where: { restaurantId_kind_sefimKey: { restaurantId, kind: 'product', sefimKey: sid } },
+      create: { restaurantId, kind: 'product', sefimKey: sid, localId: target.id, sefimGroup: sp.group, manual: true },
+      update: { localId: target.id, sefimGroup: sp.group, manual: true, hiddenBySync: false },
+    });
+    return applyOnly(restaurantId, [sid]);
+  }
+  if (action === 'new') {
+    await prisma.sefimMap.deleteMany({ where: { restaurantId, kind: 'product', sefimKey: sid } });
+    return applyOnly(restaurantId, [sid], new Set([sid]));
+  }
+  if (action === 'apply') return applyOnly(restaurantId, [sid]);
+  throw new ItemError('Bilinmeyen işlem.');
+}
+
+/** Panel listesi: Şefim'den gelenler ve menüdeki karşılıkları, durumlarıyla. */
+export async function reviewData(restaurantId: number) {
+  const link = await getLink(restaurantId);
+  const planned = await planFor(restaurantId, link);
+  if (!planned) return { items: [], counts: {}, groups: [] };
+  const { plan, snapshot, local } = planned;
+  const settings = normalizeSettings(link.settings);
+  const nm = (s: string) => (settings.tidyNames ? tidyName(s) : s);
+  const products = new Map(local.products.map((p) => [p.id, p]));
+  const groupName = new Map(local.groups.map((g) => [g.id, g.name]));
+  const bySid = new Map(snapshot.products.map((p) => [p.id, p]));
+  const opBySid = new Map<number, Plan['ops'][number][]>();
+  for (const o of plan.ops) if ('sid' in o) opBySid.set(o.sid, [...(opBySid.get(o.sid) || []), o]);
+  const manual = new Set(local.maps.filter((m) => m.kind === 'product' && m.manual).map((m) => m.sefimKey));
+  const items = plan.rows.map((r) => {
+    const sp = bySid.get(r.sid);
+    const lp = r.localId ? products.get(r.localId) : undefined;
+    const ops = opBySid.get(r.sid) || [];
+    const upd = ops.find((o) => o.k === 'update');
+    return {
+      sid: r.sid,
+      status: r.status,
+      manual: manual.has(String(r.sid)),
+      sefim: sp ? { name: nm(sp.name), group: nm(sp.group), price: productShape(sp, settings).price, options: sp.choices.length + sp.options.length } : null,
+      local: lp ? { id: lp.id, name: lp.name, group: groupName.get(lp.groupId) || '', price: lp.price, image: lp.image || null, active: lp.isActive } : null,
+      changes:
+        upd && upd.k === 'update'
+          ? { price: upd.set.price !== undefined ? [upd.from.price, upd.set.price] : undefined, name: upd.set.name !== undefined ? [upd.from.name, upd.set.name] : undefined, group: upd.set.groupKey !== undefined ? [upd.from.group, upd.to.group] : undefined, options: upd.set.optionGroups ? true : undefined }
+          : undefined,
+      pending: ops.length > 0,
+    };
+  });
+  const counts: Record<string, number> = {};
+  for (const i of items) counts[i.status] = (counts[i.status] || 0) + 1;
+  return { items, counts, groups: [...new Set(items.map((i) => i.sefim?.group || i.local?.group || '').filter(Boolean))] };
+}
+
+/** Bağlama penceresi için menüdeki ürünler (hangisinin zaten bağlı olduğu ile). */
+export async function localProducts(restaurantId: number) {
+  const local = await loadLocal(restaurantId);
+  const linked = new Map(local.maps.filter((m) => m.kind === 'product').map((m) => [m.localId, m.sefimKey]));
+  const groupName = new Map(local.groups.map((g) => [g.id, g.name]));
+  return local.products
+    .map((p) => ({ id: p.id, name: p.name, group: groupName.get(p.groupId) || '', price: p.price, image: p.image || null, active: p.isActive, linkedTo: linked.get(p.id) ? Number(linked.get(p.id)) : null }))
+    .sort((a, b) => a.group.localeCompare(b.group, 'tr') || a.name.localeCompare(b.name, 'tr'));
 }

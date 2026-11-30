@@ -540,7 +540,7 @@ model SefimLink {
   @@map("sefim_baglanti")
 }
 
-/// Şefim kaydı ↔ menü kaydı eşleri. kind: product (anahtar = Şefim ürün Id) | group (anahtar = grup adı)
+/// Şefim kaydı ↔ menü kaydı eşleri. kind: product (anahtar = Şefim ürün Id) | group (anahtar = grup adı) | skip (restoran bu ürünü almak istemiyor, localId 0)
 model SefimMap {
   id           Int     @id @default(autoincrement())
   restaurantId Int     @map("restoran_id")
@@ -551,6 +551,8 @@ model SefimMap {
   sefimGroup   String? @map("sefim_grup") @db.VarChar(190)
   /// Eşitleme bu ürünü gizledi mi (geri gelirse yeniden açılır)
   hiddenBySync Boolean @default(false) @map("esitleme_gizledi")
+  /// Restoran elle bağladı: menüdeki ad korunur (adlar farklı olabilir)
+  manual       Boolean @default(false) @map("elle")
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 

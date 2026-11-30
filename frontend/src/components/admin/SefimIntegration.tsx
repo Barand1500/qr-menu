@@ -1,34 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Bike,
+  ArrowRight,
   Check,
   ChefHat,
   ChevronDown,
   Copy,
   Download,
-  Eye,
   EyeOff,
   History,
+  Inbox,
   KeyRound,
-  Layers,
-  ListChecks,
+  Link2,
   Loader2,
-  Merge,
   Plus,
   QrCode,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  Tag,
+  Search,
+  Settings2,
   TriangleAlert,
+  Undo2,
   Unplug,
-  Utensils,
-  WandSparkles,
+  X,
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, imageUrl } from '@/lib/api';
+import AdminOverlay from './AdminOverlay';
+import './integrations-settings.css';
 import './sefim-integration.css';
 
-/* ───────────── Sunucu ile aynı şekiller (backend/src/lib/sefim-sync.ts) ───────────── */
+/* ───────────── Sunucu ile aynı şekiller (backend/src/lib/sefim-sync.ts, sefim-link.ts) ───────────── */
 type Mode = 'sync' | 'addOnly' | 'priceOnly';
 export type SefimSettings = {
   enabled: boolean;
@@ -49,7 +47,6 @@ type SefimState = {
   device: string | null;
   bridgeNote: string | null;
   bridgeVersion: string | null;
-  /** Çırak tepsiden kapatıldı */
   closed: boolean;
   online: boolean;
   lastSeenAt: string | null;
@@ -62,11 +59,23 @@ type SefimState = {
   preview: { summary: Summary; warnings: string[]; pending: boolean } | null;
   history: HistoryEntry[];
 };
-type PreviewOp = { k: string; name: string; price?: number; oldPrice?: number; newName?: string; group?: string; oldGroup?: string; options?: number | boolean; hidden?: boolean };
+type Status = 'new' | 'link' | 'update' | 'same' | 'skip' | 'gone';
+export type ReviewItem = {
+  sid: number;
+  status: Status;
+  manual: boolean;
+  pending: boolean;
+  sefim: { name: string; group: string; price: number; options: number } | null;
+  local: { id: number; name: string; group: string; price: number; image: string | null; active: boolean } | null;
+  changes?: { price?: [number, number]; name?: [string, string]; group?: [string, string]; options?: boolean };
+};
+type Review = { items: ReviewItem[]; counts: Partial<Record<Status, number>>; groups: string[] };
+type LocalItem = { id: number; name: string; group: string; price: number; image: string | null; active: boolean; linkedTo: number | null };
 
 const DOWNLOAD_URL = '/indir/Cirak.exe';
 const apiError = (e: unknown) => (e instanceof Error ? e.message : 'İşlem tamamlanamadı.');
-const tl = (n: number) => `${n.toLocaleString('tr-TR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} ₺`;
+const tl = (n: number | undefined) => (n == null ? '—' : `${n.toLocaleString('tr-TR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} ₺`);
+const norm = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 export function ago(iso: string | null, now = Date.now()): string {
   if (!iso) return 'hiç';
@@ -77,7 +86,7 @@ export function ago(iso: string | null, now = Date.now()): string {
   return new Date(iso).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
-/** "3 yeni · 2 fiyat …" — geçmiş satırları ve bildirimler için */
+/** "3 yeni ürün · 2 fiyat güncellendi …" — geçmiş satırları ve bildirimler için */
 export function describe(s: Summary | undefined): string {
   if (!s) return '';
   const parts = [
@@ -92,7 +101,6 @@ export function describe(s: Summary | undefined): string {
   return parts.length ? parts.join(' · ') : 'Değişiklik yok, menü Şefim ile aynı';
 }
 
-/** Şefim büyük harfle yazar; panelde örnek göstermek için sunucudaki kuralın sade hali */
 const tidyPreview = (s: string) =>
   /\p{Ll}/u.test(s) ? s : s.toLocaleLowerCase('tr-TR').replace(/(^|\s)(\p{L})/gu, (_m, a: string, b: string) => a + b.toLocaleUpperCase('tr-TR'));
 
@@ -104,8 +112,9 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
   const [busy, setBusy] = useState<'' | 'save' | 'apply' | 'code' | 'unlink'>('');
   const [pair, setPair] = useState<{ code: string; expiresAt: string } | null>(null);
   const [justLinked, setJustLinked] = useState(false);
+  const [review, setReview] = useState<Review | null>(null);
+  const [rowBusy, setRowBusy] = useState<number | null>(null);
   const dirtyRef = useRef(false);
-  // Sayfa her çizimde yeni toast üretse de zamanlayıcılar sıfırlanmasın
   const toastRef = useRef(onToast);
   toastRef.current = onToast;
   const toast = (text: string, error?: boolean) => toastRef.current(text, error);
@@ -127,17 +136,29 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
     }
   }, [hydrate]);
 
+  const loadReview = useCallback(async () => {
+    try {
+      setReview(await api<Review>('/api/admin/sefim/review'));
+    } catch {
+      /* liste sonra yeniden denenir */
+    }
+  }, []);
+
   useEffect(() => {
     void load();
-    // "Çırak çevrimiçi mi, son eşitleme ne zaman" bilgisi tazelensin (sekme görünürken)
     const id = window.setInterval(() => document.visibilityState === 'visible' && void load(), 20_000);
     return () => window.clearInterval(id);
   }, [load]);
 
+  // Şefim'den yeni görüntü geldiğinde ya da ayar/uygulama değiştiğinde liste tazelenir
+  const reviewKey = state ? `${state.snapshotAt}|${state.lastApplyAt}|${JSON.stringify(state.settings)}` : '';
+  useEffect(() => {
+    if (state?.linked) void loadReview();
+  }, [reviewKey, state?.linked, loadReview]);
+
   const dirty = useMemo(() => Boolean(state && draft && JSON.stringify(state.settings) !== JSON.stringify(draft)), [state, draft]);
   dirtyRef.current = dirty;
 
-  // Kod gösterilirken Çırak'ın bağlanmasını bekle
   useEffect(() => {
     if (!pair) return;
     const id = window.setInterval(async () => {
@@ -152,28 +173,68 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
     return () => window.clearInterval(id);
   }, [pair, load]);
 
-  async function save() {
-    if (!draft) return;
+  /** patch verilirse (ör. başlıktaki aç/kapa) yalnızca o değişiklik kaydedilir, taslaktaki diğer düzenlemeler korunur */
+  async function save(patch?: Partial<SefimSettings>) {
+    if (!draft || !state) return;
     setBusy('save');
     try {
-      hydrate(await api<SefimState>('/api/admin/sefim/settings', { method: 'PUT', body: JSON.stringify(draft) }));
-      toast('Şefim ayarları kaydedildi.');
+      const body = patch ? { ...state.settings, ...patch } : draft;
+      const next = await api<SefimState>('/api/admin/sefim/settings', { method: 'PUT', body: JSON.stringify(body) });
+      hydrate(next, Boolean(patch) && dirtyRef.current);
+      if (patch) setDraft((d) => (d ? { ...d, ...patch } : d));
+      toast(patch && 'enabled' in patch ? (patch.enabled ? 'Eşitleme açıldı.' : 'Eşitleme duraklatıldı. Menünüz olduğu gibi kalır.') : 'Şefim ayarları kaydedildi.');
     } catch (e) {
       toast(apiError(e), true);
     } finally {
       setBusy('');
     }
   }
-  async function apply() {
+  /** Tümünü ya da yalnızca seçilenleri uygular */
+  async function apply(sids?: number[]) {
     setBusy('apply');
     try {
-      const r = await api<{ summary: Summary; state: SefimState }>('/api/admin/sefim/apply', { method: 'POST' });
+      const r = await api<{ summary: Summary; state: SefimState; review: Review }>('/api/admin/sefim/apply', {
+        method: 'POST',
+        body: JSON.stringify(sids ? { sids: sids.map(String) } : {}),
+      });
       hydrate(r.state, dirtyRef.current);
+      setReview(r.review);
       toast(`Menü güncellendi: ${describe(r.summary)}`);
+      return true;
     } catch (e) {
       toast(apiError(e), true);
+      return false;
     } finally {
       setBusy('');
+    }
+  }
+  /** Tek ürün kararı: link · new · skip · unskip · apply */
+  async function act(sid: number, action: 'link' | 'new' | 'skip' | 'unskip' | 'apply', localId?: number) {
+    setRowBusy(sid);
+    try {
+      const r = await api<{ result: { summary: Summary } | null; state: SefimState; review: Review }>(`/api/admin/sefim/items/${sid}`, {
+        method: 'POST',
+        body: JSON.stringify({ action, localId }),
+      });
+      hydrate(r.state, dirtyRef.current);
+      setReview(r.review);
+      toast(
+        action === 'skip'
+          ? 'Bu ürün artık Şefim\'den alınmayacak.'
+          : action === 'unskip'
+            ? 'Ürün yeniden listede.'
+            : action === 'link'
+              ? 'Bağlandı. Menüdeki adı korundu, fiyatı Şefim\'den geliyor.'
+              : action === 'new'
+                ? 'Menüye yeni ürün olarak eklendi.'
+                : 'Menüye uygulandı.',
+      );
+      return true;
+    } catch (e) {
+      toast(apiError(e), true);
+      return false;
+    } finally {
+      setRowBusy(null);
     }
   }
   async function newCode() {
@@ -207,115 +268,84 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
         : state.closed
           ? { tone: 'idle', text: 'Çırak kapatıldı · kasa bilgisayarında masaüstündeki Çırak simgesinden açın' }
           : state.online && state.bridgeNote
-          ? { tone: 'idle', text: "Çırak çalışıyor ama Şefim'i okuyamıyor" }
-          : state.online
-          ? { tone: 'ok', text: `Bağlı · son eşitleme ${ago(state.lastApplyAt || state.snapshotAt)}` }
-          : { tone: 'idle', text: `Çırak çevrimdışı · son görülme ${ago(state.lastSeenAt)}` };
+            ? { tone: 'idle', text: "Çırak çalışıyor ama Şefim'i okuyamıyor" }
+            : state.online
+              ? { tone: 'ok', text: `Bağlı · son eşitleme ${ago(state.lastApplyAt || state.snapshotAt)}` }
+              : { tone: 'idle', text: `Çırak çevrimdışı · son görülme ${ago(state.lastSeenAt)}` };
 
-  return { state, draft, setDraft, dirty, failed, busy, pair, justLinked, status, load, save, apply, newCode, unlinkNow, reset: () => state && setDraft(state.settings) };
+  return {
+    state,
+    draft,
+    setDraft,
+    dirty,
+    failed,
+    busy,
+    pair,
+    justLinked,
+    status,
+    review,
+    rowBusy,
+    load,
+    loadReview,
+    save,
+    apply,
+    act,
+    newCode,
+    unlinkNow,
+    reset: () => state && setDraft(state.settings),
+  };
 }
 export type SefimHook = ReturnType<typeof useSefimState>;
 
 /* ───────────── Küçük parçalar ───────────── */
-function Choice<T extends string>({
-  value,
-  onChange,
-  options,
-  label,
-  cols = 3,
-}: {
-  value: T;
-  onChange: (v: T) => void;
-  options: { id: T; icon: ReactNode; title: string; text: string; badge?: string }[];
-  label: string;
-  cols?: 2 | 3;
-}) {
-  return (
-    <div className={`sf-choice sf-choice--${cols}`} role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}>
-          <span className="sf-choice__icon" aria-hidden>
-            {o.icon}
-          </span>
-          <strong>
-            {o.title}
-            {o.badge ? <em>{o.badge}</em> : null}
-          </strong>
-          <small>{o.text}</small>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Question({ n, title, hint, children }: { n: number | string; title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="sf-q">
-      <header>
-        <b aria-hidden>{n}</b>
-        <div>
-          <h4>{title}</h4>
-          {hint ? <p>{hint}</p> : null}
-        </div>
-      </header>
-      {children}
-    </section>
-  );
-}
-
 function CirakMark({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
       <rect width="64" height="64" rx="18" style={{ fill: 'var(--admin-accent, #E05D38)' }} />
       <path d="M20 35c-4.5 0-7.5-3.2-7.5-7.2 0-3.9 3.1-7 7-7 .9 0 1.7.1 2.5.4C23.6 17 27.4 14 32 14s8.4 3 10 7.2c.8-.3 1.6-.4 2.5-.4 3.9 0 7 3.1 7 7 0 4-3 7.2-7.5 7.2" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
       <path d="M21 41h22M21 41v6.5c0 1.4 1.1 2.5 2.5 2.5h17c1.4 0 2.5-1.1 2.5-2.5V41" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M36 28l5 5-5 5" fill="none" stroke="#FFD2C2" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-/** Şefim → Çırak → Menü canlı hattı */
-function Line({ s, products }: { s: SefimState; products: number }) {
-  const live = s.linked && s.online && s.settings.enabled;
+/** Tek satırlık seçim düğmeleri (segment) */
+function Seg<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { id: T; label: string }[]; label: string }) {
   return (
-    <div className={`sf-line${live ? ' is-live' : s.linked ? ' is-sleep' : ''}`} aria-label={live ? 'Hat çalışıyor' : 'Hat çalışmıyor'}>
-      <div className="sf-node">
-        <span>
-          <ChefHat size={20} />
-        </span>
-        <b>Şefim</b>
-        <small>{s.device || 'Restoran bilgisayarı'}</small>
-      </div>
-      <i className="sf-wire" aria-hidden>
-        <em />
-      </i>
-      <a className="sf-node sf-node--cirak" href={DOWNLOAD_URL} download title="Çırak'ın son sürümünü indir">
-        <span>
-          <CirakMark size={26} />
-          <i aria-hidden>
-            <Download size={11} strokeWidth={3} />
-          </i>
-        </span>
-        <b>Çırak</b>
-        <small>
-          {s.linked ? (s.closed ? 'kapatıldı' : s.online ? `${ago(s.lastSeenAt)} konuştu` : `çevrimdışı · ${ago(s.lastSeenAt)}`) : 'kurulmadı'}
-        </small>
-        <em>son sürümü indir</em>
-      </a>
-      <i className="sf-wire" aria-hidden>
-        <em />
-      </i>
-      <div className="sf-node">
-        <span>
-          <QrCode size={20} />
-        </span>
-        <b>QR Menü</b>
-        <small>{products ? `${products} ürün takipte` : 'bekliyor'}</small>
-      </div>
+    <div className="sf-seg" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}>
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
 
+function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`ig-switch${on ? ' is-on' : ''}`} onClick={() => onChange(!on)}>
+      <i />
+    </button>
+  );
+}
+
+function Row({ title, hint, children, stack, block }: { title: string; hint?: ReactNode; children: ReactNode; stack?: boolean; block?: boolean }) {
+  return (
+    <div className={`sf-row${stack ? ' is-stack' : ''}${block ? ' is-block' : ''}`}>
+      <div className="sf-row__text">
+        <b>{title}</b>
+        {hint ? <small>{hint}</small> : null}
+      </div>
+      <div className="sf-row__ctl">{children}</div>
+    </div>
+  );
+}
+
+function Thumb({ src, name }: { src: string | null; name: string }) {
+  return src ? <img className="sf-thumb" src={imageUrl(src)} alt="" loading="lazy" /> : <span className="sf-thumb is-empty">{name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?'}</span>;
+}
+
+/* ───────────── Kurulum ───────────── */
 function Setup({ h }: { h: SefimHook }) {
   const [now, setNow] = useState(Date.now());
   const [copied, setCopied] = useState(false);
@@ -336,47 +366,45 @@ function Setup({ h }: { h: SefimHook }) {
     }
   }
   return (
-    <ol className="sf-steps">
+    <ol className="sf-setup">
       <li>
-        <b aria-hidden>1</b>
+        <b>1</b>
         <div>
-          <h4>Çırak'ı indir</h4>
-          <p>
-            Şefim'in kurulu olduğu kasa bilgisayarına indirip çift tıklayın. Kurulum sorusu yok. Windows "bilinmeyen yayımcı" derse <b>Ek bilgi → Yine de çalıştır</b>.
-          </p>
-          <a className="ig-btn ig-btn--ghost sf-dl" href={DOWNLOAD_URL} download>
-            <Download size={17} aria-hidden /> Çırak'ı indir
+          <strong>Çırak'ı indirin</strong>
+          <p>Şefim'in kurulu olduğu kasa bilgisayarına. Windows uyarırsa "Ek bilgi → Yine de çalıştır".</p>
+          <a className="sf-btn" href={DOWNLOAD_URL} download>
+            <Download size={16} aria-hidden /> İndir
           </a>
         </div>
       </li>
       <li>
-        <b aria-hidden>2</b>
+        <b>2</b>
         <div>
-          <h4>Şefim'i bulsun</h4>
+          <strong>Şefim'i bulsun</strong>
           <p>
-            Çırak <code>C:\VEGA\Sefim</code> klasörünü kendisi bulur. Bulamazsa <code>connectionstring.txt</code> dosyasını penceresine sürükleyin.
+            <code>C:\VEGA\Sefim</code> klasörünü kendisi bulur. Bulamazsa <code>connectionstring.txt</code> dosyasını penceresine sürükleyin.
           </p>
         </div>
       </li>
       <li>
-        <b aria-hidden>3</b>
+        <b>3</b>
         <div>
-          <h4>Kodu yazın</h4>
+          <strong>Kodu yazın</strong>
           {h.pair ? (
             <div className="sf-code" aria-live="polite">
               <button type="button" onClick={() => void copy()} aria-label="Kodu kopyala">
                 <span>{h.pair.code}</span>
-                {copied ? <Check size={18} /> : <Copy size={18} />}
+                {copied ? <Check size={17} /> : <Copy size={17} />}
               </button>
               <p>
-                <Loader2 size={14} className="ig-spin" aria-hidden /> Çırak'ın bağlanması bekleniyor · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+                <Loader2 size={13} className="ig-spin" aria-hidden /> Çırak bekleniyor · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
               </p>
             </div>
           ) : (
             <>
-              <p>Çırak'ın istediği eşleştirme kodunu buradan alın. Kod 15 dakika geçerli, tek kullanımlıktır.</p>
-              <button type="button" className="ig-btn sf-btn" disabled={h.busy === 'code'} onClick={() => void h.newCode()}>
-                {h.busy === 'code' ? <Loader2 size={17} className="ig-spin" aria-hidden /> : <KeyRound size={17} aria-hidden />} Eşleştirme kodu al
+              <p>15 dakika geçerli, tek kullanımlık kod.</p>
+              <button type="button" className="sf-btn is-primary" disabled={h.busy === 'code'} onClick={() => void h.newCode()}>
+                {h.busy === 'code' ? <Loader2 size={16} className="ig-spin" aria-hidden /> : <KeyRound size={16} aria-hidden />} Kod al
               </button>
             </>
           )}
@@ -386,136 +414,382 @@ function Setup({ h }: { h: SefimHook }) {
   );
 }
 
-function Preview({ h }: { h: SefimHook }) {
-  const s = h.state!;
-  const [open, setOpen] = useState(false);
-  const [ops, setOps] = useState<PreviewOp[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const p = s.preview;
+/* ───────────── Gelenler: ürün ürün karar paneli ───────────── */
+const STATUS: Record<Status, { label: string; tone: string }> = {
+  new: { label: 'Yeni', tone: 'new' },
+  link: { label: 'Eşleşme önerisi', tone: 'link' },
+  update: { label: 'Değişti', tone: 'update' },
+  same: { label: 'Güncel', tone: 'same' },
+  skip: { label: 'Alınmıyor', tone: 'skip' },
+  gone: { label: "Şefim'de yok", tone: 'gone' },
+};
+type Filter = 'pending' | Status | 'all';
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'pending', label: 'Bekleyen' },
+  { id: 'new', label: 'Yeni' },
+  { id: 'link', label: 'Eşleşme önerisi' },
+  { id: 'update', label: 'Değişen' },
+  { id: 'gone', label: 'Kalkan' },
+  { id: 'same', label: 'Güncel' },
+  { id: 'skip', label: 'Alınmayan' },
+  { id: 'all', label: 'Tümü' },
+];
+const isPending = (i: ReviewItem) => i.status === 'new' || i.status === 'link' || i.status === 'update' || i.status === 'gone';
+
+function changeText(i: ReviewItem) {
+  const c = i.changes;
+  if (!c) return '';
+  return [
+    c.price ? `${tl(c.price[0])} → ${tl(c.price[1])}` : '',
+    c.name ? `ad: ${c.name[1]}` : '',
+    c.group ? `grup: ${c.group[1]}` : '',
+    c.options ? 'porsiyon/seçenekler' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => void }) {
+  const items = h.review?.items ?? null;
+  const pendingCount = items ? items.filter(isPending).length : 0;
+  const [filter, setFilter] = useState<Filter>('pending');
+  const [q, setQ] = useState('');
+  const [group, setGroup] = useState('');
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const auto = h.state?.settings.autoApply;
+
   useEffect(() => {
-    setOps(null);
-    setOpen(false);
-  }, [s.snapshotAt, s.settings, s.lastApplyAt]);
-  if (!p) {
+    // Bekleyen kalmadıysa listeyi boş bırakma
+    if (items && filter === 'pending' && pendingCount === 0) setFilter('all');
+  }, [items, filter, pendingCount]);
+  useEffect(() => {
+    if (!items) return;
+    const alive = new Set(items.filter(isPending).map((i) => i.sid));
+    setPicked((p) => new Set([...p].filter((x) => alive.has(x))));
+  }, [items]);
+
+  if (!items) {
     return (
-      <div className="sf-wait">
+      <div className="sf-empty">
         <Loader2 size={18} className="ig-spin" aria-hidden />
-        <p>Çırak ilk görüntüyü gönderince burada ne değişeceğini göreceksiniz.</p>
+        <p>Şefim'den gelenler hazırlanıyor…</p>
       </div>
     );
   }
-  async function toggle() {
-    const next = !open;
-    setOpen(next);
-    if (next && !ops) {
-      setLoading(true);
-      try {
-        setOps((await api<{ ops: PreviewOp[] }>('/api/admin/sefim/preview')).ops);
-      } catch {
-        setOps([]);
-      } finally {
-        setLoading(false);
-      }
-    }
+  if (!items.length) {
+    return (
+      <div className="sf-empty">
+        <Inbox size={22} aria-hidden />
+        <p>Henüz Şefim'den ürün gelmedi. Çırak bağlandıktan sonra bir dakika içinde burada görünür.</p>
+      </div>
+    );
   }
-  const sm = p.summary;
-  const tiles = [
-    { k: 'create', n: sm.create, label: 'yeni ürün', icon: <Plus size={16} /> },
-    { k: 'price', n: sm.price, label: 'fiyat değişecek', icon: <Tag size={16} /> },
-    { k: 'update', n: sm.update + sm.link, label: 'güncellenecek', icon: <RefreshCw size={16} /> },
-    { k: 'hide', n: sm.hide, label: 'gizlenecek', icon: <EyeOff size={16} /> },
-  ];
-  const nothing = tiles.every((t) => !t.n) && !sm.show && !sm.groups;
+
+  const count = (f: Filter) => (f === 'all' ? items.length : f === 'pending' ? pendingCount : items.filter((i) => i.status === f).length);
+  const nq = norm(q);
+  const shown = items.filter(
+    (i) =>
+      (filter === 'all' || (filter === 'pending' ? isPending(i) : i.status === filter)) &&
+      (!group || i.sefim?.group === group || i.local?.group === group) &&
+      (!nq || norm(`${i.sefim?.name || ''} ${i.local?.name || ''}`).includes(nq)),
+  );
+  const selectable = shown.filter(isPending);
+  const allPicked = selectable.length > 0 && selectable.every((i) => picked.has(i.sid));
+  const toggle = (sid: number) => setPicked((p) => {
+    const n = new Set(p);
+    if (n.has(sid)) n.delete(sid);
+    else n.add(sid);
+    return n;
+  });
+
   return (
-    <div className="sf-preview">
-      {nothing ? (
-        <p className="sf-same">
-          <Check size={18} aria-hidden /> Menünüz Şefim ile birebir aynı. {sm.total ? `${sm.total} ürün takipte.` : ''}
+    <div className="sf-review">
+      {auto ? (
+        <p className="sf-info">
+          <ArrowRight size={15} aria-hidden /> Değişiklikler kendiliğinden uygulanıyor. Yine de burada bir ürünü başka bir ürüne bağlayabilir ya da almamayı seçebilirsiniz.
         </p>
-      ) : (
-        <div className="sf-tiles">
-          {tiles.map((t) => (
-            <div key={t.k} className={`sf-tile is-${t.k}${t.n ? '' : ' is-zero'}`}>
-              <span aria-hidden>{t.icon}</span>
-              <b>{t.n}</b>
-              <small>{t.label}</small>
-            </div>
-          ))}
-        </div>
-      )}
-      {p.warnings.map((w) => (
+      ) : null}
+      {h.state?.preview?.warnings.map((w) => (
         <p key={w} className="sf-warn">
-          <TriangleAlert size={16} aria-hidden /> {w}
+          <TriangleAlert size={15} aria-hidden /> {w}
         </p>
       ))}
-      {s.waitingGroups.length ? (
-        <p className="sf-note">
-          <Loader2 size={14} className="ig-spin" aria-hidden /> Çırak {s.waitingGroups.join(', ')} ürünlerini bir dakika içinde getirecek.
-        </p>
-      ) : null}
-      <div className="sf-preview__bar">
-        {!nothing ? (
-          <button type="button" className="sf-link" onClick={() => void toggle()} aria-expanded={open}>
-            <ListChecks size={16} aria-hidden /> {open ? 'Listeyi gizle' : 'Neler değişecek, tek tek gör'}
-            <ChevronDown size={16} className={open ? 'is-up' : ''} aria-hidden />
+
+      <div className="sf-filters" role="tablist" aria-label="Duruma göre süz">
+        {FILTERS.filter((f) => f.id === 'all' || f.id === 'pending' || count(f.id) > 0).map((f) => (
+          <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} className={`is-${f.id}`} onClick={() => setFilter(f.id)}>
+            {f.label}
+            <small>{count(f.id)}</small>
           </button>
-        ) : (
-          <span />
-        )}
-        {p.pending ? (
-          <button type="button" className="ig-btn sf-btn" disabled={h.busy === 'apply' || h.dirty} title={h.dirty ? 'Önce ayarları kaydedin' : undefined} onClick={() => void h.apply()}>
-            {h.busy === 'apply' ? <Loader2 size={17} className="ig-spin" aria-hidden /> : <Sparkles size={17} aria-hidden />} Menüye uygula
-          </button>
-        ) : null}
+        ))}
       </div>
-      {open ? (
-        <ul className="sf-ops">
-          {loading ? <li className="sf-ops__load">Hazırlanıyor…</li> : null}
-          {ops?.map((o, i) => (
-            <li key={i} className={`is-${o.k}`}>
-              <i aria-hidden />
-              <span>
-                <b>{o.newName ? `${o.name} → ${o.newName}` : o.name}</b>
-                <small>
-                  {o.k === 'create'
-                    ? `Yeni${o.price != null ? ` · ${tl(o.price)}` : ''}${o.group ? ` · ${o.group}` : ''}${o.hidden ? ' · gizli eklenecek' : ''}`
-                    : o.k === 'group'
-                      ? 'Yeni grup açılacak'
-                      : o.k === 'link'
-                        ? 'Menünüzdeki aynı adlı ürünle eşleşecek (fotoğrafı korunur)'
-                        : o.k === 'hide'
-                          ? "Şefim'de yok · menüde gizlenecek"
-                          : o.k === 'show'
-                            ? "Şefim'e geri geldi · yeniden açılacak"
-                            : [
-                                o.price != null && o.oldPrice != null ? `${tl(o.oldPrice)} → ${tl(o.price)}` : '',
-                                o.group ? `${o.oldGroup || '—'} → ${o.group}` : '',
-                                o.options ? 'porsiyon/seçenekler' : '',
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                </small>
-              </span>
-            </li>
-          ))}
-          {ops && !ops.length && !loading ? <li className="sf-ops__load">Liste boş.</li> : null}
-        </ul>
-      ) : null}
+      <div className="sf-tools">
+        <label className="sf-search">
+          <Search size={16} aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ürün ara" aria-label="Ürün ara" />
+          {q ? (
+            <button type="button" onClick={() => setQ('')} aria-label="Aramayı temizle">
+              <X size={14} />
+            </button>
+          ) : null}
+        </label>
+        <label className="sf-select">
+          <select value={group} onChange={(e) => setGroup(e.target.value)} aria-label="Grup">
+            <option value="">Tüm gruplar</option>
+            {(h.review?.groups || []).map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={15} aria-hidden />
+        </label>
+      </div>
+
+      <div className="sf-list" role="list">
+        <div className="sf-list__head" aria-hidden>
+          <span>
+            {selectable.length ? (
+              <input
+                type="checkbox"
+                checked={allPicked}
+                onChange={() => setPicked(allPicked ? new Set() : new Set(selectable.map((i) => i.sid)))}
+                aria-label="Görünenlerin hepsini seç"
+              />
+            ) : null}
+          </span>
+          <span>Şefim'den gelen</span>
+          <span />
+          <span>Menünüzde</span>
+          <span />
+        </div>
+        {shown.length === 0 ? <p className="sf-none">Bu süzgeçte ürün yok.</p> : null}
+        {shown.map((i) => (
+          <ReviewRow key={i.sid} i={i} h={h} picked={picked.has(i.sid)} onToggle={() => toggle(i.sid)} onPick={() => onPick(i)} />
+        ))}
+      </div>
+
+      <footer className={`sf-bar${picked.size || pendingCount ? ' is-show' : ''}`}>
+        {picked.size ? (
+          <>
+            <span>
+              <b>{picked.size}</b> ürün seçildi
+            </span>
+            <button type="button" className="sf-btn is-ghost" onClick={() => setPicked(new Set())}>
+              Seçimi bırak
+            </button>
+            <button
+              type="button"
+              className="sf-btn is-primary"
+              disabled={h.busy === 'apply'}
+              onClick={() => void h.apply([...picked]).then((ok) => ok && setPicked(new Set()))}
+            >
+              {h.busy === 'apply' ? <Loader2 size={16} className="ig-spin" aria-hidden /> : <Check size={16} aria-hidden />} Seçilenleri uygula
+            </button>
+          </>
+        ) : (
+          <>
+            <span>
+              <b>{pendingCount}</b> bekleyen değişiklik
+            </span>
+            <button type="button" className="sf-btn is-primary" disabled={h.busy === 'apply' || !pendingCount} onClick={() => void h.apply()}>
+              {h.busy === 'apply' ? <Loader2 size={16} className="ig-spin" aria-hidden /> : <Check size={16} aria-hidden />} Hepsini uygula
+            </button>
+          </>
+        )}
+      </footer>
     </div>
   );
 }
 
-/* ───────────── Panel ───────────── */
-export function SefimPanel({ h }: { h: SefimHook }) {
-  const [confirmUnlink, setConfirmUnlink] = useState(false);
+function ReviewRow({ i, h, picked, onToggle, onPick }: { i: ReviewItem; h: SefimHook; picked: boolean; onToggle: () => void; onPick: () => void }) {
+  const busy = h.rowBusy === i.sid;
+  const st = STATUS[i.status];
+  const btn = (label: string, onClick: () => void, cls = '', icon?: ReactNode) => (
+    <button type="button" className={`sf-btn is-sm ${cls}`} disabled={busy || h.rowBusy !== null} onClick={onClick}>
+      {icon}
+      {label}
+    </button>
+  );
+  const actions: ReactNode =
+    i.status === 'new' ? (
+      <>
+        {btn('Ekle', () => void h.act(i.sid, 'new'), 'is-primary', <Plus size={14} aria-hidden />)}
+        {btn('Bağla', onPick, '', <Link2 size={14} aria-hidden />)}
+        {btn('Alma', () => void h.act(i.sid, 'skip'), 'is-ghost')}
+      </>
+    ) : i.status === 'link' ? (
+      <>
+        {btn('Onayla', () => void h.act(i.sid, 'apply'), 'is-primary', <Check size={14} aria-hidden />)}
+        {btn('Değiştir', onPick, '', <Link2 size={14} aria-hidden />)}
+        {btn('Alma', () => void h.act(i.sid, 'skip'), 'is-ghost')}
+      </>
+    ) : i.status === 'update' ? (
+      <>
+        {btn('Uygula', () => void h.act(i.sid, 'apply'), 'is-primary', <Check size={14} aria-hidden />)}
+        {btn('Değiştir', onPick, '', <Link2 size={14} aria-hidden />)}
+        {btn('Alma', () => void h.act(i.sid, 'skip'), 'is-ghost')}
+      </>
+    ) : i.status === 'gone' ? (
+      <>
+        {btn('Gizle', () => void h.act(i.sid, 'apply'), 'is-primary', <EyeOff size={14} aria-hidden />)}
+        {btn('Dokunma', () => void h.act(i.sid, 'skip'), 'is-ghost')}
+      </>
+    ) : i.status === 'skip' ? (
+      btn('Geri al', () => void h.act(i.sid, 'unskip'), '', <Undo2 size={14} aria-hidden />)
+    ) : (
+      <>
+        {btn('Değiştir', onPick, '', <Link2 size={14} aria-hidden />)}
+        {btn('Alma', () => void h.act(i.sid, 'skip'), 'is-ghost')}
+      </>
+    );
+
+  return (
+    <div className={`sf-item is-${st.tone}${picked ? ' is-picked' : ''}${busy ? ' is-busy' : ''}`} role="listitem">
+      <span className="sf-item__check">
+        {isPending(i) ? <input type="checkbox" checked={picked} onChange={onToggle} aria-label={`${i.sefim?.name || i.local?.name} seç`} /> : null}
+      </span>
+      <div className="sf-item__sefim">
+        {i.sefim ? (
+          <>
+            <b>{i.sefim.name}</b>
+            <small>
+              {i.sefim.group} · {tl(i.sefim.price)}
+              {i.sefim.options ? ` · ${i.sefim.options} seçenek` : ''}
+            </small>
+          </>
+        ) : (
+          <>
+            <b className="is-muted">Şefim'den kaldırılmış</b>
+            <small>Seçili gruplarda artık yok</small>
+          </>
+        )}
+      </div>
+      <div className="sf-item__mid">
+        <span className={`sf-pill is-${st.tone}`}>{st.label}</span>
+        <ArrowRight size={16} aria-hidden className="sf-item__arrow" />
+      </div>
+      <div className="sf-item__local">
+        {i.local ? (
+          <>
+            <Thumb src={i.local.image} name={i.local.name} />
+            <span>
+              <b>
+                {i.local.name}
+                {i.manual ? <em className="sf-tag">elle bağlı</em> : null}
+                {!i.local.active ? <em className="sf-tag is-muted">gizli</em> : null}
+              </b>
+              <small>{changeText(i) || `${i.local.group} · ${tl(i.local.price)}`}</small>
+            </span>
+          </>
+        ) : (
+          <span className="sf-item__none">
+            <b>Menüde yok</b>
+            <small>{i.status === 'skip' ? 'Şefim\'den alınmıyor' : 'Eklerseniz yeni ürün olur'}</small>
+          </span>
+        )}
+      </div>
+      <div className="sf-item__act">{busy ? <Loader2 size={18} className="ig-spin" aria-label="İşleniyor" /> : actions}</div>
+    </div>
+  );
+}
+
+/** Bağla penceresi: Şefim ürününü menüdeki herhangi bir ürüne bağlar (adlar farklı olabilir). */
+function LinkPicker({ h, item, onClose }: { h: SefimHook; item: ReviewItem; onClose: () => void }) {
+  const [list, setList] = useState<LocalItem[] | null>(null);
+  const [q, setQ] = useState('');
+  const busy = h.rowBusy === item.sid;
+  useEffect(() => {
+    let live = true;
+    api<LocalItem[]>('/api/admin/sefim/local')
+      .then((r) => live && setList(r))
+      .catch(() => live && setList([]));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const name = item.sefim?.name || '';
+  const words = new Set(norm(name).split(' ').filter((w) => w.length > 2));
+  const score = (p: LocalItem) => norm(p.name).split(' ').filter((w) => words.has(w)).length;
+  const nq = norm(q);
+  const shown = (list || [])
+    .filter((p) => !nq || norm(`${p.name} ${p.group}`).includes(nq))
+    .sort((a, b) => score(b) - score(a) || a.group.localeCompare(b.group, 'tr') || a.name.localeCompare(b.name, 'tr'))
+    .slice(0, 200);
+  async function choose(fn: () => Promise<boolean>) {
+    if (await fn()) onClose();
+  }
+  return (
+    <AdminOverlay label={`${name} için eşleşme seç`} className="sf-overlay" busy={busy} onClose={onClose}>
+      <div className="sf-picker">
+        <header>
+          <div>
+            <small>Şefim'den gelen</small>
+            <h3>{name}</h3>
+            <p>
+              {item.sefim?.group} · {tl(item.sefim?.price)}
+            </p>
+          </div>
+          <button type="button" className="sf-x" onClick={onClose} disabled={busy} aria-label="Kapat">
+            <X size={20} />
+          </button>
+        </header>
+        <p className="sf-picker__hint">Menünüzdeki bir ürüne bağlayın. Adı, fotoğrafı ve açıklaması korunur; fiyat ve porsiyonlar Şefim'den gelir.</p>
+        <label className="sf-search">
+          <Search size={16} aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Menünüzde ara" aria-label="Menünüzde ara" />
+        </label>
+        <div className="sf-picker__list">
+          <button type="button" className="sf-pick is-new" disabled={busy} onClick={() => void choose(() => h.act(item.sid, 'new'))}>
+            <span className="sf-thumb is-plus">
+              <Plus size={18} />
+            </span>
+            <span>
+              <b>Yeni ürün olarak ekle</b>
+              <small>Bağlamadan, menüye ayrı bir ürün olarak</small>
+            </span>
+          </button>
+          {list === null ? (
+            <p className="sf-none">
+              <Loader2 size={15} className="ig-spin" aria-hidden /> Menünüz yükleniyor…
+            </p>
+          ) : null}
+          {shown.map((p) => {
+            const current = item.local?.id === p.id;
+            const taken = p.linkedTo !== null && p.linkedTo !== item.sid;
+            return (
+              <button key={p.id} type="button" className={`sf-pick${current ? ' is-current' : ''}`} disabled={busy || current} onClick={() => void choose(() => h.act(item.sid, 'link', p.id))}>
+                <Thumb src={p.image} name={p.name} />
+                <span>
+                  <b>{p.name}</b>
+                  <small>
+                    {p.group} · {tl(p.price)}
+                    {taken ? ' · başka bir Şefim ürününe bağlı' : ''}
+                  </small>
+                </span>
+                {current ? <em className="sf-tag">şu an bağlı</em> : score(p) > 0 && !q ? <em className="sf-tag is-soft">benzer</em> : null}
+              </button>
+            );
+          })}
+          {list && !shown.length ? <p className="sf-none">"{q}" bulunamadı.</p> : null}
+        </div>
+        {busy ? (
+          <p className="sf-picker__busy">
+            <Loader2 size={15} className="ig-spin" aria-hidden /> Bağlanıyor…
+          </p>
+        ) : null}
+      </div>
+    </AdminOverlay>
+  );
+}
+
+/* ───────────── Ayarlar ───────────── */
+function SettingsTab({ h }: { h: SefimHook }) {
   const [showSystem, setShowSystem] = useState(false);
   const [more, setMore] = useState(false);
-  if (h.failed && !h.state) return <p className="ig-note">Şefim bilgileri yüklenemedi. Sayfayı yenileyip tekrar deneyin.</p>;
-  if (!h.state || !h.draft) return <p className="ig-note">Yükleniyor…</p>;
-  const s = h.state;
-  const d = h.draft;
+  const s = h.state!;
+  const d = h.draft!;
   const set = (patch: Partial<SefimSettings>) => h.setDraft({ ...d, ...patch });
-  const setField = (k: keyof SefimSettings['fields'], v: boolean) => set({ fields: { ...d.fields, [k]: v } });
   const isOn = (g: { name: string; system: boolean }) => (d.groups ? d.groups.includes(g.name) : !g.system);
   const toggleGroup = (name: string) => {
     const cur = s.groups.filter(isOn).map((g) => g.name);
@@ -523,256 +797,124 @@ export function SefimPanel({ h }: { h: SefimHook }) {
   };
   const normal = s.groups.filter((g) => !g.system);
   const system = s.groups.filter((g) => g.system);
-  const products = s.preview?.summary.total ?? 0;
-  const priceOptions = [
-    { id: 'base', icon: <Utensils size={18} />, title: 'Masa fiyatı', text: "Şefim'deki ana satış fiyatı", badge: 'Önerilen' },
-    ...s.templates.map((t) => ({
-      id: `t:${t.id}`,
-      icon: /paket|eve|kurye|online/i.test(t.name) ? <Bike size={18} /> : <Tag size={18} />,
-      title: `${tidyPreview(t.name)} fiyatı`,
-      text: `Şefim'deki "${t.name}" fiyat şablonu`,
-    })),
-  ];
-
+  const modeHint = { sync: 'Yeni ürünleri ekler, değişenleri günceller.', addOnly: 'Yalnızca yeni ürünleri ekler; menüdekilere dokunmaz.', priceOnly: 'Yeni ürün eklemez; yalnızca fiyatları tazeler.' }[d.mode];
   return (
-    <article className={`sf${d.enabled ? ' is-on' : ''}${h.justLinked ? ' is-party' : ''}`}>
-      <header className="sf-head">
-        <span className="sf-head__icon" aria-hidden>
-          <CirakMark size={46} />
-        </span>
-        <div>
-          <span className="sf-head__kicker">Adisyon entegrasyonu</span>
-          <h3>Vega Şefim</h3>
-          <p>Şefim'deki ürünler, fiyatlar ve porsiyonlar menünüze kendiliğinden gelir. Aradaki işi Çırak yapar.</p>
-        </div>
-        {s.linked ? (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={d.enabled}
-            aria-label="Eşitlemeyi aç/kapat"
-            className={`ig-switch${d.enabled ? ' is-on' : ''}`}
-            disabled={h.busy !== ''}
-            onClick={() => set({ enabled: !d.enabled })}
-          >
-            <i />
-          </button>
-        ) : null}
-      </header>
-      <p className={`ig-status is-${h.status.tone}`}>
-        <i aria-hidden /> {h.status.text}
-      </p>
-
-      <Line s={s} products={products} />
-      {s.linked && s.bridgeNote ? (
-        <p className="sf-warn">
-          <TriangleAlert size={16} aria-hidden /> {s.bridgeNote}. Şefim açık mı, bilgisayar yeniden başlatıldı mı kontrol edin; Çırak her dakika yeniden dener.
-        </p>
-      ) : null}
-
-      {!s.linked ? <Setup h={h} /> : null}
-
-      {s.linked ? (
-        <section className="sf-block" aria-label="Ne olacak">
-          <h4 className="sf-block__title">
-            <Sparkles size={16} aria-hidden /> Menünüzde ne olacak?
-          </h4>
-          <Preview h={h} />
-        </section>
-      ) : null}
-
-      <section className="sf-block sf-qs" aria-label="Eşitleme ayarları">
-        <h4 className="sf-block__title">
-          <WandSparkles size={16} aria-hidden /> Nasıl çalışsın?
-          {!s.linked ? <small>Şimdiden ayarlayabilirsiniz</small> : null}
-        </h4>
-
-        <Question n={1} title="Şefim'den ne alalım?">
-          <Choice<Mode>
-            label="Eşitleme türü"
-            value={d.mode}
-            onChange={(mode) => set({ mode })}
-            options={[
-              { id: 'sync', icon: <RefreshCw size={18} />, title: 'Her şeyi eşitle', text: 'Yeni ürünleri ekler, değişenleri günceller', badge: 'Önerilen' },
-              { id: 'addOnly', icon: <Plus size={18} />, title: 'Sadece yenileri ekle', text: 'Menünüzdeki ürünlere hiç dokunmaz' },
-              { id: 'priceOnly', icon: <Tag size={18} />, title: 'Sadece fiyatlar', text: 'Yeni ürün eklemez, yalnızca fiyatları tazeler' },
-            ]}
-          />
-        </Question>
-
-        <Question n={2} title="Menüde hangi fiyat görünsün?" hint={s.templates.length ? undefined : 'Şefim bağlanınca paket gibi diğer fiyat şablonları da burada çıkar.'}>
-          <Choice label="Fiyat kaynağı" value={d.price} onChange={(price) => set({ price })} cols={priceOptions.length > 2 ? 3 : 2} options={priceOptions} />
-        </Question>
-
-        <Question n={3} title="Hangi gruplar gelsin?" hint={s.groups.length ? 'Seçmediğiniz grupların ürünlerine dokunulmaz.' : "Çırak bağlanınca Şefim'deki gruplar burada listelenir."}>
-          {s.groups.length ? (
-            <div className="sf-groups">
-              <div className="sf-chips" role="group" aria-label="Şefim grupları">
-                {normal.map((g) => (
-                  <button key={g.name} type="button" aria-pressed={isOn(g)} onClick={() => toggleGroup(g.name)}>
-                    {g.label || g.name} <small>{g.count}</small>
-                  </button>
-                ))}
-              </div>
-              {system.length ? (
-                <>
-                  <button type="button" className="sf-link" onClick={() => setShowSystem(!showSystem)} aria-expanded={showSystem}>
-                    <Layers size={15} aria-hidden /> Paket platformu kopyaları ({system.length}) {showSystem ? 'gizle' : 'göster'}
-                  </button>
-                  {showSystem ? (
-                    <>
-                      <p className="sf-note">
-                        Bu gruplar Trendyol, Yemeksepeti gibi platformlardan gelen siparişlerin kopyalarıdır; menüye eklemeniz önerilmez.
-                      </p>
-                      <div className="sf-chips sf-chips--muted" role="group" aria-label="Sistem grupları">
-                        {system.map((g) => (
-                          <button key={g.name} type="button" aria-pressed={isOn(g)} onClick={() => toggleGroup(g.name)}>
-                            {g.name} <small>{g.count.toLocaleString('tr-TR')}</small>
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  ) : null}
-                </>
-              ) : null}
+    <div className="sf-settings">
+      <Row title="Şefim'den ne alınsın?" hint={modeHint} stack>
+        <Seg<Mode>
+          label="Eşitleme türü"
+          value={d.mode}
+          onChange={(mode) => set({ mode })}
+          options={[
+            { id: 'sync', label: 'Her şey' },
+            { id: 'addOnly', label: 'Sadece yeniler' },
+            { id: 'priceOnly', label: 'Sadece fiyatlar' },
+          ]}
+        />
+      </Row>
+      <Row title="Menüde hangi fiyat?" hint={s.templates.length ? 'Şefim\'deki fiyat şablonları da seçilebilir.' : 'Çırak bağlanınca paket gibi diğer şablonlar da burada çıkar.'} stack>
+        <Seg
+          label="Fiyat kaynağı"
+          value={d.price}
+          onChange={(price) => set({ price })}
+          options={[{ id: 'base', label: 'Masa fiyatı' }, ...s.templates.map((t) => ({ id: `t:${t.id}`, label: `${tidyPreview(t.name)} fiyatı` }))]}
+        />
+      </Row>
+      <Row title="Değişiklikler" hint={d.autoApply ? 'Şefim\'de değişince 1 dakika içinde menüde.' : '"Gelenler" sekmesinde görür, kendiniz uygularsınız.'} stack>
+        <Seg
+          label="Uygulama"
+          value={d.autoApply ? 'auto' : 'manual'}
+          onChange={(v) => set({ autoApply: v === 'auto' })}
+          options={[
+            { id: 'auto', label: 'Kendiliğinden' },
+            { id: 'manual', label: 'Önce ben bakayım' },
+          ]}
+        />
+      </Row>
+      <Row
+        title="Hangi gruplar?"
+        hint={s.groups.length ? `${s.groups.filter(isOn).length} grup seçili · seçilmeyenlerin ürünlerine dokunulmaz` : "Çırak bağlanınca Şefim'deki gruplar burada listelenir."}
+        block
+      >
+        {s.groups.length ? (
+          <div className="sf-groups">
+            <div className="sf-chips" role="group" aria-label="Şefim grupları">
+              {normal.map((g) => (
+                <button key={g.name} type="button" aria-pressed={isOn(g)} onClick={() => toggleGroup(g.name)}>
+                  {isOn(g) ? <Check size={13} aria-hidden /> : null}
+                  {g.label || g.name}
+                  <small>{g.count}</small>
+                </button>
+              ))}
             </div>
-          ) : null}
-        </Question>
-
-        <Question n={4} title="Değişiklikler nasıl uygulansın?">
-          <Choice
-            label="Uygulama"
-            value={d.autoApply ? 'auto' : 'manual'}
-            onChange={(v) => set({ autoApply: v === 'auto' })}
-            cols={2}
-            options={[
-              { id: 'auto', icon: <Sparkles size={18} />, title: 'Kendiliğinden', text: "Şefim'de değişince 1 dakika içinde menüde" },
-              { id: 'manual', icon: <Eye size={18} />, title: 'Önce ben bakayım', text: 'Değişiklikleri görür, "Menüye uygula" dersiniz' },
-            ]}
-          />
-        </Question>
-
-        <button type="button" className="sf-more" onClick={() => setMore(!more)} aria-expanded={more}>
-          <span>İnce ayarlar</span>
-          <small>{more ? 'Kapat' : 'Silinen ürün, aynı adlı ürünler, isimler…'}</small>
-          <ChevronDown size={18} className={more ? 'is-up' : ''} aria-hidden />
-        </button>
-        {more ? (
-          <div className="sf-fine">
-            {d.mode !== 'addOnly' ? (
-              <Question n="a" title="Menünüzde neler güncellensin?" hint="Fotoğraf, açıklama, içerik ve çeviriler her zaman sizde kalır.">
-                <div className="sf-chips" role="group" aria-label="Güncellenecek alanlar">
-                  {(
-                    [
-                      ['name', 'Ürün adı'],
-                      ['price', 'Fiyat'],
-                      ['group', 'Grubu'],
-                      ['options', 'Porsiyon ve seçenekler'],
-                    ] as const
-                  )
-                    .filter(([k]) => d.mode === 'sync' || k === 'price' || k === 'options')
-                    .map(([k, label]) => (
-                      <button key={k} type="button" aria-pressed={d.fields[k]} onClick={() => setField(k, !d.fields[k])}>
-                        {label}
+            {system.length ? (
+              <>
+                <button type="button" className="sf-link" onClick={() => setShowSystem(!showSystem)} aria-expanded={showSystem}>
+                  Paket platformu kopyaları ({system.length}) {showSystem ? 'gizle' : 'göster'}
+                </button>
+                {showSystem ? (
+                  <div className="sf-chips is-muted" role="group" aria-label="Sistem grupları">
+                    {system.map((g) => (
+                      <button key={g.name} type="button" aria-pressed={isOn(g)} onClick={() => toggleGroup(g.name)}>
+                        {isOn(g) ? <Check size={13} aria-hidden /> : null}
+                        {g.name}
+                        <small>{g.count.toLocaleString('tr-TR')}</small>
                       </button>
                     ))}
-                </div>
-              </Question>
+                  </div>
+                ) : null}
+              </>
             ) : null}
-            <Question n="b" title="Şefim'den bir ürün silinirse?">
-              <Choice
-                label="Silinen ürün"
-                value={d.removed}
-                onChange={(removed) => set({ removed })}
-                cols={2}
-                options={[
-                  { id: 'hide', icon: <EyeOff size={18} />, title: 'Menüde gizle', text: 'Silinmez; Şefim\'e geri gelirse yeniden açılır' },
-                  { id: 'keep', icon: <ShieldCheck size={18} />, title: 'Dokunma', text: 'Menüde olduğu gibi kalır' },
-                ]}
-              />
-            </Question>
-            <Question n="c" title="Menünüzde aynı adlı ürün varsa?">
-              <Choice
-                label="Aynı adlı ürün"
-                value={d.matchByName ? 'merge' : 'separate'}
-                onChange={(v) => set({ matchByName: v === 'merge' })}
-                cols={2}
-                options={[
-                  { id: 'merge', icon: <Merge size={18} />, title: 'Birleştir', text: 'Kopya açılmaz; fotoğrafı ve açıklaması kalır', badge: 'Önerilen' },
-                  { id: 'separate', icon: <Layers size={18} />, title: 'Ayrı ekle', text: "Şefim'den gelen ayrı bir ürün olur" },
-                ]}
-              />
-            </Question>
-            <Question n="d" title="Yeni gelen ürünler">
-              <Choice
-                label="Yeni ürünler"
-                value={d.newVisible ? 'show' : 'hide'}
-                onChange={(v) => set({ newVisible: v === 'show' })}
-                cols={2}
-                options={[
-                  { id: 'show', icon: <Eye size={18} />, title: 'Hemen görünsün', text: 'Müşteri menüde hemen görür' },
-                  { id: 'hide', icon: <EyeOff size={18} />, title: 'Gizli gelsin', text: 'Fotoğraf ekleyip sonra kendiniz açarsınız' },
-                ]}
-              />
-            </Question>
-            <label className="sf-toggle">
-              <span>
-                <b>İsimleri düzelt</b>
-                <small>
-                  <s>KLASİK DÜRÜMLER</s> → Klasik Dürümler
-                </small>
-              </span>
-              <button type="button" role="switch" aria-checked={d.tidyNames} aria-label="İsimleri düzelt" className={`ig-switch${d.tidyNames ? ' is-on' : ''}`} onClick={() => set({ tidyNames: !d.tidyNames })}>
-                <i />
-              </button>
-            </label>
           </div>
         ) : null}
-      </section>
+      </Row>
 
-      {s.linked ? (
-        <section className="sf-block" aria-label="Geçmiş">
-          <h4 className="sf-block__title">
-            <History size={16} aria-hidden /> Son işlemler
-          </h4>
-          {s.history.length ? (
-            <ul className="sf-history">
-              {s.history.slice(0, 8).map((e, i) => (
-                <li key={`${e.at}-${i}`} className={e.ok ? '' : 'is-bad'}>
-                  <i aria-hidden />
-                  <span>
-                    <b>{e.error || (e.summary ? describe(e.summary) : e.warnings?.[0] || 'İşlem')}</b>
-                    <small>
-                      {ago(e.at)} · {e.auto ? 'kendiliğinden' : 'sizin onayınızla'}
-                    </small>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="ig-note">Henüz işlem yok.</p>
-          )}
-          <div className="sf-foot">
-            {confirmUnlink ? (
+      <button type="button" className="sf-more" onClick={() => setMore(!more)} aria-expanded={more}>
+        İnce ayarlar <ChevronDown size={16} className={more ? 'is-up' : ''} aria-hidden />
+      </button>
+      {more ? (
+        <div className="sf-fine">
+          {d.mode !== 'addOnly' ? (
+            <Row title="Güncellenecek bilgiler" hint="Fotoğraf, açıklama ve çeviriler her zaman sizde kalır." stack>
+              <div className="sf-chips is-small" role="group" aria-label="Güncellenecek alanlar">
+                {(
+                  [
+                    ['name', 'Ad'],
+                    ['price', 'Fiyat'],
+                    ['group', 'Grup'],
+                    ['options', 'Porsiyon'],
+                  ] as const
+                )
+                  .filter(([k]) => d.mode === 'sync' || k === 'price' || k === 'options')
+                  .map(([k, label]) => (
+                    <button key={k} type="button" aria-pressed={d.fields[k]} onClick={() => set({ fields: { ...d.fields, [k]: !d.fields[k] } })}>
+                      {d.fields[k] ? <Check size={13} aria-hidden /> : null}
+                      {label}
+                    </button>
+                  ))}
+              </div>
+            </Row>
+          ) : null}
+          <Row title="Şefim'den silinen ürünü gizle" hint="Kapalıysa menüde olduğu gibi kalır. Hiçbir ürün silinmez.">
+            <Toggle on={d.removed === 'hide'} onChange={(v) => set({ removed: v ? 'hide' : 'keep' })} label="Silinen ürünü gizle" />
+          </Row>
+          <Row title="Aynı adlı ürünleri kendiliğinden eşleştir" hint="Kopya açılmaz; menüdeki fotoğraf ve açıklama kalır.">
+            <Toggle on={d.matchByName} onChange={(v) => set({ matchByName: v })} label="Aynı adlı ürünleri eşleştir" />
+          </Row>
+          <Row title="Yeni ürünler gizli gelsin" hint="Fotoğraf ekleyip sonra kendiniz açarsınız.">
+            <Toggle on={!d.newVisible} onChange={(v) => set({ newVisible: !v })} label="Yeni ürünler gizli gelsin" />
+          </Row>
+          <Row
+            title="İsimleri düzelt"
+            hint={
               <>
-                <span>Menünüz olduğu gibi kalır, yalnızca eşitleme durur.</span>
-                <button type="button" className="ig-btn ig-btn--ghost" onClick={() => setConfirmUnlink(false)}>
-                  Vazgeç
-                </button>
-                <button type="button" className="ig-btn sf-danger" disabled={h.busy === 'unlink'} onClick={() => void h.unlinkNow().then(() => setConfirmUnlink(false))}>
-                  <Unplug size={16} aria-hidden /> Bağlantıyı kes
-                </button>
+                <s>KLASİK DÜRÜMLER</s> → Klasik Dürümler
               </>
-            ) : (
-              <>
-                <span>{s.device ? `Bağlı bilgisayar: ${s.device}` : ''}</span>
-                <button type="button" className="sf-link" onClick={() => setConfirmUnlink(true)}>
-                  <Unplug size={15} aria-hidden /> Bağlantıyı kes
-                </button>
-              </>
-            )}
-          </div>
-        </section>
+            }
+          >
+            <Toggle on={d.tidyNames} onChange={(v) => set({ tidyNames: v })} label="İsimleri düzelt" />
+          </Row>
+        </div>
       ) : null}
 
       <footer className={`ig-save sf-save${h.dirty ? ' is-show' : ''}`}>
@@ -780,10 +922,135 @@ export function SefimPanel({ h }: { h: SefimHook }) {
         <button type="button" className="ig-btn ig-btn--ghost" disabled={h.busy === 'save'} onClick={h.reset}>
           Vazgeç
         </button>
-        <button type="button" className="ig-btn sf-btn" disabled={h.busy === 'save'} onClick={() => void h.save()}>
+        <button type="button" className="ig-btn sf-savebtn" disabled={h.busy === 'save'} onClick={() => void h.save()}>
           {h.busy === 'save' ? 'Kaydediliyor…' : 'Kaydet'}
         </button>
       </footer>
+    </div>
+  );
+}
+
+/* ───────────── Geçmiş ───────────── */
+function HistoryTab({ h }: { h: SefimHook }) {
+  const [confirm, setConfirm] = useState(false);
+  const s = h.state!;
+  return (
+    <div className="sf-history">
+      {s.history.length ? (
+        <ul>
+          {s.history.map((e, i) => (
+            <li key={`${e.at}-${i}`} className={e.ok ? '' : 'is-bad'}>
+              <i aria-hidden />
+              <span>
+                <b>{e.error || (e.summary ? describe(e.summary) : e.warnings?.[0] || 'İşlem')}</b>
+                <small>
+                  {ago(e.at)} · {e.auto ? 'kendiliğinden' : 'sizin onayınızla'}
+                </small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="sf-none">Henüz işlem yok.</p>
+      )}
+      <div className="sf-device">
+        <span>
+          <b>{s.device || 'Kasa bilgisayarı'}</b>
+          <small>
+            Çırak {s.bridgeVersion || ''} · son görülme {ago(s.lastSeenAt)}
+          </small>
+        </span>
+        {confirm ? (
+          <>
+            <button type="button" className="sf-btn is-ghost" onClick={() => setConfirm(false)}>
+              Vazgeç
+            </button>
+            <button type="button" className="sf-btn is-danger" disabled={h.busy === 'unlink'} onClick={() => void h.unlinkNow().then(() => setConfirm(false))}>
+              <Unplug size={15} aria-hidden /> Bağlantıyı kes
+            </button>
+          </>
+        ) : (
+          <button type="button" className="sf-btn" onClick={() => setConfirm(true)}>
+            <Unplug size={15} aria-hidden /> Bağlantıyı kes
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ───────────── Panel ───────────── */
+type Tab = 'review' | 'settings' | 'history';
+export function SefimPanel({ h }: { h: SefimHook }) {
+  const [tab, setTab] = useState<Tab>('review');
+  const [picking, setPicking] = useState<ReviewItem | null>(null);
+  if (h.failed && !h.state) return <p className="ig-note">Şefim bilgileri yüklenemedi. Sayfayı yenileyip tekrar deneyin.</p>;
+  if (!h.state || !h.draft) return <p className="ig-note">Yükleniyor…</p>;
+  const s = h.state;
+  const live = s.linked && s.online && s.settings.enabled;
+  const current: Tab = s.linked ? tab : 'settings';
+  const pending = h.review ? h.review.items.filter(isPending).length : 0;
+  const tabs: { id: Tab; label: string; icon: ReactNode; n?: number }[] = [
+    { id: 'review', label: 'Gelenler', icon: <Inbox size={16} aria-hidden />, n: pending },
+    { id: 'settings', label: 'Ayarlar', icon: <Settings2 size={16} aria-hidden /> },
+    { id: 'history', label: 'Geçmiş', icon: <History size={16} aria-hidden /> },
+  ];
+
+  return (
+    <article className={`sf${h.justLinked ? ' is-party' : ''}`}>
+      <header className="sf-head">
+        <span className="sf-head__logo" aria-hidden>
+          <CirakMark size={42} />
+        </span>
+        <div className="sf-head__text">
+          <h3>Vega Şefim</h3>
+          <p className={`sf-status is-${h.status.tone}`}>
+            <i aria-hidden /> {h.status.text}
+          </p>
+        </div>
+        <div className={`sf-hat${live ? ' is-live' : ''}`} aria-hidden>
+          <span title="Şefim">
+            <ChefHat size={15} />
+          </span>
+          <i />
+          <a href={DOWNLOAD_URL} download title="Çırak'ın son sürümünü indir" className="sf-hat__cirak">
+            <CirakMark size={22} />
+          </a>
+          <i />
+          <span title="QR menü">
+            <QrCode size={15} />
+          </span>
+        </div>
+        {s.linked ? <Toggle on={s.settings.enabled} onChange={(v) => void h.save({ enabled: v })} label="Eşitlemeyi aç/kapat" /> : null}
+      </header>
+
+      {s.linked && s.bridgeNote ? (
+        <p className="sf-warn">
+          <TriangleAlert size={15} aria-hidden /> {s.bridgeNote}. Şefim açık mı kontrol edin; Çırak her dakika yeniden dener.
+        </p>
+      ) : null}
+
+      {!s.linked ? <Setup h={h} /> : null}
+
+      {s.linked ? (
+        <nav className="sf-tabs" role="tablist" aria-label="Şefim bölümleri">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={current === t.id} onClick={() => setTab(t.id)}>
+              {t.icon}
+              {t.label}
+              {t.n ? <small>{t.n}</small> : null}
+            </button>
+          ))}
+        </nav>
+      ) : (
+        <h4 className="sf-sub">Bağlanınca nasıl çalışsın? Şimdiden ayarlayabilirsiniz.</h4>
+      )}
+
+      {current === 'review' ? <ReviewTab h={h} onPick={setPicking} /> : null}
+      {current === 'settings' ? <SettingsTab h={h} /> : null}
+      {current === 'history' ? <HistoryTab h={h} /> : null}
+
+      {picking ? <LinkPicker h={h} item={picking} onClose={() => setPicking(null)} /> : null}
     </article>
   );
 }

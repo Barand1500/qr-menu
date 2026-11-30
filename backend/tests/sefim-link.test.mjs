@@ -41,6 +41,7 @@ const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 const matches = (row, where = {}) =>
   Object.entries(where).every(([k, v]) => {
     if (k === 'restaurantId_kind_sefimKey') return row.restaurantId === v.restaurantId && row.kind === v.kind && row.sefimKey === v.sefimKey;
+    if (k === 'NOT') return !matches(row, v);
     if (v && typeof v === 'object' && !(v instanceof Date) && 'gt' in v) return row[k] > v.gt;
     return row[k] === v;
   });
@@ -82,6 +83,11 @@ function model(name, defaults = () => ({})) {
       hit.forEach((r) => applyData(r, data));
       return { count: hit.length };
     },
+    deleteMany: async ({ where }) => {
+      const before = rows.length;
+      for (let i = rows.length - 1; i >= 0; i--) if (matches(rows[i], where)) rows.splice(i, 1);
+      return { count: before - rows.length };
+    },
     upsert: async ({ where, create, update }) => {
       const r = rows.find((x) => matches(x, where));
       if (r) {
@@ -100,7 +106,7 @@ function model(name, defaults = () => ({})) {
 }
 const db = {
   sefimLink: model('sefimLink', () => ({ bridgeNote: null, bridgeVersion: null, settingsVer: 1, tokenHash: null, pairHash: null, snapshot: null, snapshotHash: null, appliedKey: null, lastSeenAt: null })),
-  sefimMap: model('sefimMap', () => ({ hiddenBySync: false, sefimGroup: null })),
+  sefimMap: model('sefimMap', () => ({ hiddenBySync: false, sefimGroup: null, manual: false })),
   group: model('group', () => ({ isActive: true, parentId: null })),
   product: model('product', () => ({ isActive: true, optionGroups: [] })),
   currency: model('currency', () => ({ isActive: true })),
@@ -229,6 +235,60 @@ try {
   state = (await call('GET', '/api/admin/sefim', null, admin)).body;
   assert.equal(state.online, true);
   assert.equal(state.closed, false);
+
+  // 6e) "Önce ben bakayım" paneli: ürün ürün karar
+  tables.group.push({ id: 50, restaurantId: 1, parentId: null, sortOrder: 9, isActive: true, i18n: { tr: { name: 'Burgerler' } } });
+  tables.product.push({ id: 900, restaurantId: 1, groupId: 50, price: 100, sortOrder: 1, isActive: true, optionGroups: [], i18n: { tr: { name: 'Klasik Burger', description: 'Ev yapımı köfte' } }, imageUrl: '/u/burger.jpg' });
+  tables.product.push({ id: 901, restaurantId: 1, groupId: 1, price: 20, sortOrder: 5, isActive: true, optionGroups: [], i18n: { tr: { name: 'Su' } } });
+  const snap3 = {
+    ...snapshot,
+    groups: [...snapshot.groups, { name: 'BURGERLER', count: 1 }],
+    products: [
+      ...snap2.products,
+      { id: 500, name: 'KLASİK MEGA BURGER', group: 'BURGERLER', price: 150 },
+      { id: 501, name: 'COLA ZERO', group: 'İÇECEKLER', price: 45 },
+      { id: 502, name: 'SU', group: 'İÇECEKLER', price: 15 },
+    ],
+  };
+  await call('POST', '/api/sefim/push', { snapshot: snap3 }, bearer);
+  let review = (await call('GET', '/api/admin/sefim/review', null, admin)).body;
+  const st = (sid) => review.items.find((i) => i.sid === sid)?.status;
+  assert.equal(st(500), 'new', 'adı farklı burger yeni görünür');
+  assert.equal(st(501), 'new');
+  assert.equal(st(502), 'link', 'aynı adlı Su için eşleşme önerisi');
+  assert.equal(review.items.find((i) => i.sid === 502).local.name, 'Su');
+  assert.equal(review.items.find((i) => i.sid === 500).sefim.name, 'Klasik Mega Burger');
+  // bağlama penceresi: menüdeki ürünler
+  const localList = (await call('GET', '/api/admin/sefim/local', null, admin)).body;
+  assert.ok(localList.some((p) => p.id === 900 && p.linkedTo === null && p.group === 'Burgerler'));
+  // elle bağla: Klasik Mega Burger → Klasik Burger (ad korunur, fiyat gelir)
+  let r = await call('POST', '/api/admin/sefim/items/500', { action: 'link', localId: 900 }, admin);
+  assert.equal(r.status, 200);
+  const burger = tables.product.find((p) => p.id === 900);
+  assert.equal(burger.i18n.tr.name, 'Klasik Burger', 'elle bağlanınca menüdeki ad korunur');
+  assert.equal(burger.price, 150, "fiyat Şefim'den gelir");
+  assert.equal(burger.imageUrl, '/u/burger.jpg');
+  assert.equal(r.body.review.items.find((i) => i.sid === 500).manual, true);
+  assert.equal(r.body.review.items.find((i) => i.sid === 500).status, 'same');
+  assert.equal((await call('GET', '/api/admin/sefim/local', null, admin)).body.find((p) => p.id === 900).linkedTo, 500);
+  // atla: tümü uygulansa da gelmez
+  await call('POST', '/api/admin/sefim/items/501', { action: 'skip' }, admin);
+  await call('POST', '/api/admin/sefim/apply', null, admin);
+  assert.ok(!tables.product.some((p) => p.i18n.tr.name === 'Cola Zero'), 'atlanan ürün eklenmez');
+  review = (await call('GET', '/api/admin/sefim/review', null, admin)).body;
+  assert.equal(st(501), 'skip');
+  // tam uygulama aynı adlı Su'yu eşleştirdi; yine de ayrı ürün olarak ekle
+  assert.equal(tables.product.filter((p) => p.i18n.tr.name === 'Su').length, 1);
+  r = await call('POST', '/api/admin/sefim/items/502', { action: 'new' }, admin);
+  assert.equal(r.status, 200);
+  assert.equal(tables.product.filter((p) => p.i18n.tr.name === 'Su').length, 2, 'aynı adlı ürün olsa da yeni eklendi');
+  // atlamayı geri al, sadece o ürünü uygula
+  await call('POST', '/api/admin/sefim/items/501', { action: 'unskip' }, admin);
+  const one = await call('POST', '/api/admin/sefim/apply', { sids: ['501'] }, admin);
+  assert.equal(one.body.summary.create, 1);
+  assert.ok(tables.product.some((p) => p.i18n.tr.name === 'Cola Zero'));
+  assert.equal((await call('POST', '/api/admin/sefim/items/999999', { action: 'link', localId: 900 }, admin)).status, 400, 'listede olmayan ürün');
+  assert.equal((await call('POST', '/api/admin/sefim/items/502', { action: 'link', localId: 424242 }, admin)).status, 400, 'menüde olmayan ürüne bağlanamaz');
 
   // 7) bağlantıyı kes → eski anahtar çalışmaz
   state = (await call('DELETE', '/api/admin/sefim', null, admin)).body;

@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
 import { allowCustomerEmailRequest as allow } from '../lib/customer-email.js';
-import { adminState, applyNow, createPairCode, linkFromToken, pairWithCode, previewOps, receivePush, saveSettings, unlink } from '../lib/sefim-link.js';
+import { adminState, applyNow, applyOnly, createPairCode, itemAction, ItemError, linkFromToken, localProducts, pairWithCode, previewOps, receivePush, reviewData, saveSettings, unlink } from '../lib/sefim-link.js';
 
 /** Çırak (restoran bilgisayarındaki köprü) bu uçları kullanır: /api/sefim/... */
 export const sefimBridgeRouter = Router();
@@ -61,13 +61,43 @@ sefimAdminRouter.get('/preview', async (req, res) => {
   if (id) res.json(await previewOps(id));
 });
 
+sefimAdminRouter.get('/review', async (req, res) => {
+  const id = await rid(req, res);
+  if (id) res.json(await reviewData(id));
+});
+
+sefimAdminRouter.get('/local', async (req, res) => {
+  const id = await rid(req, res);
+  if (id) res.json(await localProducts(id));
+});
+
+/** Tek ürün kararı: link (localId ile) · new · skip · unskip · apply */
+sefimAdminRouter.post('/items/:sid', async (req, res) => {
+  const id = await rid(req, res);
+  if (!id) return;
+  try {
+    const r = await itemAction(id, String(req.params.sid), String(req.body?.action || ''), Number(req.body?.localId));
+    res.json({ result: r, review: await reviewData(id), state: await adminState(id) });
+  } catch (e) {
+    if (e instanceof ItemError) return res.status(400).json({ message: e.message });
+    console.error('[sefim] item', e);
+    res.status(500).json({ message: 'İşlem tamamlanamadı. Hiçbir değişiklik yarım kalmadı; tekrar deneyin.' });
+  }
+});
+
 sefimAdminRouter.post('/apply', async (req, res) => {
   const id = await rid(req, res);
   if (!id) return;
   try {
+    const sids = Array.isArray(req.body?.sids) ? (req.body.sids as unknown[]).map(String).filter((x) => /^\d{1,10}$/.test(x)).slice(0, 5000) : null;
+    if (sids) {
+      const r = await applyOnly(id, sids);
+      if (!r) return res.status(400).json({ message: "Henüz Şefim'den veri gelmedi." });
+      return res.json({ ...r, warnings: [], state: await adminState(id), review: await reviewData(id) });
+    }
     const r = await applyNow(id, false);
     if (!r) return res.status(400).json({ message: 'Henüz Şefim\'den veri gelmedi. Çırak bağlanınca tekrar deneyin.' });
-    res.json({ ...r, state: await adminState(id) });
+    res.json({ ...r, state: await adminState(id), review: await reviewData(id) });
   } catch {
     res.status(500).json({ message: 'Menü güncellenemedi. Hiçbir değişiklik yarım kalmadı; tekrar deneyin.' });
   }

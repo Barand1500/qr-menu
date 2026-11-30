@@ -123,6 +123,11 @@ Gruplar: `$Trendyol`, `$Yemeksepeti`, `$Getir`, `$MigrosYemek`, `$KUVER` (adı `
 - [ ] **Gerçek Şefim bilgisayarında deneme** (SQL Server'lı gerçek okuma, seçenek tablosu, kurulum/kısayol/başlangıç, SmartScreen). İlk denemede Çırak → Ayarlar → Teşhis sonucu alınmalı.
 - [ ] Canlı sunucuda `db push` sonrası panelden kod alma ve eşleşme.
 
+### Faz 5 — Karar paneli (2026-11-30)
+- [x] Ürün ürün karar: bağla (adlar farklı olabilir; menüdeki ad korunur, `SefimMap.manual`), yeni ekle (aynı adlı olsa da), alma (`kind='skip'`), geri al, yalnızca seçilenleri uygula.
+- [x] Panel baştan: sekmeler Gelenler / Ayarlar / Geçmiş; gelenler ile menüdekiler yan yana; bağla penceresi.
+- [ ] Gerçek restoran verisiyle "Önce ben bakayım" akışının denenmesi.
+
 ## 9. Deploy sırası
 1. qr-menu commit/push → sunucuda her zamanki güncelleme + **`npm run setup`** (yeni tablolar) + frontend derlemesi → CloudPanel Restart.
 2. Panel → Ayarlar → Bağlantılar → Vega Şefim kartı görünmeli; "Çırak'ı indir" `/indir/Cirak.exe` indirmeli.

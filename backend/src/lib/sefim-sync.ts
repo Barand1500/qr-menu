@@ -302,8 +302,12 @@ const sameGroups = (a: ProductOptionGroup[], b: ProductOptionGroup[]) => JSON.st
 
 // ───────────── Plan ─────────────
 export type LocalGroup = { id: number; name: string };
-export type LocalProduct = { id: number; groupId: number; name: string; price: number; isActive: boolean; optionGroups: ProductOptionGroup[] };
-export type MapRow = { kind: 'product' | 'group'; sefimKey: string; localId: number; sefimGroup: string | null; hiddenBySync: boolean };
+export type LocalProduct = { id: number; groupId: number; name: string; price: number; isActive: boolean; optionGroups: ProductOptionGroup[]; image?: string | null };
+/**
+ * kind: product (Şefim ürünü ↔ menü ürünü) | group | skip (restoran "bu ürünü alma" dedi; localId 0).
+ * manual: restoran elle bağladı → menüdeki ad korunur (ör. menüde "Klasik Burger", Şefim'de "Klasik Mega Burger").
+ */
+export type MapRow = { kind: 'product' | 'group' | 'skip'; sefimKey: string; localId: number; sefimGroup: string | null; hiddenBySync: boolean; manual?: boolean };
 
 export type Op =
   | { k: 'group'; key: string; name: string }
@@ -323,13 +327,26 @@ export type Op =
   | { k: 'show'; sid: number; localId: number; name: string };
 
 export type PlanSummary = { create: number; update: number; price: number; link: number; hide: number; show: number; groups: number; same: number; total: number };
-export type Plan = { ops: Op[]; summary: PlanSummary; warnings: string[]; regroup: { sid: number; group: string }[] };
+/** Panelin "gelenler" listesi için her Şefim ürününün durumu */
+export type RowStatus = 'new' | 'link' | 'update' | 'same' | 'skip' | 'gone';
+export type PlanRow = { sid: number; status: RowStatus; localId?: number };
+export type Plan = { ops: Op[]; summary: PlanSummary; warnings: string[]; regroup: { sid: number; group: string }[]; rows: PlanRow[] };
 
-export type PlanInput = { snapshot: Snapshot; settings: SefimSettings; groups: LocalGroup[]; products: LocalProduct[]; maps: MapRow[] };
+export type PlanInput = {
+  snapshot: Snapshot;
+  settings: SefimSettings;
+  groups: LocalGroup[];
+  products: LocalProduct[];
+  maps: MapRow[];
+  /** Restoran "yeni ürün olarak ekle" dedi: aynı adlı ürünle eşleştirme yapılmaz */
+  forceNew?: Set<string>;
+};
 
 /** Ne eklenecek / güncellenecek / gizlenecek — hiçbir şeyi değiştirmeden hesaplar. */
-export function planSync({ snapshot, settings, groups, products, maps }: PlanInput): Plan {
+export function planSync({ snapshot, settings, groups, products, maps, forceNew }: PlanInput): Plan {
   const ops: Op[] = [];
+  const rows: PlanRow[] = [];
+  const skipped = new Set(maps.filter((m) => m.kind === 'skip').map((m) => m.sefimKey));
   const warnings: string[] = [];
   const regroup: Plan['regroup'] = [];
   const wanted = new Set(wantedGroups(settings, snapshot.groups));
@@ -381,8 +398,13 @@ export function planSync({ snapshot, settings, groups, products, maps }: PlanInp
     const name = nm(sp.name);
     let map = productMap.get(key);
     let local = map ? localProduct.get(map.localId)! : null;
+    if (skipped.has(key)) {
+      rows.push({ sid: sp.id, status: 'skip', localId: local?.id });
+      continue;
+    }
+    let linked = false;
 
-    if (!local && settings.matchByName) {
+    if (!local && settings.matchByName && !forceNew?.has(key)) {
       const cands = byName.get(normName(name)) || byName.get(normName(sp.name)) || [];
       const ref = groupMap.get(sp.group);
       const pick = cands.find((c) => ref && c.groupId === ref.localId) || cands[0];
@@ -391,12 +413,17 @@ export function planSync({ snapshot, settings, groups, products, maps }: PlanInp
         byName.set(normName(pick.name), (byName.get(normName(pick.name)) || []).filter((c) => c.id !== pick.id));
         takenLocal.add(pick.id);
         local = pick;
+        linked = true;
         map = { kind: 'product', sefimKey: key, localId: pick.id, sefimGroup: sp.group, hiddenBySync: false };
-        if (settings.mode === 'addOnly') continue; // eşleştirildi, dokunulmaz
+        if (settings.mode === 'addOnly') {
+          rows.push({ sid: sp.id, status: 'link', localId: pick.id });
+          continue; // eşleştirildi, dokunulmaz
+        }
       }
     }
 
     if (!local) {
+      rows.push({ sid: sp.id, status: 'new' });
       if (!canCreate) continue;
       needGroup(sp.group);
       ops.push({ k: 'create', sid: sp.id, sefimGroup: sp.group, groupKey: sp.group, name, price: shape.price, optionGroups: shape.optionGroups, active: settings.newVisible, order: sp.order });
@@ -407,6 +434,7 @@ export function planSync({ snapshot, settings, groups, products, maps }: PlanInp
     if (map?.hiddenBySync && !local.isActive) ops.push({ k: 'show', sid: sp.id, localId: local.id, name: local.name });
     if (settings.mode === 'addOnly') {
       same++;
+      rows.push({ sid: sp.id, status: 'same', localId: local.id });
       continue;
     }
 
@@ -418,7 +446,7 @@ export function planSync({ snapshot, settings, groups, products, maps }: PlanInp
       from.price = local.price;
     }
     if (settings.mode === 'sync') {
-      if (settings.fields.name && local.name !== name) {
+      if (settings.fields.name && !map?.manual && local.name !== name) {
         set.name = name;
         from.name = local.name;
       }
@@ -438,8 +466,10 @@ export function planSync({ snapshot, settings, groups, products, maps }: PlanInp
       const refreshed = refreshOptionPrices(local.optionGroups, shape.optionGroups);
       if (!sameGroups(refreshed, local.optionGroups)) set.optionGroups = refreshed;
     }
-    if (Object.keys(set).length) ops.push({ k: 'update', sid: sp.id, localId: local.id, name: local.name, set, from, to });
+    const changed = Object.keys(set).length > 0;
+    if (changed) ops.push({ k: 'update', sid: sp.id, localId: local.id, name: local.name, set, from, to });
     else same++;
+    rows.push({ sid: sp.id, status: linked ? 'link' : changed ? 'update' : 'same', localId: local.id });
   }
 
   function needGroupIfMoved(key: string, currentGroupId: number): string | null {
@@ -452,20 +482,27 @@ export function planSync({ snapshot, settings, groups, products, maps }: PlanInp
   // Şefim'den kalkan ürünler (yalnızca seçili gruplardakiler)
   if (settings.removed === 'hide' && settings.mode !== 'addOnly') {
     const present = new Set(items.map((p) => String(p.id)));
-    const gone = [...productMap.values()].filter((m) => m.sefimGroup && wanted.has(m.sefimGroup) && !present.has(m.sefimKey) && !m.hiddenBySync && localProduct.get(m.localId)!.isActive);
+    const gone = [...productMap.values()].filter((m) => m.sefimGroup && wanted.has(m.sefimGroup) && !present.has(m.sefimKey) && !skipped.has(m.sefimKey) && !m.hiddenBySync && localProduct.get(m.localId)!.isActive);
     const watched = [...productMap.values()].filter((m) => m.sefimGroup && wanted.has(m.sefimGroup)).length;
     if (gone.length > 5 && gone.length > watched / 2) {
       warnings.push(`Şefim'de ${gone.length} ürün birden kaybolmuş görünüyor. Yanlışlıkla menünüz boşalmasın diye bu ürünler gizlenmedi.`);
     } else {
-      for (const m of gone) ops.push({ k: 'hide', sid: Number(m.sefimKey), localId: m.localId, name: localProduct.get(m.localId)!.name });
+      for (const m of gone) {
+        ops.push({ k: 'hide', sid: Number(m.sefimKey), localId: m.localId, name: localProduct.get(m.localId)!.name });
+        rows.push({ sid: Number(m.sefimKey), status: 'gone', localId: m.localId });
+      }
     }
   }
 
   if (!items.length && snapshot.products.length === 0 && snapshot.groups.length) warnings.push('Seçili gruplarda Şefim\'den ürün gelmedi.');
   for (const n of snapshot.notes) warnings.push(n);
 
+  return { ops, summary: summarize(ops, same, items.length), warnings, regroup, rows };
+}
+
+function summarize(ops: Op[], same: number, total: number): PlanSummary {
   const count = (k: Op['k']) => ops.filter((o) => o.k === k).length;
-  const summary: PlanSummary = {
+  return {
     create: count('create'),
     update: ops.filter((o) => o.k === 'update' && (o.set.name !== undefined || o.set.groupKey !== undefined || o.set.optionGroups !== undefined)).length,
     price: ops.filter((o) => o.k === 'update' && o.set.price !== undefined).length,
@@ -474,9 +511,23 @@ export function planSync({ snapshot, settings, groups, products, maps }: PlanInp
     show: count('show'),
     groups: count('group'),
     same,
-    total: items.length,
+    total,
   };
-  return { ops, summary, warnings, regroup };
+}
+
+/** Yalnızca seçilen Şefim ürünlerinin işlemleri (ve onların ihtiyaç duyduğu gruplar). */
+export function restrictPlan(plan: Plan, only: Set<string>): Plan {
+  const keep = (o: Op) => 'sid' in o && only.has(String(o.sid));
+  const kept = plan.ops.filter(keep);
+  const groupKeys = new Set(kept.flatMap((o) => (o.k === 'create' ? [o.groupKey] : o.k === 'update' && o.set.groupKey ? [o.set.groupKey] : [])));
+  const ops = plan.ops.filter((o) => keep(o) || ((o.k === 'group' || o.k === 'linkGroup') && groupKeys.has(o.key)));
+  return {
+    ops,
+    summary: summarize(ops, 0, only.size),
+    warnings: [],
+    regroup: plan.regroup.filter((r) => only.has(String(r.sid))),
+    rows: plan.rows.filter((r) => only.has(String(r.sid))),
+  };
 }
 
 /** Görüntünün değişip değişmediğini anlamak için kararlı özet girdisi. */
