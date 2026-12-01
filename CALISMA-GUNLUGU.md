@@ -1168,3 +1168,10 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Panelde ikinci seviye, seçilen ana seçeneğe göre düzenleniyor. Ekstra sekmesi birden fazla kategori arasında geçiş yapıyor. Temalar ve masa siparişi akışı yalnızca açık dalı gösteriyor. Sepet seçim kimliklerini saklıyor, sunucu seçimi ve fiyatı yeniden hesaplıyor. Şefim kuyruğunda birleşik ürün adı, seçim kimlikleri ve miktarlı seçenek yazımı kullanılıyor. Prisma şeması değişmedi.
 - Doğrulama: ön yüz derlemesi, sunucu tip kontrolü, test:sefim, test:garson, Çırak birim ve yerel uçtan uca testleri. Yerel Chrome'da 360/768/1280 px örnek akışta panelde dal seçimi, müşteride dal değişimi, fiyat ve yatay taşma kontrol edildi.
 - Kalan: gerçek Şefim bilgisayarında kategorisi dolu ürünün aktarımı, fiyat şablonu ve kasa/adisyon yazımı ile fiziksel cihaz kontrolü. Menü bekleyen onayla çalışıyorsa Bağlantılar > Vega Şefim > Gelenler'den değişiklikler uygulanmalı.
+
+## 2026-12-01 — Şefim onay döngüsü, yeniden eşleştirme ve Çırak 1.3.1
+
+- Gelenler: gelen ve kayıtlı seçenekler aynı normalizasyonla karşılaştırılıyor. Yapısı aynı olan seçenekler onay sonrası tekrar değişiklik sayılmıyor.
+- Çırak 1.3.1: indirilen yeni sürüm çalıştırılınca açık önceki sürümün kapanmasını bekliyor ve yalnızca kurulu exe'yi değiştiriyor. Eşleşme ve Şefim ayar dosyası korunuyor. Eski indirme daha yeni kurulumun üzerine yazmıyor. Panel Geçmiş'te yeni eşleştirme kodu alınabiliyor ve kod gerçekten kullanıldığında kapanıyor. Yeni cihazın sürümü ilk bağlantıda gösteriliyor.
+- Ercan: kategori metni, kategori kimliği veya kategori adı olarak ürün bazında eşleştiriliyor. Testte Aroma düz seçim, Kuruyemiş altındaki Fıstık miktarlı ve birim farkı 10 ₺. Çırak seçeneklerde eksi fiyat farkını da koruyor.
+- Doğrulama: Şefim sunucu testleri ve tip kontrolü, Çırak Release, birim ve yerel uçtan uca testleri, ön yüz tip kontrolü ve derlemesi. Yerel Chrome 360/768/1280 px: eşleşme kodu beklerken ekranda kaldı, eşleşince kapandı ve yeni sürüm göründü. Gerçek kasa bilgisayarında eski sürümden yükseltme ve Ercan fiyatı henüz denenmedi.

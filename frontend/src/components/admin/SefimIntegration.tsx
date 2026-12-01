@@ -56,6 +56,7 @@ type Summary = { create: number; update: number; price: number; link: number; hi
 type HistoryEntry = { at: string; ok: boolean; auto: boolean; summary?: Summary; error?: string; warnings?: string[] };
 type SefimState = {
   linked: boolean;
+  pairPending: boolean;
   device: string | null;
   bridgeNote: string | null;
   bridgeVersion: string | null;
@@ -180,12 +181,14 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
     if (!pair) return;
     const id = window.setInterval(async () => {
       const s = await load();
-      if (s?.linked) {
+      if (new Date(pair.expiresAt).getTime() <= Date.now()) {
+        setPair(null);
+      } else if (s?.linked && s.pairPending === false) {
         setPair(null);
         setJustLinked(true);
         toastRef.current('Çırak bağlandı! Şefim menünüz birazdan gelecek.');
         window.setTimeout(() => setJustLinked(false), 7000);
-      } else if (new Date(pair.expiresAt).getTime() < Date.now()) setPair(null);
+      }
     }, 4000);
     return () => window.clearInterval(id);
   }, [pair, load]);
@@ -540,7 +543,8 @@ function Setup({ h }: { h: SefimHook }) {
     }
   }
   return (
-    <ol className="sf-setup">
+    <ol className={h.state?.linked ? "sf-setup is-repair" : "sf-setup"}>
+      {!h.state?.linked ? <>
       <li>
         <b>1</b>
         <div>
@@ -560,8 +564,9 @@ function Setup({ h }: { h: SefimHook }) {
           </p>
         </div>
       </li>
+      </> : null}
       <li>
-        <b>3</b>
+        <b>{h.state?.linked ? <KeyRound size={16} aria-hidden /> : 3}</b>
         <div>
           <strong>Kodu yazın</strong>
           {h.pair ? (
@@ -1136,6 +1141,11 @@ function HistoryTab({ h }: { h: SefimHook }) {
             Çırak {s.bridgeVersion || ''} · son görülme {ago(s.lastSeenAt)}
           </small>
         </span>
+        {!confirm && !h.pair ? (
+          <button type="button" className="sf-btn" disabled={h.busy === 'code'} onClick={() => void h.newCode()}>
+            <KeyRound size={15} aria-hidden /> Yeni eşleştirme kodu
+          </button>
+        ) : null}
         {confirm ? (
           <>
             <button type="button" className="sf-btn is-ghost" onClick={() => setConfirm(false)}>
@@ -1206,7 +1216,7 @@ export function SefimPanel({ h }: { h: SefimHook }) {
         </p>
       ) : null}
 
-      {!s.linked ? <Setup h={h} /> : null}
+      {!s.linked || h.pair ? <Setup h={h} /> : null}
 
       {s.linked ? (
         <nav className="sf-tabs" role="tablist" aria-label="Şefim bölümleri">

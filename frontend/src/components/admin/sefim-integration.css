@@ -261,6 +261,10 @@
   padding: 0;
   list-style: none;
 }
+.sf-setup.is-repair {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sf-setup li {
   display: flex;
   gap: 12px;

@@ -2,7 +2,7 @@
  * Vega Şefim → QR menü eşitlemesinin saf mantığı (veritabanı yok, testli).
  * Ayrıntılı kurallar: docs/sefim-entegrasyon/YOL-HARITASI.md bölüm 5.
  */
-import type { ProductOptionGroup } from './product-options.js';
+import { normalizeOptionGroups, type ProductOptionGroup } from './product-options.js';
 
 // ───────────── Görüntü (Çırak'tan gelen veri) ─────────────
 export type SnapItem = { id: number; name: string; price: number; order: number };
@@ -380,7 +380,7 @@ function refreshOptionPrices(local: ProductOptionGroup[], fromSefim: ProductOpti
   });
 }
 
-const sameGroups = (a: ProductOptionGroup[], b: ProductOptionGroup[]) => JSON.stringify(a) === JSON.stringify(b);
+const sameGroups = (a: ProductOptionGroup[], b: ProductOptionGroup[]) => JSON.stringify(normalizeOptionGroups(a)) === JSON.stringify(normalizeOptionGroups(b));
 
 // ───────────── Plan ─────────────
 export type LocalGroup = { id: number; name: string };

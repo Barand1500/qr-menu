@@ -82,7 +82,7 @@ export async function pairWithCode(code: unknown, device: unknown) {
   const token = `crk_${crypto.randomBytes(32).toString('base64url')}`;
   const done = await prisma.sefimLink.updateMany({
     where: { restaurantId: link.restaurantId, pairHash: sha(raw) },
-    data: { tokenHash: sha(token), pairHash: null, pairExpiresAt: null, device: String(device ?? '').slice(0, 160) || null, lastSeenAt: new Date() },
+    data: { tokenHash: sha(token), pairHash: null, pairExpiresAt: null, device: String(device ?? '').slice(0, 160) || null, bridgeNote: null, bridgeVersion: null, lastSeenAt: null },
   });
   if (!done.count) return null;
   await addHistory(link.restaurantId, { at: new Date().toISOString(), ok: true, auto: true, error: undefined, warnings: [`Çırak bağlandı${device ? ` (${String(device).slice(0, 60)})` : ''}`] });
@@ -310,6 +310,7 @@ export async function adminState(restaurantId: number) {
   const wanted = new Set(settings.groups ?? (snapshot?.groups || []).filter((g) => !isSystemGroup(g.name)).map((g) => g.name));
   return {
     linked: Boolean(link.tokenHash),
+    pairPending: Boolean(link.pairHash && link.pairExpiresAt && link.pairExpiresAt.getTime() > Date.now()),
     device: link.device,
     bridgeNote: link.bridgeNote === CLOSED_NOTE ? null : link.bridgeNote,
     closed: Boolean(link.tokenHash && link.bridgeNote === CLOSED_NOTE),

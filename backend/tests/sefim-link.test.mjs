@@ -246,10 +246,14 @@ try {
   tables.product.push({ id: 901, restaurantId: 1, groupId: 1, price: 20, sortOrder: 5, isActive: true, optionGroups: [], i18n: { tr: { name: 'Su' } } });
   const snap3 = {
     ...snapshot,
-    groups: [...snapshot.groups, { name: 'BURGERLER', count: 1 }],
+    groups: [...snapshot.groups, { name: 'BURGERLER', count: 1 }, { name: 'DENEMELER', count: 1 }],
     products: [
       ...snap2.products,
       { id: 500, name: 'KLASİK MEGA BURGER', group: 'BURGERLER', price: 150 },
+      { id: 76860, name: 'ERCAN', group: 'DENEMELER', price: 100, options: [
+        { id: 'c4', name: 'AROMA', items: [{ id: 100, name: 'CILEK', price: 0 }] },
+        { id: 'c5', name: 'KURUYEMIS', max: 99, items: [{ id: 101, name: 'FISTIK', price: 10, quantitative: true }] },
+      ] },
       { id: 501, name: 'COLA ZERO', group: 'İÇECEKLER', price: 45 },
       { id: 502, name: 'SU', group: 'İÇECEKLER', price: 15 },
     ],
@@ -281,6 +285,13 @@ try {
   assert.ok(!tables.product.some((p) => p.i18n.tr.name === 'Cola Zero'), 'atlanan ürün eklenmez');
   review = (await call('GET', '/api/admin/sefim/review', null, admin)).body;
   assert.equal(st(501), 'skip');
+  const ercan = tables.product.find((p) => p.i18n.tr.name === 'Ercan');
+  assert.equal(st(76860), 'same', 'applied option groups do not reappear in review');
+  assert.equal(ercan.optionGroups.find((g) => g.id === 'sf_oc_c4').type, 'choice');
+  const nuts = ercan.optionGroups.find((g) => g.id === 'sf_oc_c5');
+  assert.equal(nuts.type, 'multi');
+  assert.equal(nuts.options[0].price, 10);
+  assert.equal(nuts.options[0].quantitative, true);
   // tam uygulama aynı adlı Su'yu eşleştirdi; yine de ayrı ürün olarak ekle
   assert.equal(tables.product.filter((p) => p.i18n.tr.name === 'Su').length, 1);
   r = await call('POST', '/api/admin/sefim/items/502', { action: 'new' }, admin);
@@ -314,10 +325,27 @@ try {
   assert.equal(state.qrGroups.length, 3);
   assert.deepEqual(state.orders, []);
 
+  const replacementCode = (await call('POST', '/api/admin/sefim/pair-code', null, admin)).body.code;
+  state = (await call('GET', '/api/admin/sefim', null, admin)).body;
+  assert.equal(state.linked, true);
+  assert.equal(state.pairPending, true);
+  const replacement = await call('POST', '/api/sefim/pair', { code: replacementCode, device: 'KASA-PC' });
+  assert.equal(replacement.status, 200);
+  state = (await call('GET', '/api/admin/sefim', null, admin)).body;
+  assert.equal(state.pairPending, false);
+  assert.equal(state.online, false);
+  assert.equal(state.bridgeVersion, null);
+  assert.equal((await call('POST', '/api/sefim/push', { unchanged: true, hash }, bearer)).status, 401);
+  const replacementBearer = { Authorization: `Bearer ${replacement.body.token}` };
+  assert.equal((await call('POST', '/api/sefim/push', { snapshot: snap3, version: '1.3.1' }, replacementBearer)).status, 200);
+  state = (await call('GET', '/api/admin/sefim', null, admin)).body;
+  assert.equal(state.online, true);
+  assert.equal(state.bridgeVersion, '1.3.1');
+
   // 7) bağlantıyı kes → eski anahtar çalışmaz
   state = (await call('DELETE', '/api/admin/sefim', null, admin)).body;
   assert.equal(state.linked, false);
-  assert.equal((await call('POST', '/api/sefim/push', { unchanged: true, hash }, bearer)).status, 401);
+  assert.equal((await call('POST', '/api/sefim/push', { unchanged: true, hash }, replacementBearer)).status, 401);
   console.log('sefim-link testleri geçti');
 } finally {
   server.close();
