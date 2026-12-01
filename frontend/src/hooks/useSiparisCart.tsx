@@ -40,7 +40,7 @@ type SiparisCartContextValue = {
   sheetOpen: boolean;
   setSheetOpen: (open: boolean) => void;
   addItem: (payload: SiparisAddPayload, opts?: number | SiparisAddOptions) => void;
-  setQty: (productId: number, qty: number) => void;
+  setQty: (lineKey: string, qty: number) => void;
   setNote: (note: string) => void;
   clear: () => void;
 };
@@ -104,8 +104,8 @@ export function SiparisCartProvider({
     setToast(`${payload.name} sepete eklendi`);
   }, []);
 
-  const setQty = useCallback((productId: number, qty: number) => {
-    setState((prev) => setSiparisQty(prev, productId, qty));
+  const setQty = useCallback((lineKey: string, qty: number) => {
+    setState((prev) => setSiparisQty(prev, lineKey, qty));
   }, []);
 
   const setNote = useCallback((note: string) => {
@@ -157,7 +157,7 @@ export function useSiparisCart() {
       sheetOpen: false,
       setSheetOpen: (_open: boolean) => {},
       addItem: (_payload: SiparisAddPayload, _opts?: number | SiparisAddOptions) => {},
-      setQty: (_productId: number, _qty: number) => {},
+      setQty: (_lineKey: string, _qty: number) => {},
       setNote: (_note: string) => {},
       clear: () => {},
     } satisfies SiparisCartContextValue;

@@ -4,7 +4,7 @@ import { formatMoney, imageUrl } from '@/lib/api';
 import MenuMediaPlaceholder from '@/components/public/MenuMediaPlaceholder';
 import SadeProductOptions from '@/components/public/sade/SadeProductOptions';
 import { useSiparisCart } from '@/hooks/useSiparisCart';
-import type { ProductOptionGroup, SelectionMap } from '@/lib/productOptions';
+import { selectionsFlat, type ProductOptionGroup, type SelectionMap } from '@/lib/productOptions';
 
 export type StandartModalProduct = {
   id: number;
@@ -32,12 +32,14 @@ export default function StandartOptionsModal({
   const addBtnRef = useRef<HTMLButtonElement>(null);
   const optionGroups = product?.optionGroups?.length ? product.optionGroups : [];
   const [unitPrice, setUnitPrice] = useState(product?.price ?? 0);
+  const [optionSelections, setOptionSelections] = useState<SelectionMap>({});
   const [optionLabel, setOptionLabel] = useState('');
 
   const onOptionsChange = useCallback(
     (next: { unitPrice: number; selections: SelectionMap; label: string }) => {
       setUnitPrice(next.unitPrice);
       setOptionLabel(next.label);
+      setOptionSelections(next.selections);
     },
     []
   );
@@ -45,6 +47,7 @@ export default function StandartOptionsModal({
   useEffect(() => {
     setUnitPrice(product?.price ?? 0);
     setOptionLabel('');
+    setOptionSelections({});
   }, [product?.id, product?.price, open]);
 
   useEffect(() => {
@@ -67,6 +70,7 @@ export default function StandartOptionsModal({
         price: optionGroups.length ? unitPrice : product!.price,
         currency: product!.currency,
         imageUrl: product!.imageUrl || null,
+        selections: selectionsFlat(optionSelections),
         calories: product!.calories ?? null,
       },
       { qty: 1, fromEl: addBtnRef.current }

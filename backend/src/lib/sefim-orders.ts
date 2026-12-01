@@ -4,6 +4,7 @@
  * Çırak "pending" olanları alır, Şefim'e tek işlemde yazar ve sonucu bildirir.
  * Ayrıntılı tarif: docs/sefim-entegrasyon/SIPARIS-YONU.md
  */
+import type { OptionSelectionInput } from './product-options.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma.js';
 import { normName, normalizeSettings, sefimTableFromGroups, type OrderSettings, type SnapProduct } from './sefim-sync.js';
@@ -15,7 +16,7 @@ const MAX_TRIES = 5;
 const MAX_BATCH = 10;
 
 export type OrderLine = { pid: number; name: string; c1: number; c2: number; options: string; price: number; qty: number; comment: string };
-export type OrderItemIn = { productId?: unknown; name?: unknown; qty?: unknown; price?: unknown };
+export type OrderItemIn = { productId?: unknown; name?: unknown; qty?: unknown; price?: unknown; selections?: (OptionSelectionInput & { label?: string })[] };
 
 // ───────────── Saf kurallar ─────────────
 
@@ -77,8 +78,37 @@ export function buildLines(items: OrderItemIn[], note: string, productMap: Map<n
       missing.push(name || 'Ürün');
       continue;
     }
-    const ch = matchChoices(sp, variantParts(name));
-    lines.push({ pid: sp.id, name: sp.name.slice(0, 100), ...ch, price, qty, comment: '' });
+    const selections = Array.isArray(it.selections) ? it.selections : undefined;
+    const selectedIds = new Set(selections?.map((pick) => pick.optionId));
+    const selectedMain = sp.choices.find((c) => selectedIds.has(`sf_c1_${c.id}`));
+    const selectedSub = selectedMain?.subs.find((c) => selectedIds.has(`sf_c2_${c.id}`));
+    const extraById = new Map(sp.options.flatMap((cat) => cat.items).map((option) => [`sf_o_${option.id}`, option]));
+    if (selections?.some(({ optionId }) => {
+      if (optionId.startsWith('sf_c1_')) return optionId !== `sf_c1_${selectedMain?.id}`;
+      if (optionId.startsWith('sf_c2_')) return optionId !== `sf_c2_${selectedSub?.id}`;
+      return optionId.startsWith('sf_o_') && !extraById.has(optionId);
+    })) {
+      missing.push(name || sp.name);
+      continue;
+    }
+    const ch = selections
+      ? {
+          c1: selectedMain?.id ?? -1,
+          c2: selectedSub?.id ?? -1,
+          options: selections.flatMap((pick) => {
+            if (pick.optionId.startsWith('sf_c1_') || pick.optionId.startsWith('sf_c2_')) return [];
+            const option = extraById.get(pick.optionId);
+            const label = option?.name ?? pick.label;
+            if (!label) return [];
+            const amount = pick.qty ?? 1;
+            return [amount > 1 || option?.quantitative ? `${amount}x${label}` : label];
+          }).join('| ').slice(0, 400),
+        }
+      : matchChoices(sp, variantParts(name));
+    const main = sp.choices.find((c) => c.id === ch.c1);
+    const sub = main?.subs.find((c) => c.id === ch.c2);
+    const billName = [sp.name, main?.name, sub?.name].filter(Boolean).join('.');
+    lines.push({ pid: sp.id, name: billName.slice(0, 100), ...ch, price, qty, comment: '' });
   }
   if (lines.length && note.trim()) lines[0].comment = note.trim().slice(0, 200);
   return { lines, missing };

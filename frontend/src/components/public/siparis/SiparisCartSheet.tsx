@@ -1,3 +1,4 @@
+import { siparisCartLineKey } from '@/lib/siparisCart';
 import { usePresenceEntry } from '@/lib/tablePresence';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, Printer, ShoppingBag, TriangleAlert, X } from 'lucide-react';
@@ -91,7 +92,7 @@ export default function SiparisCartSheet({ lang }: { lang: string }) {
         visitorId: presenceVisitorId(),
         note: note.trim() || undefined,
         order: {
-          items: items.map((i) => ({ productId: i.productId, name: i.name, qty: i.qty, price: i.price, calories: i.calories ?? null })),
+          items: items.map((i) => ({ productId: i.productId, name: i.name, qty: i.qty, price: i.price, selections: i.selections, calories: i.calories ?? null })),
           totalPrice,
           totalCalories,
           currency: currency ?? null,
@@ -181,7 +182,7 @@ export default function SiparisCartSheet({ lang }: { lang: string }) {
               ) : (
                 <ul className="cs__list">
                   {items.map((item, idx) => (
-                    <li key={item.productId} className="cs__row" style={{ ['--i' as string]: idx }}>
+                    <li key={siparisCartLineKey(item)} className="cs__row" style={{ ['--i' as string]: idx }}>
                       <div className="cs__thumb">
                         {item.imageUrl ? <img src={imageUrl(item.imageUrl)} alt="" /> : <MenuMediaPlaceholder kind="product" size="sm" label={item.name} />}
                       </div>
@@ -198,11 +199,11 @@ export default function SiparisCartSheet({ lang }: { lang: string }) {
                         </p>
                       </div>
                       <div className="cs__qty">
-                        <button type="button" onClick={() => setQty(item.productId, item.qty - 1)} aria-label={en ? `Remove one ${item.name}` : `${item.name} bir azalt`}>
+                        <button type="button" onClick={() => setQty(siparisCartLineKey(item), item.qty - 1)} aria-label={en ? `Remove one ${item.name}` : `${item.name} bir azalt`}>
                           <Minus size={15} />
                         </button>
                         <span aria-live="polite">{item.qty}</span>
-                        <button type="button" onClick={() => setQty(item.productId, item.qty + 1)} aria-label={en ? `Add one ${item.name}` : `${item.name} bir artır`}>
+                        <button type="button" onClick={() => setQty(siparisCartLineKey(item), item.qty + 1)} aria-label={en ? `Add one ${item.name}` : `${item.name} bir artır`}>
                           <Plus size={15} />
                         </button>
                       </div>

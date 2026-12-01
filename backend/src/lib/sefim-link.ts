@@ -134,7 +134,9 @@ export async function planFor(restaurantId: number, link: LinkRow, forceNew?: Se
   return { plan: planSync({ snapshot, settings: normalizeSettings(link.settings), ...local, forceNew }), snapshot, local };
 }
 
-const appliedKeyOf = (link: Pick<LinkRow, 'snapshotHash' | 'settingsVer'>) => `${link.snapshotHash ?? ''}:${link.settingsVer}`;
+// Reapply existing menus once when the imported option layout changes.
+const OPTION_LAYOUT_VERSION = 2;
+const appliedKeyOf = (link: Pick<LinkRow, 'snapshotHash' | 'settingsVer'>) => `${link.snapshotHash ?? ''}:${link.settingsVer}:${OPTION_LAYOUT_VERSION}`;
 
 // Aynı restoran için aynı anda iki uygulama olmasın
 const locks = new Map<number, Promise<unknown>>();
@@ -283,7 +285,7 @@ export async function receivePush(link: LinkRow, body: unknown) {
   }
   let applied: { summary: PlanSummary; warnings: string[] } | null = null;
   let error = '';
-  if (settings.enabled && settings.autoApply && `${hash ?? ''}:${link.settingsVer}` !== link.appliedKey) {
+  if (settings.enabled && settings.autoApply && appliedKeyOf({ snapshotHash: hash, settingsVer: link.settingsVer }) !== link.appliedKey) {
     try {
       applied = await applyNow(link.restaurantId, true);
     } catch {

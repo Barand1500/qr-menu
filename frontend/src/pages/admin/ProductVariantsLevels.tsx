@@ -80,17 +80,18 @@ const CATS_PER_PAGE = 8;
 
 function partitionGroups(groups: ProductOptionGroup[]) {
   const singles = groups
-    .filter((g) => g.type === 'single')
+    .filter((g) => g.type === 'single' && !g.parentOptionId)
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const extras = groups
-    .filter((g) => g.type !== 'single')
+    .filter((g) => g.type !== 'single' && !g.parentOptionId)
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder);
   return {
     level1: singles[0] || null,
     level2: singles[1] || null,
     leftoverSingles: singles.slice(2),
+    branches: groups.filter((g) => g.parentOptionId),
     extras,
   };
 }
@@ -209,11 +210,23 @@ export default function ProductVariantsLevels({
   saving,
   onSave,
 }: Props) {
+  const [branchId, setBranchId] = useState('');
+  const [extraId, setExtraId] = useState('');
   const [active, setActive] = useState<LevelKey>('level1');
   const [productPage, setProductPage] = useState(0);
   const [catPage, setCatPage] = useState(0);
 
   const parts = useMemo(() => partitionGroups(groups), [groups]);
+
+  const parentOptions = parts.level1?.options.filter((o) => o.name.trim()) ?? [];
+  const branchChoices = [
+    ...(parts.level2 ? [{ id: '', name: parts.level2.name || 'Bağımsız seçim' }] : []),
+    ...parentOptions,
+  ];
+  const currentParent = branchChoices.find((o) => o.id === branchId) ?? branchChoices[0];
+  const level2 = currentParent?.id
+    ? parts.branches.find((g) => g.parentOptionId === currentParent.id) ?? null
+    : parts.level2;
 
   const catItems = useMemo(() => {
     const total = categories.reduce((n, c) => n + c.count, 0);
@@ -238,6 +251,8 @@ export default function ProductVariantsLevels({
   );
 
   useEffect(() => {
+    setBranchId('');
+    setExtraId('');
     if (!selectedId) setActive('level1');
   }, [selectedId]);
 
@@ -269,12 +284,13 @@ export default function ProductVariantsLevels({
   }
 
   function ensureLevel2(): ProductOptionGroup {
-    if (parts.level2) return parts.level2;
+    if (level2) return level2;
     return emptyGroup({
       type: 'single',
-      name: '2. Seviye',
-      pricing: 'replace',
-      required: false,
+      name: currentParent?.id ? currentParent.name : '2. Seviye',
+      parentOptionId: currentParent?.id || undefined,
+      pricing: currentParent?.id ? 'add' : 'replace',
+      required: Boolean(currentParent?.id),
       options: [],
     });
   }
@@ -293,8 +309,12 @@ export default function ProductVariantsLevels({
   function commit(
     nextL1: ProductOptionGroup | null,
     nextL2: ProductOptionGroup | null,
-    nextExtras: ProductOptionGroup[]
+    nextExtras: ProductOptionGroup[],
+    nextBranches = parts.branches
   ) {
+    const mainGroups = [nextL1, nextL2, ...parts.leftoverSingles];
+    const parentIds = new Set(mainGroups.flatMap((group) => group?.options.map((option) => option.id) ?? []));
+    const linkedGroups = nextBranches.filter((group) => group.parentOptionId && parentIds.has(group.parentOptionId));
     onUpdateGroups(
       rebuildGroups(
         keepGroup(nextL1, !!parts.level1),
@@ -302,7 +322,7 @@ export default function ProductVariantsLevels({
         nextExtras
           .map((g, i) => keepGroup(g, !!parts.extras[i]))
           .filter((g): g is ProductOptionGroup => g != null),
-        parts.leftoverSingles
+        [...parts.leftoverSingles, ...linkedGroups]
       )
     );
   }
@@ -312,7 +332,15 @@ export default function ProductVariantsLevels({
   }
 
   function patchLevel2(patch: Partial<ProductOptionGroup>) {
-    commit(parts.level1, { ...ensureLevel2(), ...patch }, parts.extras);
+    const next = { ...ensureLevel2(), ...patch };
+    if (!next.parentOptionId) {
+      commit(parts.level1, next, parts.extras);
+      return;
+    }
+    commit(parts.level1, parts.level2, parts.extras, [
+      ...parts.branches.filter((g) => g.parentOptionId !== next.parentOptionId),
+      next,
+    ]);
   }
 
   function patchExtra(gi: number, patch: Partial<ProductOptionGroup>) {
@@ -389,8 +417,9 @@ export default function ProductVariantsLevels({
     }
     if (which === 'level2') {
       const nextOpts = ensureLevel2().options.filter((_, i) => i !== oi);
-      if (!nextOpts.length && parts.level2) {
-        commit(parts.level1, null, parts.extras);
+      if (!nextOpts.length && level2) {
+        commit(parts.level1, level2.parentOptionId ? parts.level2 : null, parts.extras,
+          parts.branches.filter((g) => g.id !== level2.id));
         return;
       }
       patchLevel2({ options: nextOpts });
@@ -409,12 +438,12 @@ export default function ProductVariantsLevels({
   }
 
   const level1 = parts.level1;
-  const level2 = parts.level2;
-  const primaryExtra = parts.extras[0] || null;
+  const extraIndex = Math.max(0, parts.extras.findIndex((g) => g.id === extraId));
+  const primaryExtra = parts.extras[extraIndex] || null;
 
   const counts: Record<LevelKey, number> = {
     level1: countNamed(level1?.options),
-    level2: countNamed(level2?.options),
+    level2: countNamed(parts.level2?.options) + parts.branches.reduce((n, g) => n + countNamed(g.options), 0),
     options: parts.extras.reduce((n, g) => n + countNamed(g.options), 0),
   };
 
@@ -634,8 +663,20 @@ export default function ProductVariantsLevels({
               </>
             ) : null}
 
-            {active === 'level2' ? (
+            {active === 'level2' && !currentParent ? (
+              <p className="pv-levels__opt-empty">Önce 1. seviyeye bir seçenek ekleyin.</p>
+            ) : null}
+
+            {active === 'level2' && currentParent ? (
               <>
+                {branchChoices.length ? (
+                  <label className="pv-levels__field">
+                    <span>1. seviye seçeneği</span>
+                    <select value={currentParent?.id ?? ''} onChange={(e) => setBranchId(e.target.value)}>
+                      {branchChoices.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                    </select>
+                  </label>
+                ) : null}
                 <label className="pv-levels__field">
                   <span>Başlık</span>
                   <input
@@ -664,11 +705,19 @@ export default function ProductVariantsLevels({
 
             {active === 'options' ? (
               <>
+                {parts.extras.length > 1 ? (
+                  <label className="pv-levels__field">
+                    <span>Seçenek grubu</span>
+                    <select value={primaryExtra?.id} onChange={(e) => setExtraId(e.target.value)}>
+                      {parts.extras.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                    </select>
+                  </label>
+                ) : null}
                 <label className="pv-levels__field">
                   <span>Başlık</span>
                   <input
                     value={primaryExtra?.name ?? ''}
-                    onChange={(e) => patchExtra(0, { name: e.target.value })}
+                    onChange={(e) => patchExtra(extraIndex, { name: e.target.value })}
                     placeholder="Seçenekler"
                   />
                 </label>
@@ -676,13 +725,13 @@ export default function ProductVariantsLevels({
                   options={primaryExtra?.options || []}
                   namePlaceholder="Örn. Ekstra peynir"
                   pricing={primaryExtra?.pricing === 'replace' ? 'replace' : 'add'}
-                  onPatch={(oi, patch) => patchOption('extra', oi, patch, 0)}
-                  onRemove={(oi) => removeOption('extra', oi, 0)}
+                  onPatch={(oi, patch) => patchOption('extra', oi, patch, extraIndex)}
+                  onRemove={(oi) => removeOption('extra', oi, extraIndex)}
                 />
                 <button
                   type="button"
                   className="pv-levels__add"
-                  onClick={() => addOption('extra', 0)}
+                  onClick={() => addOption('extra', extraIndex)}
                 >
                   <Plus className="w-4 h-4" />
                   Ekle

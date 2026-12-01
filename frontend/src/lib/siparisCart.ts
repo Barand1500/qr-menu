@@ -1,3 +1,5 @@
+import { selectionsFlat } from './productOptions';
+
 export type SiparisCartCurrency = { code?: string; symbol?: string } | null;
 
 export type SiparisCartItem = {
@@ -7,6 +9,7 @@ export type SiparisCartItem = {
   currency?: SiparisCartCurrency;
   imageUrl?: string | null;
   calories?: number | null;
+  selections?: ReturnType<typeof selectionsFlat>;
   qty: number;
 };
 
@@ -75,19 +78,23 @@ export type SiparisAddPayload = {
   currency?: SiparisCartCurrency;
   imageUrl?: string | null;
   calories?: number | null;
+  selections?: ReturnType<typeof selectionsFlat>;
 };
+
+export function siparisCartLineKey(item: SiparisAddPayload) {
+  const selections = [...(item.selections ?? [])].sort((a, b) =>
+    a.groupId.localeCompare(b.groupId) || a.optionId.localeCompare(b.optionId)
+  );
+  return JSON.stringify([item.productId, item.name, item.price, selections]);
+}
 
 export function addToSiparisCart(
   state: SiparisCartState,
   payload: SiparisAddPayload,
   qty = 1
 ): SiparisCartState {
-  const existing = state.items.find(
-    (i) =>
-      i.productId === payload.productId &&
-      i.name === payload.name &&
-      Math.abs(i.price - payload.price) < 0.001
-  );
+  const key = siparisCartLineKey(payload);
+  const existing = state.items.find((i) => siparisCartLineKey(i) === key);
   if (existing) {
     return {
       ...state,
@@ -107,6 +114,7 @@ export function addToSiparisCart(
         currency: payload.currency,
         imageUrl: payload.imageUrl,
         calories: payload.calories ?? null,
+        selections: payload.selections,
         qty,
       },
     ],
@@ -115,19 +123,19 @@ export function addToSiparisCart(
 
 export function setSiparisQty(
   state: SiparisCartState,
-  productId: number,
+  lineKey: string,
   qty: number
 ): SiparisCartState {
   if (qty <= 0) {
     return {
       ...state,
-      items: state.items.filter((i) => i.productId !== productId),
+      items: state.items.filter((i) => siparisCartLineKey(i) !== lineKey),
     };
   }
   return {
     ...state,
     items: state.items.map((i) =>
-      i.productId === productId ? { ...i, qty } : i
+      siparisCartLineKey(i) === lineKey ? { ...i, qty } : i
     ),
   };
 }

@@ -6,6 +6,7 @@ import {
   effectiveMultiMaxTotalQty,
   groupSelectedQty,
   sanitizeSelections,
+  visibleOptionGroups,
   type ProductOptionGroup,
   type SelectionMap,
 } from '@/lib/productOptions';
@@ -13,6 +14,7 @@ import {
 function defaultSelections(groups: ProductOptionGroup[]): SelectionMap {
   const out: SelectionMap = {};
   for (const g of groups) {
+    if (g.parentOptionId) continue;
     const first = g.options.find((o) => o.isActive !== false);
     if (g.type === 'single' && g.required && first) {
       out[g.id] = [{ optionId: first.id, qty: 1 }];
@@ -29,6 +31,7 @@ function optionPriceLabel(
   currency?: { code?: string; symbol?: string } | null
 ) {
   if (group.pricing === 'replace') return formatMoney(price, currency);
+  if (price < 0) return `−${formatMoney(-price, currency)}`;
   if (price > 0) return `+${formatMoney(price, currency)}`;
   return null;
 }
@@ -97,7 +100,7 @@ export default function LinearProductOptions({
       </header>
 
       <div className="linear-opts__groups">
-        {activeGroups.map((g) => {
+        {visibleOptionGroups(activeGroups, selections).map((g) => {
           const picks = selections[g.id] || [];
           const blocked = blockedOptionIds(activeGroups, selections);
 
@@ -254,7 +257,7 @@ export default function LinearProductOptions({
                         <button
                           type="button"
                           aria-label={`${o.name} artır`}
-                          disabled={o.stockQty === 0 || (maxQty > 0 && groupQty >= maxQty)}
+                          disabled={o.stockQty === 0 || q >= 99 || (o.quantitative === false && q > 0) || (maxQty > 0 && groupQty >= maxQty)}
                           onClick={() => {
                             if (maxQty > 0 && groupQty >= maxQty) return;
                             const next = { ...selections };

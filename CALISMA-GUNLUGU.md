@@ -1156,3 +1156,15 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Çözüm (`sefim-sync.ts`): harf/rakam içermeyen ad ürün sayılmaz (`parseSnapshot`); kategorisiz seçenekler "Ekstralar" ve "Çıkarılsın" (-sız/-siz/-suz/-süz) olarak ikiye ayrılır (`splitLooseOptions`), seçenek Id'leri değişmez. Şefim'de kategorisi olan seçeneklere dokunulmaz. Daha önce gelen ayraç ürünler bir sonraki eşitlemede "Kalkan" olur ve gizlenir ("Şefim'den silinen ürünü gizle" açıksa; "Önce ben bakayım" modunda Gelenler'den uygulanır).
 - Doğrulama: backend tsc + test:sefim (ayraç ve seçenek ayırma testleri eklendi). Gerçek menüde bakılmadı.
 - Bekleyen: Şefim'deki "garson çağır" benzeri işlemler — kullanıcıdan `sefim-cagri.txt` sonucu bekleniyor.
+
+## 2026-12-01 — Şefim seçim yapısı incelendi, devir notu yazıldı
+- Şefim 1./2. seviye seçim (Choice1/Choice2, 2. seviye 1. seviyeye bağlı), Options (Quantitative, Category), OptionCats (min/max, 99 = sınırsız) ve Bill satır biçimi (ProductName "ÜRÜN.SEÇİM1.SEÇİM2", Price son birim fiyat, Options "A| 5xB") belgelendi.
+- Kod değişmedi. Ayrıntı ve sıradaki adımlar: `docs/sefim-entegrasyon/DEVIR-NOTU.md` (kullanıcı işe başka asistanla devam edecek).
+
+## 2026-12-01 — Şefim'e bağlı varyantlar ve miktarlı seçenekler
+
+- Amaç: Varyant & ekstra yönetimi ile Şefim'deki iki seviyeli seçim ve ekstra akışını aynı ürün yapısında buluşturmak.
+- Şefim seçenek aktarımı, Choice1 ana seçimini ve her Choice2 grubunun bağlı olduğu ana seçeneği koruyor. Çırak 1.3.0, Quantitative alanını ve kategori adı/kimliği eşleşmesini okuyor. Kategori alt/üst sınırları aktarılıyor ve 99 sınırsız kabul ediliyor. Ürün fiyatına imzalı fiyat farkları ve varsa Şefim fiyat şablonu uygulanıyor.
+- Panelde ikinci seviye, seçilen ana seçeneğe göre düzenleniyor. Ekstra sekmesi birden fazla kategori arasında geçiş yapıyor. Temalar ve masa siparişi akışı yalnızca açık dalı gösteriyor. Sepet seçim kimliklerini saklıyor, sunucu seçimi ve fiyatı yeniden hesaplıyor. Şefim kuyruğunda birleşik ürün adı, seçim kimlikleri ve miktarlı seçenek yazımı kullanılıyor. Prisma şeması değişmedi.
+- Doğrulama: ön yüz derlemesi, sunucu tip kontrolü, test:sefim, test:garson, Çırak birim ve yerel uçtan uca testleri. Yerel Chrome'da 360/768/1280 px örnek akışta panelde dal seçimi, müşteride dal değişimi, fiyat ve yatay taşma kontrol edildi.
+- Kalan: gerçek Şefim bilgisayarında kategorisi dolu ürünün aktarımı, fiyat şablonu ve kasa/adisyon yazımı ile fiziksel cihaz kontrolü. Menü bekleyen onayla çalışıyorsa Bağlantılar > Vega Şefim > Gelenler'den değişiklikler uygulanmalı.

@@ -5,6 +5,7 @@ export type ProductOption = {
   id: string;
   name: string;
   price: number;
+  quantitative?: boolean;
   isActive: boolean;
   sortOrder: number;
   excludesOptionIds: string[];
@@ -20,6 +21,8 @@ export type ProductOptionGroup = {
   type: OptionGroupType;
   pricing: OptionPricingMode;
   required: boolean;
+  parentOptionId?: string;
+  minTotalQty?: number;
   sortOrder: number;
   /** multi: 0 = sınırsız (tür limiti yoksa) */
   maxTotalQty: number;
@@ -65,6 +68,13 @@ export function selectionsFlat(selections: SelectionMap) {
   return Object.entries(selections).flatMap(([groupId, picks]) =>
     picks.map((p) => ({ groupId, optionId: p.optionId, qty: p.qty }))
   );
+}
+
+export function visibleOptionGroups(groups: ProductOptionGroup[], selections: SelectionMap) {
+  const parentIds = new Set(groups.filter((g) => !g.parentOptionId && g.type === 'single').flatMap((g) =>
+    (selections[g.id] || []).filter((p) => g.options.some((o) => o.id === p.optionId && o.isActive !== false)).map((p) => p.optionId)
+  ));
+  return groups.filter((g) => !g.parentOptionId || parentIds.has(g.parentOptionId));
 }
 
 export function blockedOptionIds(groups: ProductOptionGroup[], selections: SelectionMap): Set<string> {
@@ -119,6 +129,7 @@ export function computePreviewUnitPrice(
   groups: ProductOptionGroup[],
   selections: SelectionMap
 ) {
+  groups = visibleOptionGroups(groups, selections);
   let unit = Math.max(0, basePrice);
   for (const g of groups) {
     const picks = selections[g.id] || [];
@@ -130,10 +141,10 @@ export function computePreviewUnitPrice(
     if (g.pricing !== 'add') continue;
     for (const p of selections[g.id] || []) {
       const opt = g.options.find((o) => o.id === p.optionId);
-      if (opt) unit += Math.max(0, opt.price) * Math.max(1, p.qty || 1);
+      if (opt) unit += opt.price * Math.max(1, p.qty || 1);
     }
   }
-  return Math.round(unit * 100) / 100;
+  return Math.max(0, Math.round(unit * 100) / 100);
 }
 
 /** Yasaklı seçimleri temizle (koşul değişince) */
@@ -158,8 +169,8 @@ export function pruneBlockedSelections(groups: ProductOptionGroup[], selections:
 export function clampMultiSelectionsToMax(groups: ProductOptionGroup[], selections: SelectionMap) {
   let next: SelectionMap = { ...selections };
   for (const g of groups) {
-    if (g.type !== 'multi') continue;
-    const maxQty = effectiveMultiMaxTotalQty(groups, next, g);
+    if (g.type === 'single') continue;
+    const maxQty = g.type === 'choice' ? g.maxTotalQty : effectiveMultiMaxTotalQty(groups, next, g);
     if (maxQty <= 0) continue;
     const picks = [...(next[g.id] || [])];
     let total = picks.reduce((n, p) => n + Math.max(0, p.qty || 0), 0);
@@ -183,5 +194,19 @@ export function clampMultiSelectionsToMax(groups: ProductOptionGroup[], selectio
 }
 
 export function sanitizeSelections(groups: ProductOptionGroup[], selections: SelectionMap) {
-  return clampMultiSelectionsToMax(groups, pruneBlockedSelections(groups, selections));
+  const visible = visibleOptionGroups(groups, selections);
+  const current = Object.fromEntries(visible.filter((g) => selections[g.id]).map((g) => [g.id, selections[g.id]]));
+  const unblocked = pruneBlockedSelections(visible, current);
+  const remaining = visibleOptionGroups(groups, unblocked);
+  const next = Object.fromEntries(remaining.filter((g) => unblocked[g.id]).map((g) => [g.id, unblocked[g.id]]));
+  for (const group of remaining) {
+    if (!group.parentOptionId || group.type !== 'single' || !group.required || next[group.id]?.length) continue;
+    const blocked = blockedOptionIds(remaining, next);
+    const first = group.options.find((o) => o.isActive && o.stockQty !== 0 && !blocked.has(o.id));
+    if (first) next[group.id] = [{ optionId: first.id, qty: 1 }];
+  }
+  const cleaned = pruneBlockedSelections(remaining, next);
+  const finalGroups = visibleOptionGroups(groups, cleaned);
+  const finalSelections = Object.fromEntries(finalGroups.filter((g) => cleaned[g.id]).map((g) => [g.id, cleaned[g.id]]));
+  return clampMultiSelectionsToMax(finalGroups, finalSelections);
 }

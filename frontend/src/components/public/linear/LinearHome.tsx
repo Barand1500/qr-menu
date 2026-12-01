@@ -20,7 +20,7 @@ import {
   parseLinearThemeConfig,
   type LinearFeatureIcon,
 } from '@/lib/menuLinearConfig';
-import type { ProductOptionGroup, SelectionMap } from '@/lib/productOptions';
+import { selectionsFlat, type ProductOptionGroup, type SelectionMap } from '@/lib/productOptions';
 import { useSiparisCart } from '@/hooks/useSiparisCart';
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/gsapSetup';
 
@@ -111,6 +111,7 @@ export default function LinearHome({
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<DetailProduct | null>(null);
   const [unitPrice, setUnitPrice] = useState(0);
+  const [optionSelections, setOptionSelections] = useState<SelectionMap>({});
   const [optionLabel, setOptionLabel] = useState('');
 
   const activeGroup = menu.groups.find((g) => g.id === groupId) || null;
@@ -122,6 +123,7 @@ export default function LinearHome({
     (next: { unitPrice: number; selections: SelectionMap; label: string }) => {
       setUnitPrice(next.unitPrice);
       setOptionLabel(next.label);
+      setOptionSelections(next.selections);
     },
     []
   );
@@ -314,6 +316,7 @@ export default function LinearHome({
     tlRef.current?.kill();
     setUnitPrice(product.price);
     setOptionLabel('');
+    setOptionSelections({});
     enrichDetail(product);
     pendingAnim.current = 'open';
     setDetail(product);
@@ -600,6 +603,7 @@ export default function LinearHome({
                       name,
                       price: optionGroups.length ? unitPrice : detail.price,
                       currency: detail.currency,
+                      selections: selectionsFlat(optionSelections),
                       imageUrl: detail.imageUrl || null,
                     },
                     { qty: 1, fromEl: addBtnRef.current }

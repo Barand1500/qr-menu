@@ -18,7 +18,7 @@ import { useSiparisCart } from '@/hooks/useSiparisCart';
 import { ingredientEmoji, parseIngredients } from '@/lib/ingredientChips';
 import { prefersReducedMotion } from '@/lib/gsapSetup';
 import type { MenuColorMode } from '@/lib/menuColorMode';
-import type { ProductOptionGroup, SelectionMap } from '@/lib/productOptions';
+import { selectionsFlat, type ProductOptionGroup, type SelectionMap } from '@/lib/productOptions';
 import Plate, { type PlateHandle } from './Plate';
 import RollingPrice from './RollingPrice';
 import { analyzeDiet, dominantColor, isFlagged, sizeScale } from './plateData';
@@ -182,6 +182,7 @@ export default function PlateProductPage({
   const hasOptions = optionGroups.length > 0;
 
   const [unitPrice, setUnitPrice] = useState(product.price);
+  const [optionSelections, setOptionSelections] = useState<SelectionMap>({});
   const [optionLabel, setOptionLabel] = useState('');
   const prevParts = useRef<string[]>([]);
   const ready = useRef(false);
@@ -193,6 +194,7 @@ export default function PlateProductPage({
   const onOptionsChange = useCallback((next: { unitPrice: number; selections: SelectionMap; label: string }) => {
     setUnitPrice(next.unitPrice);
     setOptionLabel(next.label);
+    setOptionSelections(next.selections);
     const parts = next.label ? next.label.split(/\s*[,+·]\s*/).filter(Boolean) : [];
     if (ready.current) {
       const added = parts.filter((p) => !prevParts.current.includes(p));
@@ -205,6 +207,7 @@ export default function PlateProductPage({
   useEffect(() => {
     setUnitPrice(product.price);
     setOptionLabel('');
+    setOptionSelections({});
     setAdded(false);
   }, [product.id, product.price]);
   useEffect(() => () => window.clearTimeout(addedTimer.current), []);
@@ -306,6 +309,7 @@ export default function PlateProductPage({
         price,
         currency: product.currency,
         imageUrl: product.imageUrl ?? galleryImages[0] ?? null,
+        selections: selectionsFlat(optionSelections),
         calories: product.calories ?? null,
       },
       { fromEl: plateRef.current?.el || addBtnRef.current },

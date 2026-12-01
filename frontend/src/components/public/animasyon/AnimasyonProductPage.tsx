@@ -5,7 +5,7 @@ import TableServiceButtons from '@/components/public/TableServiceButtons';
 import MenuMediaPlaceholder from '@/components/public/MenuMediaPlaceholder';
 import AnimasyonProductOptions from '@/components/public/animasyon/AnimasyonProductOptions';
 import type { MenuColorMode } from '@/lib/menuColorMode';
-import type { ProductOptionGroup, SelectionMap } from '@/lib/productOptions';
+import { selectionsFlat, type ProductOptionGroup, type SelectionMap } from '@/lib/productOptions';
 import { useSiparisCart } from '@/hooks/useSiparisCart';
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/gsapSetup';
 
@@ -56,6 +56,7 @@ export default function AnimasyonProductPage({
   const optionGroups = variantsOn ? product.optionGroups || [] : [];
   const [imgIdx, setImgIdx] = useState(0);
   const [unitPrice, setUnitPrice] = useState(product.price);
+  const [optionSelections, setOptionSelections] = useState<SelectionMap>({});
   const [optionLabel, setOptionLabel] = useState('');
   const touchX = useRef<number | null>(null);
   const gallery = galleryImages.length > 0 ? galleryImages : [];
@@ -66,6 +67,7 @@ export default function AnimasyonProductPage({
     (next: { unitPrice: number; selections: SelectionMap; label: string }) => {
       setUnitPrice(next.unitPrice);
       setOptionLabel(next.label);
+      setOptionSelections(next.selections);
     },
     []
   );
@@ -74,6 +76,7 @@ export default function AnimasyonProductPage({
     setImgIdx(0);
     setUnitPrice(product.price);
     setOptionLabel('');
+    setOptionSelections({});
   }, [product.id, product.price]);
 
   useGSAP(
@@ -127,6 +130,7 @@ export default function AnimasyonProductPage({
         price: optionGroups.length ? unitPrice : product.price,
         currency: product.currency,
         imageUrl: gallery[0] || null,
+        selections: selectionsFlat(optionSelections),
         calories: product.calories,
       },
       { fromEl: addBtnRef.current || mediaRef.current }

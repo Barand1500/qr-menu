@@ -7,7 +7,7 @@ import type { ProductOptionGroup } from './product-options.js';
 // ───────────── Görüntü (Çırak'tan gelen veri) ─────────────
 export type SnapItem = { id: number; name: string; price: number; order: number };
 export type SnapChoice = SnapItem & { subs: SnapItem[] };
-export type SnapOptionCat = { id: string; name: string; min: number; max: number; order: number; items: { id: string; name: string; price: number; order: number }[] };
+export type SnapOptionCat = { id: string; name: string; min: number; max: number; order: number; items: { id: string; name: string; price: number; order: number; quantitative?: boolean }[] };
 /** Şablon fiyatı: t = şablon, c1/c2 = porsiyon (0 = ürünün kendisi) */
 export type SnapTplPrice = { t: number; c1: number; c2: number; p: number };
 export type SnapProduct = {
@@ -40,9 +40,9 @@ export const MAX_PRODUCTS = 5000;
 const MAX_NAME = 150;
 
 const str = (v: unknown, max = MAX_NAME) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-const money = (v: unknown) => {
+const money = (v: unknown, signed = false) => {
   const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
+  return Number.isFinite(n) && (signed || n >= 0) ? Math.round(n * 100) / 100 : 0;
 };
 const int = (v: unknown) => {
   const n = Number(v);
@@ -55,7 +55,7 @@ function parseItem(raw: unknown): SnapItem | null {
   const r = obj(raw);
   const name = str(r.name, 80);
   if (!name) return null;
-  return { id: int(r.id), name, price: money(r.price), order: int(r.order) };
+  return { id: int(r.id), name, price: money(r.price, true), order: int(r.order) };
 }
 
 /** Gelen görüntüyü doğrular ve sınırlar. Bozuk satırlar atlanır, hata fırlatılmaz. */
@@ -95,7 +95,7 @@ export function parseSnapshot(raw: unknown): Snapshot {
             .map((x) => {
               const i = obj(x);
               const n = str(i.name, 80);
-              return n ? { id: str(i.id, 40) || n, name: n, price: money(i.price), order: int(i.order) } : null;
+              return n ? { id: str(i.id, 40) || n, name: n, price: money(i.price, true), quantitative: i.quantitative === true || i.quantitative === 1, order: int(i.order) } : null;
             })
             .filter(Boolean)
             .slice(0, 80) as SnapOptionCat['items'];
@@ -277,12 +277,11 @@ function tplPrice(p: SnapProduct, t: number | null, c1: number, c2: number, fall
 }
 
 function singleGroup(id: string, name: string, items: { id: string; name: string; price: number; order: number }[], sort: number): ProductOptionGroup {
-  const allPriced = items.length > 0 && items.every((i) => i.price > 0);
   return {
     id,
     name,
     type: 'single',
-    pricing: allPriced ? 'replace' : 'add',
+    pricing: 'add',
     required: true,
     sortOrder: sort,
     maxTotalQty: 0,
@@ -298,33 +297,35 @@ export function productShape(p: SnapProduct, settings: Pick<SefimSettings, 'pric
   const t = settings.price.startsWith('t:') ? Number(settings.price.slice(2)) : null;
   const nm = (s: string) => (settings.tidyNames ? tidyName(s) : s);
   const groups: ProductOptionGroup[] = [];
-  const flat = p.choices.filter((c) => !c.subs.length);
-  if (flat.length) {
-    const items = flat.map((c) => ({ id: `sf_c1_${c.id}`, name: nm(c.name), price: tplPrice(p, t, c.id, 0, c.price), order: c.order }));
-    groups.push(singleGroup(`sf_p_${p.id}`, flat.some((c) => SIZE_RE.test(c.name)) ? 'Porsiyon' : 'Çeşit', items, groups.length));
+  const base = tplPrice(p, t, 0, 0, p.price);
+  const mainPrice = (c: SnapChoice) => tplPrice(p, t, c.id, 0, base + c.price);
+  const subPrice = (c: SnapChoice, sub: SnapItem) => tplPrice(p, t, c.id, sub.id, mainPrice(c) + sub.price);
+  const variants = p.choices.flatMap((c) => c.subs.length ? c.subs.map((sub) => subPrice(c, sub)) : [mainPrice(c)]);
+  const price = base > 0 || !variants.length ? base : Math.max(0, Math.min(...variants));
+  if (p.choices.length) {
+    const items = p.choices.map((c) => ({ id: `sf_c1_${c.id}`, name: nm(c.name), price: mainPrice(c) - price, order: c.order }));
+    groups.push(singleGroup(`sf_p_${p.id}`, p.choices.some((c) => SIZE_RE.test(c.name)) ? 'Porsiyon' : 'Çeşit', items, 0));
   }
   for (const c of p.choices.filter((c) => c.subs.length)) {
-    const items = c.subs.map((s) => ({ id: `sf_c2_${s.id}`, name: nm(s.name), price: tplPrice(p, t, c.id, s.id, s.price), order: s.order }));
-    groups.push(singleGroup(`sf_c1_${c.id}`, nm(c.name), items, groups.length));
+    const items = c.subs.map((s) => ({ id: `sf_c2_${s.id}`, name: nm(s.name), price: subPrice(c, s) - mainPrice(c), order: s.order }));
+    groups.push({ ...singleGroup(`sf_branch_${c.id}`, nm(c.name), items, groups.length), parentOptionId: `sf_c1_${c.id}` });
   }
   for (const cat of splitLooseOptions(p.options).sort((a, b) => a.order - b.order)) {
     groups.push({
       id: `sf_oc_${cat.id}`,
       name: nm(cat.name),
-      type: 'choice',
+      type: cat.items.some((i) => i.quantitative) ? 'multi' : 'choice',
       pricing: 'add',
       required: cat.min > 0,
+      minTotalQty: cat.min || undefined,
       sortOrder: groups.length,
-      maxTotalQty: 0,
+      maxTotalQty: cat.max >= 99 ? 0 : cat.max,
       options: cat.items
         .slice()
         .sort((a, b) => a.order - b.order)
-        .map((i, n) => ({ id: `sf_o_${i.id}`, name: nm(i.name), price: i.price, isActive: true, sortOrder: n, excludesOptionIds: [], limitsMultiMaxTotalQty: 0, stockQty: null })),
+        .map((i, n) => ({ id: `sf_o_${i.id}`, name: nm(i.name), quantitative: Boolean(i.quantitative), price: i.price, isActive: true, sortOrder: n, excludesOptionIds: [], limitsMultiMaxTotalQty: 0, stockQty: null })),
     });
   }
-  let price = tplPrice(p, t, 0, 0, p.price);
-  const replace = groups.find((g) => g.pricing === 'replace');
-  if (price <= 0 && replace) price = Math.min(...replace.options.map((o) => o.price));
   return { price, optionGroups: groups };
 }
 
@@ -370,8 +371,13 @@ export function mergeOptionGroups(local: ProductOptionGroup[], fromSefim: Produc
 
 /** Sadece fiyat modu: var olan Şefim seçeneklerinin yalnızca fiyatını tazeler. */
 function refreshOptionPrices(local: ProductOptionGroup[], fromSefim: ProductOptionGroup[]): ProductOptionGroup[] {
-  const price = new Map(fromSefim.flatMap((g) => g.options.map((o) => [o.id, o.price] as const)));
-  return local.map((g) => (isSefimGroupId(g.id) ? { ...g, options: g.options.map((o) => (price.has(o.id) ? { ...o, price: price.get(o.id)! } : o)) } : g));
+  const freshGroups = new Map(fromSefim.map((g) => [g.id, g]));
+  return local.map((g) => {
+    const fresh = freshGroups.get(g.id);
+    if (!fresh || fresh.pricing !== g.pricing || fresh.parentOptionId !== g.parentOptionId) return g;
+    const price = new Map(fresh.options.map((o) => [o.id, o.price]));
+    return { ...g, options: g.options.map((o) => ({ ...o, price: price.get(o.id) ?? o.price })) };
+  });
 }
 
 const sameGroups = (a: ProductOptionGroup[], b: ProductOptionGroup[]) => JSON.stringify(a) === JSON.stringify(b);

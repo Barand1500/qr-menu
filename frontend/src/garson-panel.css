@@ -1159,3 +1159,14 @@
     text-align: center;
   }
 }
+
+.garson-order__option-qty {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.garson-order__option-qty input {
+  width: 4rem;
+}

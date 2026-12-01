@@ -14,6 +14,7 @@ import {
   blockedOptionIds,
   computePreviewUnitPrice,
   sanitizeSelections,
+  visibleOptionGroups,
   type ProductOptionGroup,
   type SelectionMap,
 } from '@/lib/productOptions';
@@ -58,6 +59,7 @@ type CatalogProduct = {
 function defaultSelections(groups: ProductOptionGroup[]): SelectionMap {
   const out: SelectionMap = {};
   for (const g of groups) {
+    if (g.parentOptionId) continue;
     const first = g.options.find((o) => o.isActive !== false);
     if (g.type === 'single' && first) {
       out[g.id] = [{ optionId: first.id, qty: 1 }];
@@ -231,7 +233,7 @@ export default function GarsonTableOrderDock({
   async function addProduct() {
     if (!product || qty < 1 || busy) return;
     const groups = product.optionGroups || [];
-    for (const g of groups) {
+    for (const g of visibleOptionGroups(groups, selections)) {
       if (!g.required) continue;
       if (!(selections[g.id] || []).length) {
         setError(`${g.name || 'Seçenek'} zorunlu`);
@@ -448,7 +450,7 @@ export default function GarsonTableOrderDock({
           {product ? (
             <div className="garson-order__config">
               <h4>{product.name}</h4>
-              {(product.optionGroups || []).map((g) => {
+              {visibleOptionGroups(product.optionGroups || [], selections).map((g) => {
                 const picks = selections[g.id] || [];
                 const blocked = blockedOptionIds(product.optionGroups || [], selections);
                 const activeOpts = g.options.filter((o) => o.isActive !== false);
@@ -495,10 +497,33 @@ export default function GarsonTableOrderDock({
                         .map((o) => {
                           const pick = picks.find((p) => p.optionId === o.id);
                           const on = Boolean(pick);
+                          if (g.type === 'multi' && o.quantitative !== false) {
+                            return (
+                              <label key={o.id} className="garson-order__option-qty">
+                                <span>{o.name}{o.price ? ` · ${formatMoney(o.price)}` : ''}</span>
+                                <input
+                                  aria-label={`${o.name} adedi`}
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={0}
+                                  max={99}
+                                  disabled={o.stockQty === 0}
+                                  value={pick?.qty ?? 0}
+                                  onChange={(e) => {
+                                    const qty = Math.min(99, Math.max(0, Math.trunc(Number(e.target.value)) || 0));
+                                    const next = (selections[g.id] || []).filter((p) => p.optionId !== o.id);
+                                    if (qty) next.push({ optionId: o.id, qty });
+                                    setSelections(sanitizeSelections(product.optionGroups || [], { ...selections, [g.id]: next }));
+                                  }}
+                                />
+                              </label>
+                            );
+                          }
                           return (
                             <button
                               key={o.id}
                               type="button"
+                              disabled={o.stockQty === 0}
                               className={on ? 'is-on' : ''}
                               onClick={() => {
                                 const next = { ...selections };

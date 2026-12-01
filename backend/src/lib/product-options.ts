@@ -7,6 +7,7 @@ export type ProductOption = {
   id: string;
   name: string;
   price: number;
+  quantitative?: boolean;
   isActive: boolean;
   sortOrder: number;
   /** Bu seçenek seçilince gizlenecek / yasaklanacak diğer seçenek id’leri */
@@ -27,6 +28,8 @@ export type ProductOptionGroup = {
   /** single: genelde replace; multi/choice: genelde add */
   pricing: OptionPricingMode;
   required: boolean;
+  parentOptionId?: string;
+  minTotalQty?: number;
   sortOrder: number;
   /** multi: toplam ekstra adet üst sınırı (0 = sınırsız) */
   maxTotalQty: number;
@@ -79,10 +82,13 @@ export function normalizeOptionGroups(raw: unknown): ProductOptionGroup[] {
             stockRaw == null || stockRaw === '' || !Number.isFinite(stockNum) || stockNum < 0
               ? null
               : Math.min(999_999, Math.floor(stockNum));
+          const rawPrice = Number(o.price);
+          const price = Number.isFinite(rawPrice) ? Math.round(rawPrice * 100) / 100 : 0;
           return {
             id: String(o.id || newId('opt')).slice(0, 64),
             name,
-            price: Math.max(0, Math.round((Number(o.price) || 0) * 100) / 100),
+            price: pricing === 'add' ? price : Math.max(0, price),
+            quantitative: typeof o.quantitative === 'boolean' ? o.quantitative : undefined,
             isActive: o.isActive !== false,
             sortOrder: Number.isFinite(Number(o.sortOrder)) ? Number(o.sortOrder) : oi,
             excludesOptionIds,
@@ -97,7 +103,7 @@ export function normalizeOptionGroups(raw: unknown): ProductOptionGroup[] {
 
       const maxRaw = Number(r.maxTotalQty);
       const maxTotalQty =
-        type === 'multi' && Number.isFinite(maxRaw) && maxRaw > 0
+        type !== 'single' && Number.isFinite(maxRaw) && maxRaw > 0
           ? Math.min(99, Math.floor(maxRaw))
           : 0;
 
@@ -106,9 +112,11 @@ export function normalizeOptionGroups(raw: unknown): ProductOptionGroup[] {
         name,
         type,
         pricing,
+        parentOptionId: typeof r.parentOptionId === 'string' ? r.parentOptionId.trim().slice(0, 64) || undefined : undefined,
         required: r.required === true || (type === 'single' && r.required !== false),
         sortOrder: Number.isFinite(Number(r.sortOrder)) ? Number(r.sortOrder) : gi,
         maxTotalQty,
+        minTotalQty: Math.min(99, Math.max(0, Math.floor(Number(r.minTotalQty) || 0))) || undefined,
         options: options.sort((a, b) => a.sortOrder - b.sortOrder),
       } satisfies ProductOptionGroup;
     })
@@ -191,14 +199,26 @@ export function validateSelections(
   const byGroup = new Map<string, OptionSelectionInput[]>();
 
   for (const s of selections || []) {
+    if (!s || typeof s !== 'object') return { ok: false, message: 'Geçersiz seçim' };
     const gid = String(s.groupId || '');
-    if (!gid) continue;
+    if (!gid) return { ok: false, message: 'Geçersiz seçim' };
     const list = byGroup.get(gid) || [];
     list.push(s);
     byGroup.set(gid, list);
   }
 
-  for (const group of groups) {
+  const parentIds = new Set(groups.flatMap((group) => {
+    if (group.parentOptionId || group.type !== 'single') return [];
+    const optionId = byGroup.get(group.id)?.[0]?.optionId;
+    return optionId && group.options.some((option) => option.id === optionId && option.isActive) ? [optionId] : [];
+  }));
+  const visible = groups.filter((group) => !group.parentOptionId || parentIds.has(group.parentOptionId));
+  const visibleIds = new Set(visible.map((g) => g.id));
+  for (const gid of byGroup.keys()) {
+    if (!visibleIds.has(gid)) return { ok: false, message: 'Ürün seçenekleri değişti. Lütfen yeniden seçin.' };
+  }
+
+  for (const group of visible) {
     const chosen = byGroup.get(group.id) || [];
     if (group.type === 'single') {
       if (group.required && chosen.length === 0) {
@@ -215,11 +235,10 @@ export function validateSelections(
       continue;
     }
 
+    const minQty = Math.max(group.required ? 1 : 0, group.minTotalQty ?? 0);
+    const quantityError = () => ({ ok: false as const, message: `"${group.name}" için en az ${minQty} seçim yapın` });
     // choice: çoklu düz seçim (adet yok, her madde 0/1)
     if (group.type === 'choice') {
-      if (group.required && chosen.length === 0) {
-        return { ok: false, message: `"${group.name}" için en az bir seçim yapın` };
-      }
       const seen = new Set<string>();
       for (const c of chosen) {
         const oid = String(c.optionId);
@@ -229,21 +248,26 @@ export function validateSelections(
         if (!opt) return { ok: false, message: `"${group.name}" geçersiz seçenek` };
         picks.push({ group, option: opt, qty: 1 });
       }
+      if (seen.size < minQty) return quantityError();
+      if (group.maxTotalQty > 0 && seen.size > group.maxTotalQty) {
+        return { ok: false, message: `"${group.name}" en fazla ${group.maxTotalQty} adet olabilir` };
+      }
       continue;
     }
 
     // multi: miktarlı ekstra
-    if (group.required && chosen.length === 0) {
-      return { ok: false, message: `"${group.name}" için en az bir seçim yapın` };
-    }
     let totalQty = 0;
+    const seen = new Set<string>();
     for (const c of chosen) {
       const opt = group.options.find((o) => o.id === String(c.optionId));
       if (!opt) return { ok: false, message: `"${group.name}" geçersiz seçenek` };
-      const qty = Math.min(99, Math.max(1, Number(c.qty) || 1));
+      if (seen.has(opt.id)) return { ok: false, message: 'Aynı seçenek birden fazla gönderildi' };
+      seen.add(opt.id);
+      const qty = opt.quantitative === false ? 1 : Math.min(99, Math.max(1, Math.trunc(Number(c.qty)) || 1));
       totalQty += qty;
       picks.push({ group, option: opt, qty });
     }
+    if (totalQty < minQty) return quantityError();
     const maxQty = effectiveMultiMaxTotalQty(groups, selections || [], group);
     if (maxQty > 0 && totalQty > maxQty) {
       return {
@@ -282,10 +306,10 @@ export function computeUnitPrice(
   }
   for (const p of picks) {
     if (p.group.pricing === 'add') {
-      unit += Math.max(0, Number(p.option.price) || 0) * Math.max(1, p.qty);
+      unit += (Number(p.option.price) || 0) * Math.max(1, p.qty);
     }
   }
-  return Math.round(unit * 100) / 100;
+  return Math.max(0, Math.round(unit * 100) / 100);
 }
 
 export function formatSelectionsNote(

@@ -72,8 +72,9 @@ function cloneOptionGroups(groups: ProductOptionGroup[]): ProductOptionGroup[] {
   return groups.map((g, gi) => ({
     ...g,
     id: idMap.get(g.id) || newOptionId('grp'),
+    parentOptionId: g.parentOptionId ? idMap.get(g.parentOptionId) : undefined,
     sortOrder: gi,
-    maxTotalQty: g.type === 'multi' ? Math.max(0, Number(g.maxTotalQty) || 0) : 0,
+    maxTotalQty: g.type !== 'single' ? Math.max(0, Number(g.maxTotalQty) || 0) : 0,
     options: g.options.map((o, oi) => ({
       ...o,
       id: idMap.get(o.id) || newOptionId('opt'),
@@ -90,7 +91,7 @@ function normalizeLoadedGroups(raw: ProductOptionGroup[] | undefined): ProductOp
   return (raw || []).map((g, i) => ({
     ...g,
     sortOrder: i,
-    maxTotalQty: g.type === 'multi' ? Math.max(0, Number(g.maxTotalQty) || 0) : 0,
+    maxTotalQty: g.type !== 'single' ? Math.max(0, Number(g.maxTotalQty) || 0) : 0,
     options: (g.options || []).map((o, j) => ({
       ...o,
       sortOrder: j,
@@ -317,12 +318,19 @@ export default function ProductVariantsPage() {
           .map((o, oi) => ({
             ...o,
             name: o.name.trim(),
-            price: Math.max(0, Number(o.price) || 0),
+            price: g.pricing === 'replace' ? Math.max(0, Number(o.price) || 0) : Number(o.price) || 0,
             sortOrder: oi,
           }))
           .filter((o) => o.name),
       }))
       .filter((g) => g.name && g.options.length > 0);
+
+    const mainOptionIds = new Set(cleaned.filter((group) => group.type === 'single' && !group.parentOptionId)
+      .flatMap((group) => group.options.map((option) => option.id)));
+    if (cleaned.some((group) => group.parentOptionId && !mainOptionIds.has(group.parentOptionId))) {
+      alert('Alt seçenekleri kaydetmek için bağlı olduğu ilk seviye seçeneğinin adını girin');
+      return false;
+    }
 
     for (const g of groups) {
       // Seçenek satırı var ama hiçbiri isimlenmemiş → kullanıcı yarıda bırakmış

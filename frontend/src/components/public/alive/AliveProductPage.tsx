@@ -7,7 +7,7 @@ import TableServiceButtons from '@/components/public/TableServiceButtons';
 import AliveProductOptions from '@/components/public/alive/AliveProductOptions';
 import { menuGroupPath, menuProductPath } from '@/lib/menuPaths';
 import type { MenuColorMode } from '@/lib/menuColorMode';
-import type { ProductOptionGroup, SelectionMap } from '@/lib/productOptions';
+import { selectionsFlat, type ProductOptionGroup, type SelectionMap } from '@/lib/productOptions';
 import { useSiparisCart } from '@/hooks/useSiparisCart';
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/gsapSetup';
 
@@ -74,12 +74,14 @@ export default function AliveProductPage({
   const showCart = cartEnabled && cartCtxOn;
 
   const [unitPrice, setUnitPrice] = useState(product.price);
+  const [optionSelections, setOptionSelections] = useState<SelectionMap>({});
   const [optionLabel, setOptionLabel] = useState('');
 
   const onOptionsChange = useCallback(
     (next: { unitPrice: number; selections: SelectionMap; label: string }) => {
       setUnitPrice(next.unitPrice);
       setOptionLabel(next.label);
+      setOptionSelections(next.selections);
     },
     []
   );
@@ -88,6 +90,7 @@ export default function AliveProductPage({
     setActiveIdx(0);
     setUnitPrice(product.price);
     setOptionLabel('');
+    setOptionSelections({});
   }, [product.id, product.price]);
 
   useGSAP(
@@ -114,6 +117,7 @@ export default function AliveProductPage({
         price: optionGroups.length ? unitPrice : product.price,
         currency: product.currency,
         imageUrl: galleryImages[0] || product.imageUrl || null,
+        selections: selectionsFlat(optionSelections),
         calories: product.calories ?? null,
       },
       { qty: 1, fromEl: addBtnRef.current }

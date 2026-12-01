@@ -8,7 +8,7 @@ import MenuMediaPlaceholder from '@/components/public/MenuMediaPlaceholder';
 import LuxuryProductOptions from '@/components/public/luxury/LuxuryProductOptions';
 import { menuProductPath } from '@/lib/menuPaths';
 import type { MenuColorMode } from '@/lib/menuColorMode';
-import type { ProductOptionGroup, SelectionMap } from '@/lib/productOptions';
+import { selectionsFlat, type ProductOptionGroup, type SelectionMap } from '@/lib/productOptions';
 import { useSiparisCart } from '@/hooks/useSiparisCart';
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/gsapSetup';
 
@@ -77,12 +77,14 @@ export default function LuxuryProductPage({
   const showCart = cartEnabled && cartCtxOn;
 
   const [unitPrice, setUnitPrice] = useState(product.price);
+  const [optionSelections, setOptionSelections] = useState<SelectionMap>({});
   const [optionLabel, setOptionLabel] = useState('');
 
   const onOptionsChange = useCallback(
     (next: { unitPrice: number; selections: SelectionMap; label: string }) => {
       setUnitPrice(next.unitPrice);
       setOptionLabel(next.label);
+      setOptionSelections(next.selections);
     },
     []
   );
@@ -91,6 +93,7 @@ export default function LuxuryProductPage({
     setImgIdx(0);
     setUnitPrice(product.price);
     setOptionLabel('');
+    setOptionSelections({});
   }, [product.id, product.price]);
 
   useGSAP(
@@ -136,6 +139,7 @@ export default function LuxuryProductPage({
         price: optionGroups.length ? unitPrice : product.price,
         currency: product.currency,
         imageUrl: gallery[0] || product.imageUrl || null,
+        selections: selectionsFlat(optionSelections),
         calories: product.calories ?? null,
       },
       { qty: 1, fromEl: addBtnRef.current }

@@ -57,10 +57,11 @@ assert.equal(snap.products.length, 6);
 const doner = s.productShape(snap.products[0], { price: 'base', tidyNames: true });
 assert.equal(doner.price, 275, 'ana fiyat 0 ise en düşük porsiyon');
 assert.equal(doner.optionGroups[0].name, 'Porsiyon');
-assert.equal(doner.optionGroups[0].pricing, 'replace');
-assert.deepEqual(doner.optionGroups[0].options.map((o) => [o.name, o.price]), [['80 gr', 275], ['100 gr', 315]]);
+assert.equal(doner.optionGroups[0].pricing, 'add');
+assert.deepEqual(doner.optionGroups[0].options.map((o) => [o.name, o.price]), [['80 gr', 0], ['100 gr', 40]]);
 const paket = s.productShape(snap.products[0], { price: 't:1', tidyNames: true });
-assert.deepEqual(paket.optionGroups[0].options.map((o) => o.price), [300, 340], 'PAKET şablon fiyatı');
+assert.equal(paket.price, 300);
+assert.deepEqual(paket.optionGroups[0].options.map((o) => o.price), [0, 40], 'PAKET şablon fiyatı');
 assert.equal(s.productShape(snap.products[1], { price: 't:1', tidyNames: true }).price, 420);
 assert.equal(s.productShape(snap.products[1], { price: 't:9', tidyNames: true }).price, 390, 'şablonda yoksa ana fiyat');
 const cay = s.productShape(snap.products[2], { price: 'base', tidyNames: true });
@@ -68,9 +69,39 @@ assert.equal(cay.optionGroups[0].name, 'Çeşit');
 assert.equal(cay.optionGroups[0].pricing, 'add', 'fiyatsız çeşit fiyatı değiştirmez');
 assert.equal(cay.price, 60);
 const pizza = s.productShape(snap.products[4], { price: 'base', tidyNames: true });
-assert.deepEqual(pizza.optionGroups.map((g) => [g.name, g.type, g.pricing]), [['Boy', 'single', 'replace'], ['Çeşit', 'single', 'add'], ['Soslar', 'choice', 'add']]);
-assert.deepEqual(pizza.optionGroups[0].options.map((o) => o.name), ['Küçük', 'Orta', 'Büyük'], 'sıra korunur');
-assert.equal(pizza.price, 200);
+assert.deepEqual(pizza.optionGroups.map((g) => g.parentOptionId), [undefined, 'sf_c1_1044', 'sf_c1_1045', undefined]);
+assert.deepEqual(pizza.optionGroups[0].options.map((o) => o.id), ['sf_c1_1044', 'sf_c1_1045']);
+assert.deepEqual(pizza.optionGroups[1].options.map((o) => o.id), ['sf_c2_1', 'sf_c2_3', 'sf_c2_2']);
+assert.equal(pizza.price, 0);
+const optionOut = path.join(path.dirname(out), 'sefim-product-options.mjs');
+await build({ entryPoints: [path.join(root, 'backend/src/lib/product-options.ts')], outfile: optionOut, bundle: true, platform: 'node', format: 'esm', logLevel: 'error' });
+const { validateSelections, computeUnitPrice } = await import(pathToFileURL(optionOut).href);
+const boy = { groupId: pizza.optionGroups[0].id, optionId: 'sf_c1_1044' };
+const orta = { groupId: pizza.optionGroups[1].id, optionId: 'sf_c2_3' };
+const karisik = { groupId: pizza.optionGroups[2].id, optionId: 'sf_c2_4' };
+assert.equal(validateSelections(pizza.optionGroups, [boy]).ok, false);
+assert.equal(validateSelections(pizza.optionGroups, [boy, karisik]).ok, false);
+const valid = validateSelections(pizza.optionGroups, [boy, orta]);
+assert.equal(valid.ok, true);
+assert.equal(computeUnitPrice(pizza.price, valid.picks), 300);
+const mixed = s.productShape({
+  ...snap.products[4],
+  options: [{
+    id: 'mix', name: 'Mixed', min: 2, max: 3, order: 0,
+    items: [
+      { id: '1', name: 'Cheese', price: 10, order: 0, quantitative: true },
+      { id: '2', name: 'Without sauce', price: -5, order: 1, quantitative: false },
+    ],
+  }],
+}, { price: 'base', tidyNames: false });
+const mixedGroups = mixed.optionGroups;
+const mix = { groupId: mixedGroups.at(-1).id, optionId: 'sf_o_1', qty: 2 };
+const noSauce = { groupId: mix.groupId, optionId: 'sf_o_2', qty: 3 };
+assert.equal(validateSelections(mixedGroups, [boy, orta, noSauce]).ok, false);
+assert.equal(validateSelections(mixedGroups, [boy, orta, { ...mix, qty: 3 }, noSauce]).ok, false);
+const mixedValid = validateSelections(mixedGroups, [boy, orta, mix, noSauce]);
+assert.equal(mixedValid.ok, true);
+assert.equal(computeUnitPrice(mixed.price, mixedValid.picks), 315);
 
 // ── plan: boş menü → sistem grupları hariç her şey eklenir
 const settings = s.normalizeSettings({});
@@ -158,7 +189,7 @@ const oldSefim = { ...doner.optionGroups[0], options: doner.optionGroups[0].opti
 const merged = s.mergeOptionGroups([oldSefim, ownGroup], doner.optionGroups);
 assert.deepEqual(merged.map((g) => g.id), [doner.optionGroups[0].id, 'grp_x']);
 assert.equal(merged[0].options[0].stockQty, 0, 'tükendi bilgisi korunur');
-assert.equal(merged[0].options[0].price, 275, 'fiyat Şefim\'den gelir');
+assert.equal(merged[0].options[0].price, 0, 'fiyat Şefim\'den gelir');
 
 // ── ayar doğrulama
 const bad = s.normalizeSettings({ mode: 'x', price: 'drop table', groups: ['A', 'A', ''], fields: { name: false } });

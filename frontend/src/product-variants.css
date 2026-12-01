@@ -1514,7 +1514,10 @@
   color: #475569;
 }
 
-.pv-levels__field input {
+.pv-levels__field input,
+.pv-levels__field select {
+  min-width: 0;
+  width: 100%;
   border: 1px solid var(--pv-levels-line);
   border-radius: 0.7rem;
   padding: 0.65rem 0.8rem;
@@ -1522,7 +1525,8 @@
   background: #fff;
 }
 
-.pv-levels__field input:focus {
+.pv-levels__field input:focus,
+.pv-levels__field select:focus {
   outline: 2px solid rgba(15, 118, 110, 0.16);
   border-color: #5eead4;
 }

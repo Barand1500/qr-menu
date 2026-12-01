@@ -98,7 +98,7 @@ import {
   WELCOME_CUPS_CONFIG_KEY,
   parseWelcomeCupsConfig,
 } from '../lib/welcome-cups-config.js';
-import { activeOptionGroups } from '../lib/product-options.js';
+import { activeOptionGroups, computeUnitPrice, validateSelections, type OptionSelectionInput } from '../lib/product-options.js';
 import { queueSefimOrder } from '../lib/sefim-orders.js';
 
 /** Müşteriye yalnızca açık ve içeriği olan kart gider; metinler istenen dile çevrilmiş gelir. */
@@ -1314,6 +1314,7 @@ router.post('/:slug/table-request', async (req, res) => {
     order?: {
       items?: {
         productId?: number;
+        selections?: OptionSelectionInput[];
         name?: string;
         qty?: number;
         price?: number;
@@ -1379,7 +1380,7 @@ router.post('/:slug/table-request', async (req, res) => {
 
   let orderJson: string | null = null;
   let floorLines: FloorOrderItem[] = [];
-  let stockItems: { productId: number | null; qty: number }[] = [];
+  let stockItems: Parameters<typeof consumeStockForItems>[1] = [];
   if (order && Array.isArray(order.items) && order.items.length > 0) {
     const rawItems = order.items.slice(0, 40);
     const productIds = [
@@ -1422,6 +1423,7 @@ router.post('/:slug/table-request', async (req, res) => {
 
     const items: {
       productId: number;
+      selections?: (OptionSelectionInput & { label: string })[];
       name: string;
       qty: number;
       price: number;
@@ -1450,9 +1452,16 @@ router.post('/:slug/table-request', async (req, res) => {
       const floorPrice =
         campaignPrice != null ? Math.min(slotOrBase, campaignPrice) : slotOrBase;
       const clientPrice = Number(i.price) || 0;
-      // İstemci fiyatına güvenme: taban altını reddet (0 TL hilesi), seçenekli üstü kabul et
-      const price =
-        clientPrice >= floorPrice - 0.001
+      const groups = activeOptionGroups(product.optionGroups);
+      const hasStructuredSelections = Array.isArray(i.selections);
+      const checked = (hasStructuredSelections || groups.some((g) => g.parentOptionId))
+        ? validateSelections(groups, hasStructuredSelections ? i.selections! : [])
+        : null;
+      if (checked && !checked.ok) return res.status(400).json({ message: checked.message });
+      // Reprice structured selections; keep the price floor for older carts.
+      const price = checked?.ok
+        ? computeUnitPrice(floorPrice, checked.picks)
+        : clientPrice >= floorPrice - 0.001
           ? Math.min(clientPrice, Math.max(floorPrice * 40, floorPrice) + 2000)
           : floorPrice;
       const baseName =
@@ -1465,6 +1474,9 @@ router.post('/:slug/table-request', async (req, res) => {
 
       items.push({
         productId: product.id,
+        selections: checked?.ok ? checked.picks.map(({ group, option, qty }) => ({
+          groupId: group.id, optionId: option.id, qty, label: option.name,
+        })) : undefined,
         name: name.slice(0, 120),
         qty,
         price: Math.round(price * 100) / 100,
@@ -1478,7 +1490,7 @@ router.post('/:slug/table-request', async (req, res) => {
     }
 
     if (items.length > 0) {
-      stockItems = items.map((i) => ({ productId: i.productId, qty: i.qty }));
+      stockItems = items;
       const totalPrice = items.reduce((s, i) => s + i.price * i.qty, 0);
       orderJson = JSON.stringify({
         items,
@@ -1497,6 +1509,7 @@ router.post('/:slug/table-request', async (req, res) => {
         name: i.name,
         qty: i.qty,
         price: i.price,
+        selections: i.selections?.map((pick) => ({ ...pick, qty: pick.qty ?? 1 })),
         createdAt: now,
         source: 'customer' as const,
       }));

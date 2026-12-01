@@ -16,7 +16,7 @@ import PlateProductPage from '@/components/public/plate/PlateProductPage';
 import SiparisProductOptions from '@/components/public/siparis/SiparisProductOptions';
 import { useSiparisCart } from '@/hooks/useSiparisCart';
 import type { MenuColorMode } from '@/lib/menuColorMode';
-import type { ProductOptionGroup, SelectionMap } from '@/lib/productOptions';
+import { selectionsFlat, type ProductOptionGroup, type SelectionMap } from '@/lib/productOptions';
 import './siparis-product.css';
 
 type ProductDetail = {
@@ -96,12 +96,14 @@ function ClassicProductPage({
   const hasOptions = optionGroups.length > 0;
 
   const [unitPrice, setUnitPrice] = useState(product.price);
+  const [optionSelections, setOptionSelections] = useState<SelectionMap>({});
   const [optionLabel, setOptionLabel] = useState('');
 
   const onOptionsChange = useCallback(
     (next: { unitPrice: number; selections: SelectionMap; label: string }) => {
       setUnitPrice(next.unitPrice);
       setOptionLabel(next.label);
+      setOptionSelections(next.selections);
     },
     [],
   );
@@ -109,6 +111,7 @@ function ClassicProductPage({
   useEffect(() => {
     setUnitPrice(product.price);
     setOptionLabel('');
+    setOptionSelections({});
     setAdded(false);
   }, [product.id, product.price]);
 
@@ -139,6 +142,7 @@ function ClassicProductPage({
         price: hasOptions ? unitPrice : product.price,
         currency: product.currency,
         imageUrl: product.imageUrl ?? galleryImages[0] ?? null,
+        selections: selectionsFlat(optionSelections),
         calories: product.calories ?? null,
       },
       { fromEl: mediaRef.current || addBtnRef.current },

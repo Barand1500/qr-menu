@@ -1,3 +1,4 @@
+import { siparisCartLineKey } from '@/lib/siparisCart';
 import { usePresenceEntry } from '@/lib/tablePresence';
 import { Minus, Plus, ShoppingBag, X, HandHelping, Check, AlertCircle, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -116,6 +117,7 @@ export default function AnimasyonCartSheet({ lang }: { lang: string }) {
                   name: i.name,
                   qty: i.qty,
                   price: i.price,
+                  selections: i.selections,
                   calories: i.calories ?? null,
                 })),
                 totalPrice,
@@ -214,7 +216,7 @@ export default function AnimasyonCartSheet({ lang }: { lang: string }) {
         ) : (
           <ul className="anim-cart__list">
             {items.map((item) => (
-              <li key={item.productId} className="anim-cart__row">
+              <li key={siparisCartLineKey(item)} className="anim-cart__row">
                 <div className="anim-cart__thumb">
                   {item.imageUrl ? (
                     <img src={imageUrl(item.imageUrl)} alt="" />
@@ -235,11 +237,11 @@ export default function AnimasyonCartSheet({ lang }: { lang: string }) {
                   </p>
                 </div>
                 <div className="anim-cart__qty">
-                  <button type="button" onClick={() => setQty(item.productId, item.qty - 1)} aria-label="-">
+                  <button type="button" onClick={() => setQty(siparisCartLineKey(item), item.qty - 1)} aria-label="-">
                     <Minus className="w-3.5 h-3.5" />
                   </button>
                   <span>{item.qty}</span>
-                  <button type="button" onClick={() => setQty(item.productId, item.qty + 1)} aria-label="+">
+                  <button type="button" onClick={() => setQty(siparisCartLineKey(item), item.qty + 1)} aria-label="+">
                     <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>

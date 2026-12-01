@@ -32,6 +32,7 @@ import {
   effectiveMultiMaxTotalQty,
   groupSelectedQty,
   sanitizeSelections,
+  visibleOptionGroups,
   type ProductOptionGroup,
 } from '@/lib/productOptions';
 import BillReceiptModal from '@/components/BillReceiptModal';
@@ -138,6 +139,7 @@ type CartLine = {
 function defaultSelections(groups: ProductOptionGroup[]): CartLine['selections'] {
   const out: CartLine['selections'] = {};
   for (const g of groups) {
+    if (g.parentOptionId) continue;
     const first = g.options.find((o) => o.isActive !== false);
     if (g.type === 'single' && first) {
       out[g.id] = [{ optionId: first.id, qty: 1 }];
@@ -1293,7 +1295,7 @@ export default function TableFloorPage() {
   async function addRailProduct() {
     if (!selected || !railProduct || railQty < 1) return;
     const groups = railProduct.optionGroups || [];
-    for (const g of groups) {
+    for (const g of visibleOptionGroups(groups, railSelections)) {
       if (!g.required) continue;
       const picks = railSelections[g.id] || [];
       if (!picks.length) {
@@ -2107,7 +2109,7 @@ export default function TableFloorPage() {
                         {railProduct ? (
                           <div className="table-floor__order-rail-config">
                             <h4>{railProduct.name}</h4>
-                            {(railProduct.optionGroups || []).map((g) => {
+                            {visibleOptionGroups(railProduct.optionGroups || [], railSelections).map((g) => {
                               const picks = railSelections[g.id] || [];
                               const blocked = blockedOptionIds(
                                 railProduct.optionGroups || [],
@@ -2236,7 +2238,7 @@ export default function TableFloorPage() {
                                           <em>{q}</em>
                                           <button
                                             type="button"
-                                            disabled={atMax}
+                                            disabled={atMax || o.stockQty === 0 || q >= 99 || (o.quantitative === false && q > 0)}
                                             onClick={() => {
                                               if (atMax) return;
                                               const nextPicks = picks.filter(
@@ -3161,7 +3163,7 @@ export default function TableFloorPage() {
                 </div>
               </div>
 
-              {editGroups
+              {visibleOptionGroups(editGroups, editSelections)
                 .filter((g) => g.type === 'single')
                 .map((g) => {
                   const picked = editSelections[g.id]?.[0]?.optionId || '';
@@ -3210,7 +3212,7 @@ export default function TableFloorPage() {
                   );
                 })}
 
-              {editGroups
+              {visibleOptionGroups(editGroups, editSelections)
                 .filter((g) => g.type === 'choice')
                 .map((g) => {
                   const picks = editSelections[g.id] || [];
@@ -3255,7 +3257,7 @@ export default function TableFloorPage() {
                   );
                 })}
 
-              {editGroups
+              {visibleOptionGroups(editGroups, editSelections)
                 .filter((g) => g.type === 'multi')
                 .map((g) => {
                   const picks = editSelections[g.id] || [];
@@ -3309,7 +3311,7 @@ export default function TableFloorPage() {
                                 <em>{q}</em>
                                 <button
                                   type="button"
-                                  disabled={atMax}
+                                  disabled={atMax || o.stockQty === 0 || q >= 99 || (o.quantitative === false && q > 0)}
                                   onClick={() => {
                                     if (atMax) return;
                                     const next = picks.filter((x) => x.optionId !== o.id);

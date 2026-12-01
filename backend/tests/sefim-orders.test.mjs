@@ -93,6 +93,18 @@ assert.equal(built.lines[0].comment, 'Acele lütfen', 'not ilk satırda');
 assert.equal(built.lines[1].c2, 72);
 assert.deepEqual(buildLines([{ productId: 99, name: 'Menüde var Şefim\'de yok', qty: 1, price: 5 }], '', pmap, snap).missing, ["Menüde var Şefim'de yok"]);
 
+const withExtras = { ...kahve, options: [{ items: [{ id: '8', name: 'PEYNIR', quantitative: true }] }] };
+const picks = [
+  { groupId: 'main', optionId: 'sf_c1_7', label: 'Main', qty: 1 },
+  { groupId: 'sub', optionId: 'sf_c2_72', label: 'Sub', qty: 1 },
+  { groupId: 'extras', optionId: 'sf_o_8', label: 'Cheese', qty: 5 },
+];
+const structured = buildLines([{ productId: 11, name: 'Translated', price: 110, selections: picks }], '', pmap, new Map([[30, withExtras]]));
+assert.equal(structured.lines[0].name, [kahve.name, kahve.choices[0].name, kahve.choices[0].subs[1].name].join('.'));
+assert.equal(structured.lines[0].options, '5xPEYNIR');
+assert.equal(structured.lines[0].c2, 72);
+assert.deepEqual(buildLines([{ productId: 11, name: 'Stale', selections: [{ groupId: 'sub', optionId: 'sf_c2_999' }] }], '', pmap, snap).missing, ['Stale']);
+
 // ── kuyruk
 const snapshot = JSON.stringify({ groups: [], templates: [], products: [durum, kahve], notes: [], scope: null });
 const setLink = (orders) => (T.link = { restaurantId: 1, tokenHash: 'x', snapshot, settings: { orders } });
