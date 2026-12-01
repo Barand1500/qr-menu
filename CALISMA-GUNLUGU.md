@@ -1175,3 +1175,9 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Çırak 1.3.1: indirilen yeni sürüm çalıştırılınca açık önceki sürümün kapanmasını bekliyor ve yalnızca kurulu exe'yi değiştiriyor. Eşleşme ve Şefim ayar dosyası korunuyor. Eski indirme daha yeni kurulumun üzerine yazmıyor. Panel Geçmiş'te yeni eşleştirme kodu alınabiliyor ve kod gerçekten kullanıldığında kapanıyor. Yeni cihazın sürümü ilk bağlantıda gösteriliyor.
 - Ercan: kategori metni, kategori kimliği veya kategori adı olarak ürün bazında eşleştiriliyor. Testte Aroma düz seçim, Kuruyemiş altındaki Fıstık miktarlı ve birim farkı 10 ₺. Çırak seçeneklerde eksi fiyat farkını da koruyor.
 - Doğrulama: Şefim sunucu testleri ve tip kontrolü, Çırak Release, birim ve yerel uçtan uca testleri, ön yüz tip kontrolü ve derlemesi. Yerel Chrome 360/768/1280 px: eşleşme kodu beklerken ekranda kaldı, eşleşince kapandı ve yeni sürüm göründü. Gerçek kasa bilgisayarında eski sürümden yükseltme ve Ercan fiyatı henüz denenmedi.
+
+## 2026-12-01 — Runner 1.3.2 ve Windows üzerinden Şefim keşfi
+
+- Çırak görünen adı Runner oldu. Panel Runner.exe adıyla indiriyor, pencere ve kısayollar Runner adını gösteriyor. Kurulu dosya yolu ve ayar dizini eski sürümle uyumlu kaldı. Yeni kısayol oluşturulunca eski kısayol kaldırılıyor.
+- Runner önce çalışan Şefim'in klasörüne, sonra Windows App Paths ve kurulum kayıtlarına ve Başlat menüsü kısayollarına bakıyor. Ardından sabit sürücülerde bilinen VEGA/Sefim yollarını deniyor. Geçersiz veya tekrar eden kaynakları atlıyor. SQL bağlantısı başarısızsa sonraki adayı deniyor ve bağlantıyı sınamadan ayarı kaydetmiyor.
+- Doğrulama: özel kurulum dizini ve bozuk/tekrar eden dosya birim testi, Runner pencere başlığı, yerel uçtan uca entegrasyon, Release paket derlemesi, ön yüz tip kontrolü ve JavaScript sözdizimi. Gerçek Vega kasasında Windows kayıtlarıyla algılama, sürüm yükseltme ve Ercan siparişi henüz doğrulanmadı.

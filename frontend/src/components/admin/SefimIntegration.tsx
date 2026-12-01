@@ -90,7 +90,7 @@ export type ReviewItem = {
 type Review = { items: ReviewItem[]; counts: Partial<Record<Status, number>>; groups: string[] };
 type LocalItem = { id: number; name: string; group: string; price: number; image: string | null; active: boolean; linkedTo: number | null };
 
-const DOWNLOAD_URL = '/indir/Cirak.exe';
+const DOWNLOAD_URL = '/indir/Cirak.exe?v=1.3.2';
 const apiError = (e: unknown) => (e instanceof Error ? e.message : 'İşlem tamamlanamadı.');
 const tl = (n: number | undefined) => (n == null ? '—' : `${n.toLocaleString('tr-TR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} ₺`);
 const norm = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -186,7 +186,7 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
       } else if (s?.linked && s.pairPending === false) {
         setPair(null);
         setJustLinked(true);
-        toastRef.current('Çırak bağlandı! Şefim menünüz birazdan gelecek.');
+        toastRef.current('Runner bağlandı! Şefim menünüz birazdan gelecek.');
         window.setTimeout(() => setJustLinked(false), 7000);
       }
     }, 4000);
@@ -281,7 +281,7 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
     setBusy('unlink');
     try {
       hydrate(await api<SefimState>('/api/admin/sefim', { method: 'DELETE' }), dirtyRef.current);
-      toast('Çırak bağlantısı kesildi. Menünüz olduğu gibi kaldı.');
+      toast('Runner bağlantısı kesildi. Menünüz olduğu gibi kaldı.');
     } catch (e) {
       toast(apiError(e), true);
     } finally {
@@ -292,16 +292,16 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
   const status: { tone: 'ok' | 'idle' | 'off'; text: string } = !state
     ? { tone: 'off', text: 'Yükleniyor…' }
     : !state.linked
-      ? { tone: 'off', text: 'Bağlı değil · Çırak ile 2 dakikada kurulur' }
+      ? { tone: 'off', text: 'Bağlı değil · Runner ile 2 dakikada kurulur' }
       : !state.settings.enabled
         ? { tone: 'idle', text: 'Bağlı · eşitleme duraklatıldı' }
         : state.closed
-          ? { tone: 'idle', text: 'Çırak kapatıldı · kasa bilgisayarında masaüstündeki Çırak simgesinden açın' }
+          ? { tone: 'idle', text: 'Runner kapatıldı · kasa bilgisayarında masaüstündeki Runner simgesinden açın' }
           : state.online && state.bridgeNote
-            ? { tone: 'idle', text: "Çırak çalışıyor ama Şefim'i okuyamıyor" }
+            ? { tone: 'idle', text: "Runner çalışıyor ama Şefim'i okuyamıyor" }
             : state.online
               ? { tone: 'ok', text: `Bağlı · son eşitleme ${ago(state.lastApplyAt || state.snapshotAt)}` }
-              : { tone: 'idle', text: `Çırak çevrimdışı · son görülme ${ago(state.lastSeenAt)}` };
+              : { tone: 'idle', text: `Runner çevrimdışı · son görülme ${ago(state.lastSeenAt)}` };
 
   return {
     state,
@@ -399,7 +399,7 @@ function OrderSettingsRows({ h }: { h: SefimHook }) {
             ? d.tableGroups === 'sefim'
               ? `Barkod Yazdır'daki gruplar Şefim ile aynı: ${tableSummary}`
               : `Şefim'de: ${tableSummary}`
-            : "Çırak'ın yeni sürümü bağlanınca Şefim'deki masa grupları burada görünür."
+            : "Runner'ın yeni sürümü bağlanınca Şefim'deki masa grupları burada görünür."
         }
         stack
       >
@@ -548,9 +548,9 @@ function Setup({ h }: { h: SefimHook }) {
       <li>
         <b>1</b>
         <div>
-          <strong>Çırak'ı indirin</strong>
+          <strong>Runner'ı indirin</strong>
           <p>Şefim'in kurulu olduğu kasa bilgisayarına. Windows uyarırsa "Ek bilgi → Yine de çalıştır".</p>
-          <a className="sf-btn" href={DOWNLOAD_URL} download>
+          <a className="sf-btn" href={DOWNLOAD_URL} download="Runner.exe">
             <Download size={16} aria-hidden /> İndir
           </a>
         </div>
@@ -560,7 +560,7 @@ function Setup({ h }: { h: SefimHook }) {
         <div>
           <strong>Şefim'i bulsun</strong>
           <p>
-            <code>C:\VEGA\Sefim</code> klasörünü kendisi bulur. Bulamazsa <code>connectionstring.txt</code> dosyasını penceresine sürükleyin.
+            Windows’ta Şefim’i arar. Bulamazsa <code>connectionstring.txt</code> dosyasını penceresine sürükleyin.
           </p>
         </div>
       </li>
@@ -576,7 +576,7 @@ function Setup({ h }: { h: SefimHook }) {
                 {copied ? <Check size={17} /> : <Copy size={17} />}
               </button>
               <p>
-                <Loader2 size={13} className="ig-spin" aria-hidden /> Çırak bekleniyor · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+                <Loader2 size={13} className="ig-spin" aria-hidden /> Runner bekleniyor · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
               </p>
             </div>
           ) : (
@@ -659,7 +659,7 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
     return (
       <div className="sf-empty">
         <Inbox size={22} aria-hidden />
-        <p>Henüz Şefim'den ürün gelmedi. Çırak bağlandıktan sonra bir dakika içinde burada görünür.</p>
+        <p>Henüz Şefim'den ürün gelmedi. Runner bağlandıktan sonra bir dakika içinde burada görünür.</p>
       </div>
     );
   }
@@ -991,7 +991,7 @@ function SettingsTab({ h }: { h: SefimHook }) {
           ]}
         />
       </Row>
-      <Row title="Menüde hangi fiyat?" hint={s.templates.length ? 'Şefim\'deki fiyat şablonları da seçilebilir.' : 'Çırak bağlanınca paket gibi diğer şablonlar da burada çıkar.'} stack>
+      <Row title="Menüde hangi fiyat?" hint={s.templates.length ? 'Şefim\'deki fiyat şablonları da seçilebilir.' : 'Runner bağlanınca paket gibi diğer şablonlar da burada çıkar.'} stack>
         <Seg
           label="Fiyat kaynağı"
           value={d.price}
@@ -1012,7 +1012,7 @@ function SettingsTab({ h }: { h: SefimHook }) {
       </Row>
       <Row
         title="Hangi gruplar?"
-        hint={s.groups.length ? `${s.groups.filter(isOn).length} grup seçili · seçilmeyenlerin ürünlerine dokunulmaz` : "Çırak bağlanınca Şefim'deki gruplar burada listelenir."}
+        hint={s.groups.length ? `${s.groups.filter(isOn).length} grup seçili · seçilmeyenlerin ürünlerine dokunulmaz` : "Runner bağlanınca Şefim'deki gruplar burada listelenir."}
         block
       >
         {s.groups.length ? (
@@ -1123,7 +1123,7 @@ function HistoryTab({ h }: { h: SefimHook }) {
             <li key={`${e.at}-${i}`} className={e.ok ? '' : 'is-bad'}>
               <i aria-hidden />
               <span>
-                <b>{e.error || (e.summary ? describe(e.summary) : e.warnings?.[0] || 'İşlem')}</b>
+                <b>{(e.error || (e.summary ? describe(e.summary) : e.warnings?.[0] || 'İşlem')).replaceAll('Çırak', 'Runner')}</b>
                 <small>
                   {ago(e.at)} · {e.auto ? 'kendiliğinden' : 'sizin onayınızla'}
                 </small>
@@ -1138,7 +1138,7 @@ function HistoryTab({ h }: { h: SefimHook }) {
         <span>
           <b>{s.device || 'Kasa bilgisayarı'}</b>
           <small>
-            Çırak {s.bridgeVersion || ''} · son görülme {ago(s.lastSeenAt)}
+            Runner {s.bridgeVersion || ''} · son görülme {ago(s.lastSeenAt)}
           </small>
         </span>
         {!confirm && !h.pair ? (
@@ -1199,7 +1199,7 @@ export function SefimPanel({ h }: { h: SefimHook }) {
             <ChefHat size={15} />
           </span>
           <i />
-          <a href={DOWNLOAD_URL} download title="Çırak'ın son sürümünü indir" className="sf-hat__cirak">
+          <a href={DOWNLOAD_URL} download="Runner.exe" title="Runner'ın son sürümünü indir" className="sf-hat__cirak">
             <CirakMark size={22} />
           </a>
           <i />
@@ -1212,7 +1212,7 @@ export function SefimPanel({ h }: { h: SefimHook }) {
 
       {s.linked && s.bridgeNote ? (
         <p className="sf-warn">
-          <TriangleAlert size={15} aria-hidden /> {s.bridgeNote}. Şefim açık mı kontrol edin; Çırak her dakika yeniden dener.
+          <TriangleAlert size={15} aria-hidden /> {s.bridgeNote}. Şefim açık mı kontrol edin; Runner her dakika yeniden dener.
         </p>
       ) : null}
 
