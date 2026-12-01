@@ -1181,3 +1181,9 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Çırak görünen adı Runner oldu. Panel Runner.exe adıyla indiriyor, pencere ve kısayollar Runner adını gösteriyor. Kurulu dosya yolu ve ayar dizini eski sürümle uyumlu kaldı. Yeni kısayol oluşturulunca eski kısayol kaldırılıyor.
 - Runner önce çalışan Şefim'in klasörüne, sonra Windows App Paths ve kurulum kayıtlarına ve Başlat menüsü kısayollarına bakıyor. Ardından sabit sürücülerde bilinen VEGA/Sefim yollarını deniyor. Geçersiz veya tekrar eden kaynakları atlıyor. SQL bağlantısı başarısızsa sonraki adayı deniyor ve bağlantıyı sınamadan ayarı kaydetmiyor.
 - Doğrulama: özel kurulum dizini ve bozuk/tekrar eden dosya birim testi, Runner pencere başlığı, yerel uçtan uca entegrasyon, Release paket derlemesi, ön yüz tip kontrolü ve JavaScript sözdizimi. Gerçek Vega kasasında Windows kayıtlarıyla algılama, sürüm yükseltme ve Ercan siparişi henüz doğrulanmadı.
+
+## 2026-12-01 — Varyant yönetiminde tek görünüm
+
+- Varyant & ekstra yönetimi doğrudan ikinci tasarım olan seviyeli görünümle açılıyor. Galeri ve Kanban görünümleri, görünüm seçici, eski tercih kodu ve ilgili stiller/animasyonlar kaldırıldı.
+- Seviyeli görünümün ürün seçimi, bağlı ikinci seviye ve ekstra yönetimi korunuyor. Sayfa başlığı ortak PageHeading, kayıt bildirimi ortak AdminToast kullanıyor.
+- Doğrulama: ön yüz tip kontrolü ve Vite üretim derlemesi, Chrome 360/768/1280 px yerel örnek akışında eski Kanban tercihiyle açılış, ürün seçimi, bağlı alt seçenek düzenleme, kaydetme, toast ve yatay taşma kontrolü. Gerçek cihaz ve canlı kayıt yapılmadı.

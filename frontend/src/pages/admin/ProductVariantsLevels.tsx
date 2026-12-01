@@ -452,11 +452,6 @@ export default function ProductVariantsLevels({
   if (!selected) {
     return (
       <div className="pv-levels is-picking">
-        <header className="pv-levels__pick-head">
-          <p className="pv-levels__eyebrow">Seviyeli kurulum</p>
-          <h2>Ürün seç</h2>
-        </header>
-
         <div className="pv-levels__split">
           <aside className="pv-levels__side">
             <label className="pv-levels__search">
