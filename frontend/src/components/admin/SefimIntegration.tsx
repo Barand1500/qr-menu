@@ -91,7 +91,7 @@ export type ReviewItem = {
 type Review = { items: ReviewItem[]; counts: Partial<Record<Status, number>>; groups: string[] };
 type LocalItem = { id: number; name: string; group: string; price: number; image: string | null; active: boolean; linkedTo: number | null };
 
-const DOWNLOAD_URL = '/indir/Runner.exe?v=1.3.7';
+const DOWNLOAD_URL = '/indir/Runner.exe?v=1.3.8';
 const apiError = (e: unknown) => (e instanceof Error ? e.message : 'İşlem tamamlanamadı.');
 const tl = (n: number | undefined) => (n == null ? '—' : `${n.toLocaleString('tr-TR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} ₺`);
 const norm = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -1049,7 +1049,7 @@ function SettingsTab({ h }: { h: SefimHook }) {
         ) : null}
       </Row>
 
-      <Row title="Masa çağrılarını Şefim’de göster" hint="Garson, nargile ve hesap çağrıları ilgili masada görünür. Runner 1.3.7, Şefim’deki masa çağrı ayarlarını kullanır.">
+      <Row title="Masa çağrılarını Şefim’de göster" hint="Garson, nargile ve hesap çağrıları ilgili masada görünür. Runner 1.3.8, Şefim’deki masa çağrı ayarlarını kullanır.">
         <Toggle on={d.waiterCalls === true} onChange={(waiterCalls) => set({ waiterCalls })} label="Masa çağrılarını Şefim’e aktar" />
       </Row>
 

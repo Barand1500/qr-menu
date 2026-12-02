@@ -35,7 +35,7 @@ sefimBridgeRouter.get('/waiter-calls', async (req, res) => {
   if (!allow(`sefim-waiter-calls:${req.ip || 'unknown'}`, 1200)) return res.status(429).json({ message: 'Çok sık istek.' });
   const link = await linkFromToken(req.headers.authorization);
   if (!link) return res.status(401).json({ message: 'Bağlantı anahtarı geçersiz.', code: 'UNLINKED' });
-  res.json(await bridgeWaiterCalls(link.restaurantId, link.settings));
+  res.json(await bridgeWaiterCalls(link.restaurantId, link.settings, req.query.sefimTable === '1' ? link : undefined));
 });
 
 /** Sipariş yönü: Runner bekleyen siparişleri alır. */

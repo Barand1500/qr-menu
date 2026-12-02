@@ -1239,3 +1239,8 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 
 - Runner 1.3.7 kayıt defterindeki Vega masa çağrı tablosu ve bağlantı değerlerini kullanır. Bilinen kurulum klasöründeki Sef.exe.config varsa oradaki ayar önceliklidir. Kasa çıktısında (local) / sefim bağlantısının açıldığı ve tablonun sefim.dbo.TBLSYSCALONLINE olarak tanımlı olduğu görüldü.
 - Runner derlemesi ve birim testleri geçti. Canlı SQL yazma ve Salon 2 renklendirmesi sahada doğrulanacak.
+
+## 2026-12-02 — QR çağrılarında Şefim masa kodu
+
+- Runner 1.3.8 çağrılar için siparişin kullandığı masa eşlemesini kullanır. Eski Runner yanıtı ve sipariş yazımı aynı kaldı. Runner’a ait eski küçük harfli SQL satırı doğru kodla güncellenebilir.
+- Runner ve sunucu Şefim testleri geçti. Gerçek kasa masa rengi doğrulanacak.

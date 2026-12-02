@@ -346,7 +346,7 @@ try {
   const readCalls = (auth = replacementBearer) => call('GET', '/api/sefim/waiter-calls', null, auth);
   assert.equal((await readCalls(bearer)).status, 401);
   assert.deepEqual((await readCalls()).body, { enabled: false, calls: [] });
-  const callSettings = { ...state.settings, waiterCalls: true };
+  const callSettings = { ...state.settings, waiterCalls: true, orders: { ...state.settings.orders, tables: { bahce: 'B-' } } };
   assert.equal((await call('PUT', '/api/admin/sefim/settings', callSettings, admin)).status, 200);
   const openCall = { restaurantId: 1, tableNumber: 'b-1', groupSlug: 'bahce', isRead: false, orderJson: null };
   const waiter = { ...openCall, type: 'waiter' };
@@ -359,6 +359,7 @@ try {
     { ...openCall, tableNumber: 'b-999', type: 'bill' },
   );
   assert.deepEqual((await readCalls()).body, { enabled: true, calls: [{ table: 'b-1', status: 2 }] });
+  assert.deepEqual((await call('GET', '/api/sefim/waiter-calls?sefimTable=1', null, replacementBearer)).body, { enabled: true, calls: [{ table: 'B-1', status: 2 }] });
   bill.isRead = true;
   waiter.isRead = true;
   assert.deepEqual((await readCalls()).body, { enabled: true, calls: [{ table: 'b-1', status: 1 }] });
