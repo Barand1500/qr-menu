@@ -147,6 +147,7 @@ export type SefimSettings = {
   autoApply: boolean;
   /** Sipariş yönü: QR siparişlerini Şefim'e yazma (varsayılan kapalı) */
   orders: OrderSettings;
+  waiterCalls: boolean;
   /** Barkod/masa grupları: 'sefim' = Şefim'in masa gruplarıyla aynı tutulur, 'keep' = menüdeki mevcut gruplar kalır */
   tableGroups: 'sefim' | 'keep';
 };
@@ -200,6 +201,7 @@ export const DEFAULT_SETTINGS: SefimSettings = {
   tidyNames: true,
   autoApply: true,
   orders: DEFAULT_ORDER_SETTINGS,
+  waiterCalls: false,
   tableGroups: 'keep',
 };
 
@@ -220,6 +222,7 @@ export function normalizeSettings(raw: unknown): SefimSettings {
     tidyNames: bool(r.tidyNames, d.tidyNames),
     autoApply: bool(r.autoApply, d.autoApply),
     orders: normalizeOrderSettings(r.orders),
+    waiterCalls: r.waiterCalls === true,
     tableGroups: r.tableGroups === 'sefim' ? 'sefim' : 'keep',
   };
 }

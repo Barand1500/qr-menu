@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
 import { allowCustomerEmailRequest as allow } from '../lib/customer-email.js';
 import { adminState, applyNow, applyOnly, createPairCode, itemAction, ItemError, linkFromToken, localProducts, pairWithCode, previewOps, receivePush, reviewData, saveSettings, unlink } from '../lib/sefim-link.js';
+import { bridgeWaiterCalls } from '../lib/sefim-waiter-calls.js';
 import { bridgeOrders, orderAction, recentOrders, reportOrder } from '../lib/sefim-orders.js';
 
 /** Çırak (restoran bilgisayarındaki köprü) bu uçları kullanır: /api/sefim/... */
@@ -30,7 +31,14 @@ sefimBridgeRouter.post('/push', async (req, res) => {
   }
 });
 
-/** Sipariş yönü: Çırak birkaç saniyede bir bekleyen siparişleri alır, Şefim'e yazar, sonucu bildirir. */
+sefimBridgeRouter.get('/waiter-calls', async (req, res) => {
+  if (!allow(`sefim-waiter-calls:${req.ip || 'unknown'}`, 1200)) return res.status(429).json({ message: 'Çok sık istek.' });
+  const link = await linkFromToken(req.headers.authorization);
+  if (!link) return res.status(401).json({ message: 'Bağlantı anahtarı geçersiz.', code: 'UNLINKED' });
+  res.json(await bridgeWaiterCalls(link.restaurantId, link.settings));
+});
+
+/** Sipariş yönü: Runner bekleyen siparişleri alır. */
 sefimBridgeRouter.get('/orders', async (req, res) => {
   if (!allow(`sefim-orders:${req.ip || 'unknown'}`, 1200)) return res.status(429).json({ message: 'Çok sık istek.' });
   const link = await linkFromToken(req.headers.authorization);

@@ -35,7 +35,7 @@ await build({
 });
 
 // ── basit bellek içi Prisma
-const tables = { sefimLink: [], sefimMap: [], group: [], product: [], currency: [], qrTableGroup: [{ id: 1, restaurantId: 1, slug: 'salon', name: 'Salon', tableCount: 12, prefix: '', sortOrder: 0, tableStyles: { 3: { colorId: 'mavi' } } }, { id: 2, restaurantId: 1, slug: 'teras', name: 'Teras', tableCount: 8, prefix: '', sortOrder: 1, tableStyles: {} }], sefimOrder: [], restaurant: [{ id: 1, name: 'Test Dürüm' }] };
+const tables = { sefimLink: [], sefimMap: [], group: [], product: [], currency: [], qrTableGroup: [{ id: 1, restaurantId: 1, slug: 'salon', name: 'Salon', tableCount: 12, prefix: '', sortOrder: 0, tableStyles: { 3: { colorId: 'mavi' } } }, { id: 2, restaurantId: 1, slug: 'teras', name: 'Teras', tableCount: 8, prefix: '', sortOrder: 1, tableStyles: {} }], sefimOrder: [], tableServiceRequest: [], restaurant: [{ id: 1, name: 'Test Dürüm' }] };
 let seq = 100;
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 const matches = (row, where = {}) =>
@@ -108,6 +108,7 @@ function model(name, defaults = () => ({})) {
 }
 const db = {
   sefimLink: model('sefimLink', () => ({ bridgeNote: null, bridgeVersion: null, settingsVer: 1, tokenHash: null, pairHash: null, snapshot: null, snapshotHash: null, appliedKey: null, lastSeenAt: null })),
+  tableServiceRequest: model('tableServiceRequest'),
   sefimMap: model('sefimMap', () => ({ hiddenBySync: false, sefimGroup: null, manual: false })),
   group: model('group', () => ({ isActive: true, parentId: null })),
   product: model('product', () => ({ isActive: true, optionGroups: [] })),
@@ -341,6 +342,29 @@ try {
   state = (await call('GET', '/api/admin/sefim', null, admin)).body;
   assert.equal(state.online, true);
   assert.equal(state.bridgeVersion, '1.3.1');
+
+  const readCalls = (auth = replacementBearer) => call('GET', '/api/sefim/waiter-calls', null, auth);
+  assert.equal((await readCalls(bearer)).status, 401);
+  assert.deepEqual((await readCalls()).body, { enabled: false, calls: [] });
+  const callSettings = { ...state.settings, waiterCalls: true };
+  assert.equal((await call('PUT', '/api/admin/sefim/settings', callSettings, admin)).status, 200);
+  const openCall = { restaurantId: 1, tableNumber: 'b-1', groupSlug: 'bahce', isRead: false, orderJson: null };
+  const waiter = { ...openCall, type: 'waiter' };
+  const hookah = { ...openCall, type: 'hookah' };
+  const bill = { ...openCall, type: 'bill' };
+  tables.tableServiceRequest.push(waiter, hookah, bill,
+    { ...openCall, tableNumber: 'b-2', type: 'waiter', orderJson: '{}' },
+    { ...openCall, tableNumber: 'b-3', type: 'valet' },
+    { ...openCall, tableNumber: 'b-4', type: 'bill', restaurantId: 2 },
+    { ...openCall, tableNumber: 'b-999', type: 'bill' },
+  );
+  assert.deepEqual((await readCalls()).body, { enabled: true, calls: [{ table: 'b-1', status: 2 }] });
+  bill.isRead = true;
+  waiter.isRead = true;
+  assert.deepEqual((await readCalls()).body, { enabled: true, calls: [{ table: 'b-1', status: 1 }] });
+  hookah.isRead = true;
+  assert.deepEqual((await readCalls()).body, { enabled: true, calls: [] });
+  console.log('sefim-waiter-calls: mixed calls, resolve, unsupported calls, and tenant isolation passed');
 
   // 7) bağlantıyı kes → eski anahtar çalışmaz
   state = (await call('DELETE', '/api/admin/sefim', null, admin)).body;

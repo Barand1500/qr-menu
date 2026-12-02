@@ -1211,3 +1211,9 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Eşleştirilmiş Runner bağlantısında eşitleme açıksa, Şefim ürün eşlemesi olan kayıtlar kilitlenir. Ürünler satırında Şefim kilidi gösterilir ve çift tıklama, ad/fiyat, varyant, stok, görünürlük, görsel ve işlem kontrolleri düzenleme açmaz. Yerel ürünler ve eşitlemesi kapalı işletmeler düzenlenebilir.
 - Sunucu tekli ürün değişikliklerini (dosya yükleme dahil) 409 ile reddeder. Grup taşıma, toplu sıralama, toplu fiyat, fiyat geri alma ve toplu çeviri akışları da kilitli ürünleri korur. Runner eşitlemesi ve siparişin stok tüketimi mevcut akışını kullanır. Şema değişmedi.
 - Doğrulama: sunucu ve ön yüz tip kontrolü, Vite üretim derlemesi, ürün HTTP, Şefim ve çeviri testleri. Chrome 320/768/1280 px örnek akışında kilit etiketi, çift tıklamanın engellenmesi, yerel ürünün varyant penceresi ve yatay taşma kontrol edildi. Canlı hesap ve fiziksel cihaz denenmedi.
+
+## 2026-12-02 — QR masa çağrılarının Şefim'e aktarımı
+
+- Runner 1.3.3, yetkili çağrı uç noktasından açık QR çağrılarını alıp QR_SYSCALL.dbo.TBLSYSCALONLINE tablosuna yazar. Garson/nargile 1, hesap 2, son çağrı kapanınca 0. Aynı masada hesap açıkken öncelik 2, hesap kapanınca diğer çağrı görünür. Sepet siparişi, vale ve eşleşmeyen masa kodları aktarılmaz.
+- Runner Ayarlar'a varsayılan kapalı çağrı anahtarı eklendi. SQL hedefi ayrı QR veritabanıyla sınırlandı. Şefim yapılandırması, Runner bağlantı dosyası ve masa testi docs/sefim-entegrasyon/MASA-CAGRILARI.md içinde. QR menü Prisma şeması değişmedi.
+- Doğrulama: Şefim ve garson sunucu testleri, Runner birim/yerel uçtan uca testleri, ön yüz ve sunucu tip kontrolü, üretim derlemesi. Chrome 320/768/1280 px çağrı anahtarı, kaydetme ve yatay taşma kontrolü. Gerçek SQL Server, Şefim masa renklendirmesi ve fiziksel çağrı sistemiyle birlikte kullanım denenmedi.

@@ -40,6 +40,7 @@ export type SefimSettings = {
   tidyNames: boolean;
   autoApply: boolean;
   orders: OrderSettings;
+  waiterCalls?: boolean;
   tableGroups: 'sefim' | 'keep';
 };
 type OrderSettings = {
@@ -90,7 +91,7 @@ export type ReviewItem = {
 type Review = { items: ReviewItem[]; counts: Partial<Record<Status, number>>; groups: string[] };
 type LocalItem = { id: number; name: string; group: string; price: number; image: string | null; active: boolean; linkedTo: number | null };
 
-const DOWNLOAD_URL = '/indir/Cirak.exe?v=1.3.2';
+const DOWNLOAD_URL = '/indir/Cirak.exe?v=1.3.3';
 const apiError = (e: unknown) => (e instanceof Error ? e.message : 'İşlem tamamlanamadı.');
 const tl = (n: number | undefined) => (n == null ? '—' : `${n.toLocaleString('tr-TR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} ₺`);
 const norm = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -1046,6 +1047,10 @@ function SettingsTab({ h }: { h: SefimHook }) {
             ) : null}
           </div>
         ) : null}
+      </Row>
+
+      <Row title="Masa çağrılarını Şefim’de göster" hint="Garson, nargile ve hesap çağrıları ilgili masada görünür. Runner 1.3.3 ve QR çağrı veritabanı kurulumu gerekir.">
+        <Toggle on={d.waiterCalls === true} onChange={(waiterCalls) => set({ waiterCalls })} label="Masa çağrılarını Şefim’e aktar" />
       </Row>
 
       <OrderSettingsRows h={h} />
