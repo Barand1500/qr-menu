@@ -548,11 +548,6 @@ export default function SofraThemePage() {
                     lang={lang}
                     groups={shownGroups}
                     products={shownProducts}
-                    subgroups={
-                      !previewSearch.trim()
-                        ? preview.content?.children
-                        : undefined
-                    }
                     loading={preview.loading}
                     error={preview.error}
                     showcase={preview.menu?.showcase || []}

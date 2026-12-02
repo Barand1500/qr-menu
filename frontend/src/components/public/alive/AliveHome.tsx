@@ -16,7 +16,6 @@ type MenuGroup = {
   name: string;
   imageUrl?: string | null;
   productCount?: number;
-  children?: { id: number; name: string; imageUrl?: string | null }[];
 };
 
 type MenuData = {

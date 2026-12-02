@@ -34,8 +34,6 @@ export type BulkPriceApplyResult = {
 type GroupOption = {
   id: number;
   name: string;
-  isSubGroup?: boolean;
-  parentName?: string | null;
 };
 
 type ProductPick = {
@@ -118,7 +116,7 @@ export default function BulkPriceModal({
       groups.map((g) => ({
         value: g.id.toString(),
         label:
-          g.isSubGroup && g.parentName ? `${g.parentName} › ${g.name}` : g.name,
+          g.name,
       })),
     [groups],
   );

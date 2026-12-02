@@ -1193,3 +1193,9 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Ürünler sayfasında görünürlük anahtarının yanına Varyant düğmesi eklendi. Mevcut seviyeli düzenleyici seçilen ürün için aynı sayfada modal olarak açılıyor. Araçlar girişi ve eski bağımsız sayfa kaldırıldı, eski adres Ürünler'e yönlendiriliyor.
 - Pencere ortak AdminOverlay'i kullanıyor. Dar ekranda alttan açılıyor, içerik kendi içinde kayıyor ve Kaydet altta görünür kalıyor. X/Escape ile kapanıyor, taslak varsa onay soruyor ve kayıt sürerken kapanmıyor. Başarılı kayıt ürün satırına yansıyor ve toast gösteriliyor.
 - Doğrulama: ön yüz tip kontrolü ve üretim derlemesi, yerel Chrome 320/768/1280 px örnek akışı. Ürün satırından açılış, bağlı seviye düzenleme, arka plan tıklaması, Escape ve odak dönüşü, kayıt sırasında kapanmama, kayıt sonrası tekrar açma ve yatay taşma kontrol edildi. Canlı API ve fiziksel telefon denenmedi.
+
+## 2026-12-02 — Menü alt grupları kaldırıldı
+
+- Grup yönetimi ve ürün seçicileri düz liste kullanıyor. Alt grup oluşturma, filtreleme ve sıralama dalları ile müşteri temalarındaki alt kategori ekranları kaldırıldı. Prisma Group hiyerarşisi ve sunucu sorguları sadeleştirildi.
+- Veri geçişi: prisma/remove-subgroups.mjs varsayılan çalıştırmada sayım yapar. --apply ile alt grupları ve içlerindeki ürünleri siler, Şefim'e eşlenmiş ürünlerin geri gelmesini önlemek için atlama kayıtları oluşturur ve üst grup sütununu kaldırır. Sunucuda yedekten sonra, uygulama durdurulmuşken ve npm run setup öncesi çalıştırılacak.
+- Doğrulama: Prisma istemci üretimi, sunucu ve ön yüz tip kontrolü, Şefim/sofra/garson testleri, Chrome 320/768/1280 px yerel Gruplar akışı ve yatay taşma. Geçiş betiğinin sözdizimi kontrol edildi. Gerçek MySQL ve canlı veri geçişi bu oturumda çalıştırılmadı.

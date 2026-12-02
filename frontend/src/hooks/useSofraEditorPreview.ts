@@ -16,7 +16,6 @@ type MenuSnapshot = {
 };
 type Content = {
   products: SofraProduct[];
-  children?: { id: number; name: string; products: SofraProduct[] }[];
 };
 
 /** Read only the logged-in business's public data; drafts and publishing stay in the editor. */

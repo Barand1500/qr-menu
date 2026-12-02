@@ -1474,7 +1474,7 @@ router.get('/products', async (req, res) => {
   const products = await prisma.product.findMany({
     where: { restaurantId: restaurantId!, isActive: true },
     include: {
-      group: { include: { parent: true } },
+      group: true,
       currency: true,
     },
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
@@ -1482,13 +1482,13 @@ router.get('/products', async (req, res) => {
 
   res.json(
     products.map((p) => {
-      const root = p.group?.parent || p.group;
+      const group = p.group;
       return {
         id: p.id,
         name: getProductField(p.i18n, langCode, 'name') || `Ürün #${p.id}`,
         price: Number(p.price),
-        groupId: root?.id ?? p.groupId,
-        groupName: (root ? getGroupName(root.i18n, langCode) : '') || '',
+        groupId: p.groupId,
+        groupName: getGroupName(group.i18n, langCode) || '',
         currency: p.currency
           ? { code: p.currency.code, symbol: p.currency.symbol }
           : null,

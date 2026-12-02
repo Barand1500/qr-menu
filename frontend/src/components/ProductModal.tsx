@@ -59,8 +59,6 @@ export interface ProductFormState {
 interface GroupOption {
   id: number;
   name: string;
-  isSubGroup?: boolean;
-  parentName?: string | null;
 }
 
 type ModalTab = 'general' | 'translations' | 'image';
@@ -351,7 +349,7 @@ export default function ProductModal({
   const groupOptions = groups.map((g) => ({
     value: g.id.toString(),
     label:
-      g.isSubGroup && g.parentName ? `${g.parentName} › ${g.name}` : g.name,
+      g.name,
   }));
   const missingAllergens = autoFill.current
     ? form.allergenTags.filter(

@@ -84,8 +84,7 @@ export function useMenuModel(p: SofraMenuProps) {
   const home = p.activeGroup == null && !searching;
   const groupIndex = p.groups.findIndex((g) => g.id === p.activeGroup);
   const group = groupIndex >= 0 ? p.groups[groupIndex] : undefined;
-  const count =
-    p.products.length + (p.subgroups || []).reduce((sum, g) => sum + g.products.length, 0);
+  const count = p.products.length;
 
   // The welcome screen leaves a flag so its colour wipe can finish on this page.
   const [wipe, setWipe] = useState(() => {

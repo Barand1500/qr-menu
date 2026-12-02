@@ -53,12 +53,10 @@ import '@/components/admin/groups/groups.css';
 const emptyForm: GroupFormState = {
   translations: {},
   isActive: true,
-  parentId: null,
 };
 const byOrder = (a: Group, b: Group) =>
   a.sortOrder - b.sortOrder || a.id - b.id;
 type Status = 'all' | 'active' | 'passive';
-type Kind = 'all' | 'main' | 'sub';
 type Notice = { error: boolean; text: string } | null;
 
 export default function GroupsPage() {
@@ -68,18 +66,15 @@ export default function GroupsPage() {
   const [loading, setLoading] = useState(true),
     [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState(''),
-    [status, setStatus] = useState<Status>('all'),
-    [kind, setKind] = useState<Kind>('all');
-  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+    [status, setStatus] = useState<Status>('all');
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState<Notice>(null),
     [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const [modalMode, setModalMode] = useState<'create' | 'edit' | 'sub' | null>(
+  const [modalMode, setModalMode] = useState<'create' | 'edit' | null>(
     null,
   );
-  const [editing, setEditing] = useState<Group | null>(null),
-    [parent, setParent] = useState<Group | null>(null);
+  const [editing, setEditing] = useState<Group | null>(null);
   const [form, setForm] = useState<GroupFormState>(emptyForm);
   const [imageFile, setImageFile] = useState<File | null>(null),
     [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -139,7 +134,7 @@ export default function GroupsPage() {
     setImagePreview(url);
     return () => URL.revokeObjectURL(url);
   }, [imageFile, editing]);
-  useEffect(() => setPage(1), [search, status, kind]);
+  useEffect(() => setPage(1), [search, status]);
   const matches = useCallback(
     (g: Group) => {
       const q = search.trim().toLocaleLowerCase('tr');
@@ -147,50 +142,21 @@ export default function GroupsPage() {
         (!q ||
           [
             g.name,
-            g.parentName || '',
             ...g.translations.map((t) => t.name),
           ].some((name) => name.toLocaleLowerCase('tr').includes(q))) &&
-        (status === 'all' || g.isActive === (status === 'active')) &&
-        (kind === 'all' || g.isSubGroup === (kind === 'sub'))
+        (status === 'all' || g.isActive === (status === 'active'))
       );
     },
-    [search, status, kind],
+    [search, status],
   );
-  const roots = useMemo(() => {
-    const list = groups
-      .filter((g) => g.parentId == null)
-      .sort(byOrder)
-      .map((root) => ({
-        root,
-        children: groups.filter((g) => g.parentId === root.id).sort(byOrder),
-      }));
-    groups
-      .filter(
-        (g) => g.parentId != null && !groups.some((p) => p.id === g.parentId),
-      )
-      .sort(byOrder)
-      .forEach((root) => list.push({ root, children: [] }));
-    return list.filter(
-      ({ root, children }) => matches(root) || children.some(matches),
-    );
-  }, [groups, matches]);
-  const filtering = Boolean(
-    search.trim() || status !== 'all' || kind !== 'all',
-  );
-  const pageSize = 12,
-    pageCount = Math.max(1, Math.ceil(roots.length / pageSize)),
-    safePage = Math.min(page, pageCount);
-  const blocks = roots.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const visible = blocks.flatMap(({ root, children }) => [
-    root,
-    ...(filtering || expanded.has(root.id)
-      ? children.filter((g) => !filtering || matches(g))
-      : []),
-  ]);
+  const filtered = useMemo(() => groups.filter(matches).sort(byOrder), [groups, matches]);
+  const filtering = Boolean(search.trim() || status !== 'all');
+  const pageSize = 12;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const visible = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
   const currentAction = groups.find((g) => g.id === actions?.id);
-  const siblings = currentAction
-    ? groups.filter((g) => g.parentId === currentAction.parentId).sort(byOrder)
-    : [];
+  const siblings = [...groups].sort(byOrder);
   const actionIndex = siblings.findIndex((g) => g.id === currentAction?.id);
   function begin() {
     if (busyRef.current) return false;
@@ -217,10 +183,9 @@ export default function GroupsPage() {
       },
     });
   }
-  function openForm(group: Group | null, parentGroup: Group | null = null) {
+  function openForm(group: Group | null) {
     setActions(null);
     setEditing(group);
-    setParent(parentGroup);
     setFormError('');
     setImageFile(null);
     setForm(
@@ -230,11 +195,10 @@ export default function GroupsPage() {
               group.translations.map((t) => [t.languageCode, t.name]),
             ),
             isActive: group.isActive,
-            parentId: group.parentId,
           }
-        : { ...emptyForm, parentId: parentGroup?.id ?? null },
+        : emptyForm,
     );
-    setModalMode(group ? 'edit' : parentGroup ? 'sub' : 'create');
+    setModalMode(group ? 'edit' : 'create');
   }
   async function rename(group: Group, name: string) {
     if (!begin()) return false;
@@ -249,9 +213,7 @@ export default function GroupsPage() {
         list.map((g) =>
           g.id === group.id
             ? { ...g, ...updated }
-            : g.parentId === group.id
-              ? { ...g, parentName: updated.name }
-              : g,
+            : g,
         ),
       );
       setNotice({ error: false, text: 'Grup adı kaydedildi.' });
@@ -343,7 +305,6 @@ export default function GroupsPage() {
           body: JSON.stringify({
             translations,
             isActive: form.isActive,
-            ...(!editing ? { parentId: form.parentId } : {}),
           }),
         },
       );
@@ -357,8 +318,6 @@ export default function GroupsPage() {
       );
       if (imageFile) await upload(saved.id, imageFile);
       await load();
-      if (saved.parentId)
-        setExpanded((prev) => new Set([...prev, saved.parentId!]));
       setModalMode(null);
       setImageFile(null);
       setNotice({ error: false, text: 'Grup kaydedildi.' });
@@ -379,13 +338,10 @@ export default function GroupsPage() {
       !active ||
       !over ||
       active.id === over.id ||
-      active.parentId !== over.parentId ||
       !begin()
     )
       return;
-    const previous = groups
-      .filter((g) => g.parentId === active.parentId)
-      .sort(byOrder);
+    const previous = [...groups].sort(byOrder);
     const ordered = arrayMove(
       previous,
       previous.findIndex((g) => g.id === activeId),
@@ -438,7 +394,6 @@ export default function GroupsPage() {
   function clearFilters() {
     setSearch('');
     setStatus('all');
-    setKind('all');
   }
   if (loading) return <Spinner />;
   if (loadError)
@@ -452,7 +407,7 @@ export default function GroupsPage() {
   return (
     <section className="ag-page" aria-label="Grup yönetimi">
       <header className="ag-head">
-        <PageHeading title="Gruplar" subtitle={`${groups.filter((g) => !g.isSubGroup).length} ana grup · ${groups.filter((g) => g.isSubGroup).length} alt grup`} />
+        <PageHeading title="Gruplar" subtitle={`${groups.length} grup`} />
         <Button onClick={() => openForm(null)} disabled={busy}>
           <Plus size={18} />
           Grup ekle
@@ -465,7 +420,7 @@ export default function GroupsPage() {
             <Search size={19} />
             <input
               aria-label="Gruplarda ara"
-              placeholder="Grup veya alt grup ara"
+              placeholder="Grup ara"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -481,9 +436,7 @@ export default function GroupsPage() {
           </label>
           <GroupFilters
             status={status}
-            kind={kind}
             onStatusChange={setStatus}
-            onKindChange={setKind}
           />
         </div>
         {filtering && (
@@ -492,9 +445,6 @@ export default function GroupsPage() {
               {groups.filter(matches).length} eşleşme
               {status !== 'all'
                 ? ` · ${status === 'active' ? 'Göster' : 'Gizle'}`
-                : ''}
-              {kind !== 'all'
-                ? ` · ${kind === 'main' ? 'Ana gruplar' : 'Alt gruplar'}`
                 : ''}
             </span>
             <button onClick={clearFilters}>Temizle</button>
@@ -516,68 +466,20 @@ export default function GroupsPage() {
             strategy={verticalListSortingStrategy}
           >
             <div className="ag-list">
-              {blocks.map(({ root, children }) => {
-                const open = filtering || expanded.has(root.id),
-                  shown = children.filter((g) => !filtering || matches(g));
-                const rowProps = {
-                  onActions: openActions,
-                  onRename: rename,
-                  onToggle: toggle,
-                  onProducts: setProductsGroup,
-                  onImage: quickImage,
-                  busy,
-                  sortable: !filtering,
-                };
-                return (
-                  <section
-                    className="ag-family"
-                    key={root.id}
-                    aria-label={root.name}
-                  >
-                    <GroupListRow
-                      group={root}
-                      {...rowProps}
-                      contextOnly={filtering && !matches(root)}
-                      childrenNames={children.map((g) => g.name)}
-                      expanded={open}
-                      onExpand={() =>
-                        setExpanded((prev) => {
-                          const next = new Set(prev);
-                          next.has(root.id)
-                            ? next.delete(root.id)
-                            : next.add(root.id);
-                          return next;
-                        })
-                      }
-                    />
-                    {open && shown.length > 0 && (
-                      <div className="ag-branches">
-                        {shown.map((child) => (
-                          <GroupListRow
-                            key={child.id}
-                            group={child}
-                            {...rowProps}
-                          />
-                        ))}
-                      </div>
-                    )}
-                    {!root.isSubGroup &&
-                      !filtering &&
-                      open &&
-                      children.length > 0 && (
-                        <button
-                          className="ag-add-sub"
-                          disabled={busy}
-                          onClick={() => openForm(null, root)}
-                        >
-                          <Plus size={14} />
-                          <span>{root.name} altına ekle</span>
-                        </button>
-                      )}
-                  </section>
-                );
-              })}
-              {!blocks.length && (
+              {visible.map((group) => (
+                <GroupListRow
+                  key={group.id}
+                  group={group}
+                  onActions={openActions}
+                  onRename={rename}
+                  onToggle={toggle}
+                  onProducts={setProductsGroup}
+                  onImage={quickImage}
+                  busy={busy}
+                  sortable={!filtering}
+                />
+              ))}
+              {!visible.length && (
                 <div className="ag-empty">
                   <FolderPlus size={28} />
                   <h2>
@@ -606,7 +508,7 @@ export default function GroupsPage() {
         <AdminListPager
           page={safePage}
           pageCount={pageCount}
-          total={roots.length}
+          total={filtered.length}
           pageSize={pageSize}
           onPageChange={setPage}
         />
@@ -618,11 +520,6 @@ export default function GroupsPage() {
       <GroupsDialog
         open={Boolean(currentAction)}
         title={currentAction?.name || 'Grup işlemleri'}
-        subtitle={
-          currentAction?.isSubGroup
-            ? currentAction.parentName || 'Alt grup'
-            : 'Bu grupla ne yapalım?'
-        }
         onClose={closeActions}
         className="ag-actions"
         anchor={actions?.point}
@@ -657,12 +554,6 @@ export default function GroupsPage() {
                 Ürünleri gör<small>{currentAction.productCount} ürün</small>
               </span>
             </button>
-            {!currentAction.isSubGroup && (
-              <button onClick={() => openForm(null, currentAction)}>
-                <FolderPlus size={19} />
-                <span>Alt grup ekle</span>
-              </button>
-            )}
             <div className="ag-move">
               <button
                 disabled={filtering || actionIndex <= 0}
@@ -718,7 +609,6 @@ export default function GroupsPage() {
       <GroupModal
         open={modalMode !== null}
         mode={modalMode || 'create'}
-        parentName={parent?.name || editing?.parentName}
         languages={languages}
         form={form}
         imagePreview={imagePreview}
@@ -774,7 +664,7 @@ export default function GroupsPage() {
         onClose={() => setDeleteTarget(null)}
       >
         <p className="ag-delete-copy">
-          Bu işlem geri alınamaz. İçinde ürün veya alt grup bulunan gruplar
+          Bu işlem geri alınamaz. İçinde ürün bulunan gruplar
           silinemez; önce onları taşıyın veya kaldırın.
         </p>
         {deleteError && (

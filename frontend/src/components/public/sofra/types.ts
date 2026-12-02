@@ -57,7 +57,6 @@ export type SofraMenuProps = {
   activeGroup?: number | null;
   onGroupChange?: (id: number | null) => void;
   products: SofraProduct[];
-  subgroups?: { id: number; name: string; products: SofraProduct[] }[];
   onProductOpen?: (id: number) => void;
   /** `from` is the pressed element; the cart uses it as the start of its fly animation. */
   onAdd?: (product: SofraProduct, from?: HTMLElement | null) => void;

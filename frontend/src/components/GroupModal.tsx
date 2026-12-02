@@ -8,7 +8,6 @@ import GroupsDialog from '@/components/admin/groups/GroupsDialog';
 export interface GroupFormState {
   translations: Record<string, string>;
   isActive: boolean;
-  parentId: number | null;
 }
 interface Language {
   id: number;
@@ -17,8 +16,7 @@ interface Language {
 }
 interface GroupModalProps {
   open: boolean;
-  mode: 'create' | 'edit' | 'sub';
-  parentName?: string | null;
+  mode: 'create' | 'edit';
   languages: Language[];
   form: GroupFormState;
   imagePreview?: string | null;
@@ -32,7 +30,6 @@ interface GroupModalProps {
 export default function GroupModal({
   open,
   mode,
-  parentName,
   languages,
   form,
   imagePreview,
@@ -60,18 +57,7 @@ export default function GroupModal({
   return (
     <GroupsDialog
       open={open}
-      title={
-        mode === 'edit'
-          ? 'Grup ayrıntıları'
-          : mode === 'sub'
-            ? 'Bir alt başlık daha'
-            : 'Yeni bir grup'
-      }
-      subtitle={
-        parentName
-          ? `${parentName} altında`
-          : 'Menünüzün başlığını, görselini ve çevirilerini düzenleyin.'
-      }
+      title={mode === 'edit' ? 'Grup ayrıntıları' : 'Yeni grup'}
       busy={saving}
       onClose={onClose}
     >

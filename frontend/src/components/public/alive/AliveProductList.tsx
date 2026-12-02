@@ -1,16 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import AliveProductCard, {
   type AliveProductCardItem,
 } from '@/components/public/alive/AliveProductCard';
 import { menuGroupPath } from '@/lib/menuPaths';
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/gsapSetup';
-
-export type AliveSubgroup = {
-  id: number;
-  name: string;
-  products: AliveProductCardItem[];
-};
 
 export type AliveNavGroup = {
   id: number;
@@ -19,27 +13,16 @@ export type AliveNavGroup = {
 
 export default function AliveProductList({
   products,
-  subgroups = [],
   groupName: _groupName,
   groupId,
   navGroups,
 }: {
   products: AliveProductCardItem[];
-  subgroups?: AliveSubgroup[];
   groupName: string;
   groupId: number;
   navGroups: AliveNavGroup[];
 }) {
   const rootRef = useRef<HTMLElement>(null);
-  const [activeSub, setActiveSub] = useState<number | 'all'>('all');
-  const hasSubs = subgroups.length > 0;
-  const visibleSubs =
-    activeSub === 'all' ? subgroups : subgroups.filter((s) => s.id === activeSub);
-  const showParent = activeSub === 'all' && products.length > 0;
-
-  useEffect(() => {
-    setActiveSub('all');
-  }, [groupId]);
 
   useGSAP(
     () => {
@@ -53,7 +36,7 @@ export default function AliveProductList({
         clearProps: 'transform',
       });
     },
-    { scope: rootRef, dependencies: [groupId, activeSub, products.length, subgroups.length] }
+    { scope: rootRef, dependencies: [groupId, products.length] }
   );
 
   return (
@@ -77,53 +60,8 @@ export default function AliveProductList({
       </aside>
 
       <div className="alive-browse__main">
-        {hasSubs ? (
-          <div className="alive-subs" role="tablist" aria-label="Alt kategoriler">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeSub === 'all'}
-              className={`alive-subs__pill${activeSub === 'all' ? ' is-active' : ''}`}
-              onClick={() => setActiveSub('all')}
-            >
-              Tümü
-            </button>
-            {subgroups.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={activeSub === s.id}
-                className={`alive-subs__pill${activeSub === s.id ? ' is-active' : ''}`}
-                onClick={() => setActiveSub(s.id)}
-              >
-                {s.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
         <div className="alive-browse__list">
-          {showParent
-            ? products.map((p) => <AliveProductCard key={p.id} product={p} />)
-            : null}
-
-          {visibleSubs.map((sub) => (
-            <div key={sub.id} className="alive-list__section">
-              <div className="alive-list__subhead">
-                <span className="alive-list__subline" aria-hidden />
-                <h2>{sub.name}</h2>
-                <span className="alive-list__subline" aria-hidden />
-              </div>
-              {sub.products.map((p) => (
-                <AliveProductCard key={p.id} product={p} />
-              ))}
-            </div>
-          ))}
-
-          {!showParent && visibleSubs.length === 0 && products.length > 0
-            ? products.map((p) => <AliveProductCard key={p.id} product={p} />)
-            : null}
+          {products.map((p) => <AliveProductCard key={p.id} product={p} />)}
         </div>
       </div>
     </section>

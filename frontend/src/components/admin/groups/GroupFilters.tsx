@@ -3,21 +3,17 @@ import { SlidersHorizontal, X } from 'lucide-react';
 
 export default function GroupFilters({
   status,
-  kind,
   onStatusChange,
-  onKindChange,
 }: {
   status: 'all' | 'active' | 'passive';
-  kind: 'all' | 'main' | 'sub';
   onStatusChange: (value: 'all' | 'active' | 'passive') => void;
-  onKindChange: (value: 'all' | 'main' | 'sub') => void;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLButtonElement>(null),
     panel = useRef<HTMLDivElement>(null);
   const id = useId();
-  const count = Number(status !== 'all') + Number(kind !== 'all');
+  const count = Number(status !== 'all');
   useEffect(() => {
     if (!open) return;
     const position = () => {
@@ -112,32 +108,12 @@ export default function GroupFilters({
               </button>
             ))}
           </fieldset>
-          <fieldset className="ag-filter-options">
-            <legend>Grup yapısı</legend>
-            {(
-              [
-                ['all', 'Tüm gruplar'],
-                ['main', 'Ana gruplar'],
-                ['sub', 'Alt gruplar'],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={kind === value}
-                onClick={() => onKindChange(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </fieldset>
           {count > 0 && (
             <button
               type="button"
               className="ag-filter-reset"
               onClick={() => {
                 onStatusChange('all');
-                onKindChange('all');
               }}
             >
               Filtreleri temizle

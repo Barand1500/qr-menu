@@ -51,9 +51,6 @@ export interface Product {
 export interface Group {
   id: number;
   name: string;
-  parentId?: number | null;
-  parentName?: string | null;
-  isSubGroup?: boolean;
   imageUrl?: string | null;
   /** Gruba doğrudan bağlı ürün sayısı */
   productCount?: number;

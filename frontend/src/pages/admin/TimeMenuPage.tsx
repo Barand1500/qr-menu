@@ -28,8 +28,6 @@ type ProductRow = {
 type GroupRow = {
   id: number;
   name: string;
-  isSubGroup?: boolean;
-  parentName?: string | null;
 };
 
 type RuleDraft = {
@@ -176,7 +174,7 @@ export default function TimeMenuPage() {
     () =>
       groups.map((g) => ({
         value: String(g.id),
-        label: g.isSubGroup && g.parentName ? `${g.parentName} › ${g.name}` : g.name,
+        label: g.name,
         count: products.filter((p) => p.groupId === g.id).length,
       })),
     [groups, products]

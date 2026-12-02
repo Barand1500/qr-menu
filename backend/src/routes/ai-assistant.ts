@@ -146,14 +146,13 @@ async function createGroup(restaurantId: number, name: string): Promise<AiResult
   if (!tr) return { reply: 'Dil ayarı bulunamadı; grup eklenemedi.' };
 
   const maxOrder = await prisma.group.aggregate({
-    where: { restaurantId, parentId: null },
+    where: { restaurantId },
     _max: { sortOrder: true },
   });
 
   const group = await prisma.group.create({
     data: {
       restaurantId,
-      parentId: null,
       sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
       isActive: true,
       i18n: buildGroupI18n([{ languageId: tr.id, name: trimmed }], languages),
@@ -198,7 +197,7 @@ async function createProduct(
   let group =
     (groupName && (await findGroupByName(restaurantId, groupName))) ||
     (await prisma.group.findFirst({
-      where: { restaurantId, parentId: null, isActive: true },
+      where: { restaurantId, isActive: true },
       orderBy: { sortOrder: 'asc' },
     }));
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Check, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { api, imageUrl, formatMoney } from '@/lib/api';
 import { useMenuSlug } from '@/hooks/useMenuSlug';
 import MenuMediaPlaceholder from '@/components/public/MenuMediaPlaceholder';
@@ -22,7 +22,6 @@ type MenuGroup = {
   name: string;
   imageUrl?: string | null;
   productCount?: number;
-  children?: { id: number; name: string; imageUrl?: string | null }[];
 };
 
 type MenuData = {
@@ -60,7 +59,6 @@ export default function SiparisHome({
   const { slug } = useMenuSlug();
   const { items, totalPrice, count, setSheetOpen, enabled: cartOn } = useSiparisCart();
   const [activeGroupId, setActiveGroupId] = useState<number | null>(null);
-  const [activeSubId, setActiveSubId] = useState<number | null>(null);
   const [groupProducts, setGroupProducts] = useState<GroupProduct[] | null>(null);
   const [loadingGroup, setLoadingGroup] = useState(false);
 
@@ -69,12 +67,9 @@ export default function SiparisHome({
 
   const activeGroup =
     activeGroupId == null ? null : menu.groups.find((g) => g.id === activeGroupId) || null;
-  const children = activeGroup?.children?.length ? activeGroup.children : [];
-  /** Ana kategori ürünleri + isteğe bağlı alt filtre */
-  const fetchGroupId = activeSubId ?? activeGroupId;
 
   useEffect(() => {
-    if (fetchGroupId == null || !slug) {
+    if (activeGroupId == null || !slug) {
       setGroupProducts(null);
       setLoadingGroup(false);
       return;
@@ -84,7 +79,7 @@ export default function SiparisHome({
     const params = new URLSearchParams({ lang });
     if (campaignSlug) params.set('kampanya', campaignSlug);
     api<{ products: GroupProduct[] }>(
-      `/api/menu/${slug}/groups/${fetchGroupId}/products?${params}`
+      `/api/menu/${slug}/groups/${activeGroupId}/products?${params}`
     )
       .then((data) => {
         if (!cancelled) setGroupProducts(data.products);
@@ -98,16 +93,11 @@ export default function SiparisHome({
     return () => {
       cancelled = true;
     };
-  }, [fetchGroupId, slug, lang, campaignSlug]);
+  }, [activeGroupId, slug, lang, campaignSlug]);
 
   function selectRoot(id: number | null) {
     setActiveGroupId(id);
-    setActiveSubId(null);
     setGroupProducts(null);
-  }
-
-  function toggleSub(id: number) {
-    setActiveSubId((prev) => (prev === id ? null : id));
   }
 
   const listItems: SiparisProductCardItem[] =
@@ -137,9 +127,7 @@ export default function SiparisHome({
       ? en
         ? 'Recommended'
         : 'Önerilen ürünler'
-      : activeSubId != null
-        ? children.find((c) => c.id === activeSubId)?.name || activeGroup?.name || ''
-        : activeGroup?.name || '';
+      : activeGroup?.name || '';
 
   return (
     <div className="siparis-home">
@@ -183,60 +171,12 @@ export default function SiparisHome({
           ))}
         </nav>
 
-        {children.length > 0 ? (
-          <div className="siparis-subs" role="group" aria-label={en ? 'Subcategories' : 'Alt kategoriler'}>
-            <p className="siparis-subs__label">
-              {en ? 'Subcategories' : 'Alt kategoriler'}
-              <span> · {activeGroup?.name}</span>
-              {activeSubId ? (
-                <button
-                  type="button"
-                  className="siparis-subs__clear"
-                  onClick={() => setActiveSubId(null)}
-                >
-                  {en ? 'Clear filter' : 'Filtreyi kaldır'}
-                </button>
-              ) : null}
-            </p>
-            <div className="siparis-subs__grid">
-              {children.map((c) => {
-                const selected = activeSubId === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`siparis-subs__chip${selected ? ' is-selected' : ''}`}
-                    onClick={() => toggleSub(c.id)}
-                    aria-pressed={selected}
-                  >
-                    <span className="siparis-subs__check" aria-hidden>
-                      {selected ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : null}
-                    </span>
-                    <span className="siparis-subs__thumb">
-                      {c.imageUrl ? (
-                        <img src={imageUrl(c.imageUrl)} alt="" />
-                      ) : (
-                        <MenuMediaPlaceholder kind="group" size="sm" label={c.name} />
-                      )}
-                    </span>
-                    <span className="siparis-subs__name">{c.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
         <section className="siparis-section">
           <header className="siparis-section__head">
             <h3>{sectionTitle}</h3>
             {cartOn && activeGroupId == null && popularProducts.length > 0 ? (
               <span className="siparis-section__hint">
                 {en ? 'Tap + to add' : '+ ile sepete ekle'}
-              </span>
-            ) : activeGroupId != null && children.length > 0 && activeSubId == null ? (
-              <span className="siparis-section__hint">
-                {en ? 'Main category items' : 'Ana kategori ürünleri'}
               </span>
             ) : null}
           </header>

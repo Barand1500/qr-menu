@@ -14,7 +14,6 @@ type MenuGroup = {
   id: number;
   name: string;
   imageUrl?: string | null;
-  children?: { id: number; name: string }[];
 };
 
 type MenuData = {
@@ -105,12 +104,10 @@ export default function AnimasyonHome({
     if (campaignSlug) params.set('kampanya', campaignSlug);
     api<{
       products: ListProduct[];
-      children?: { id: number; name: string; products: ListProduct[] }[];
     }>(`/api/menu/${slug}/groups/${groupId}/products?${params}`)
       .then((data) => {
         if (cancelled) return;
-        const childItems = (data.children || []).flatMap((c) => c.products);
-        const merged = [...(data.products || []), ...childItems];
+        const merged = (data.products || []);
         setProducts(merged);
         setIndex(0);
       })

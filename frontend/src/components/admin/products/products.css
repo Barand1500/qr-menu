@@ -260,109 +260,10 @@
   padding: 0;
   list-style: none;
 }
-.apg-row {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-}
-.apg-row > .apg-main {
-  flex: 1;
-  min-width: 0;
-}
-.apg-node.is-branch > .apg-row > .apg-main:not([aria-pressed='true']) .apg-name {
-  color: var(--admin-accent-text);
-  font-weight: 650;
-}
-.apg-toggle {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  flex: none;
-  width: 46px;
-  color: var(--admin-text-muted);
-  background: transparent;
-  border: 0;
-  border-radius: 14px;
-}
-.apg-toggle:hover {
-  color: var(--admin-accent-text);
-  background: var(--admin-accent-soft);
-}
-.apg-toggle svg {
-  transition: transform 0.25s;
-}
-.apg-toggle svg.is-open {
-  transform: rotate(180deg);
-}
-.apg-toggle small {
-  margin-top: -2px;
-  font-size: 10px;
-  font-weight: 650;
-}
-/* Alt gruplar: yumuşakça açılır, girintili çizgiyle üst gruba bağlanır */
-.apg-sub {
-  display: grid;
-  grid-template-rows: 0fr;
-  visibility: hidden;
-  transition: grid-template-rows 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s 0.28s;
-}
-.apg-sub[data-open='true'] {
-  grid-template-rows: 1fr;
-  visibility: visible;
-  transition: grid-template-rows 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s;
-}
-.apg-sub > ul {
-  min-height: 0;
-  margin: 0 0 4px 25px;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-}
-.apg-sub li {
-  position: relative;
-  padding-left: 18px;
-}
-.apg-sub li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-left: 2px solid var(--admin-card-border);
-}
-.apg-sub li::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 14px;
-  height: 24px;
-  border-bottom: 2px solid var(--admin-card-border);
-  border-bottom-left-radius: 10px;
-}
-.apg-sub li:last-child::before {
-  bottom: auto;
-  height: 24px;
-}
-.apg-main.is-sub {
-  min-height: 44px;
-}
-.apg-main.is-sub .apg-thumb {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  font-size: 12px;
-}
 .apg-empty {
   margin: 8px 2px;
   font-size: 12px;
   color: var(--admin-text-muted);
-}
-@media (prefers-reduced-motion: reduce) {
-  .apg-sub,
-  .apg-toggle svg {
-    transition: none;
-  }
 }
 .ap-filter {
   width: 44px;

@@ -827,8 +827,6 @@ export default function ProductsPage() {
   const groupOptions = groups.map((g) => ({
     id: g.id,
     name: g.name,
-    isSubGroup: g.isSubGroup,
-    parentName: g.parentName,
   }));
   const selectedGroup = groups.find((g) => String(g.id) === query.group);
   if (metaError)
@@ -906,9 +904,7 @@ export default function ProductsPage() {
                 <FolderOpen size={17} />
                 <span>
                   {selectedGroup
-                    ? selectedGroup.parentName
-                      ? `${selectedGroup.parentName} › ${selectedGroup.name}`
-                      : selectedGroup.name
+                    ? selectedGroup.name
                     : 'Tüm gruplar'}
                 </span>
                 <small>{refreshing ? '…' : `${total} ürün`}</small>

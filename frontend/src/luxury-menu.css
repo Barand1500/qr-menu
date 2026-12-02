@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   Lüks — liste alt kategori + editorial ürün detay
+   Lüks — ürün listesi ve detay
    (ana home/chapter stilleri index.css’te kalır)
    ═══════════════════════════════════════════════════════════════ */
 
@@ -20,70 +20,6 @@
   color: #f3eee4;
 }
 
-/* ── Liste alt kategori ── */
-.luxury-list__subnav {
-  display: flex;
-  gap: 0.4rem;
-  overflow-x: auto;
-  padding: 0 0.15rem 1rem;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.luxury-list__subnav::-webkit-scrollbar {
-  display: none;
-}
-
-.luxury-list__subpill {
-  flex: 0 0 auto;
-  border: 1px solid rgba(201, 169, 98, 0.28);
-  background: transparent;
-  color: #c9a962;
-  font-family: var(--lux-sans, system-ui, sans-serif);
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  padding: 0.45rem 0.9rem;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
-}
-
-.luxury-list__subpill.is-active {
-  background: rgba(201, 169, 98, 0.16);
-  border-color: #c9a962;
-  color: #e8d5a3;
-}
-
-.luxury-list__section {
-  display: flex;
-  flex-direction: column;
-}
-
-.luxury-list__subhead {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1.15rem 0.15rem 0.35rem;
-}
-
-.luxury-list__subhead h2 {
-  margin: 0;
-  flex-shrink: 0;
-  font-family: var(--lux-serif, Georgia, serif);
-  font-size: 0.95rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #c9a962;
-}
-
-.luxury-list__subhead .luxury-rule {
-  flex: 1;
-  margin: 0;
-  max-width: none;
-}
 
 /* ── Editorial ürün detay ── */
 .lux-detail {

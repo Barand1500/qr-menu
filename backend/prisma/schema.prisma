@@ -102,7 +102,6 @@ model Currency {
 model Group {
   id           Int      @id @default(autoincrement())
   restaurantId Int      @map("restoran_id")
-  parentId     Int?     @map("ust_grup_id")
   imageUrl     String?  @map("gorsel_url") @db.VarChar(500)
   sortOrder    Int      @default(0) @map("sira")
   isActive     Boolean  @default(true) @map("aktif")
@@ -111,12 +110,9 @@ model Group {
   updatedAt    DateTime @updatedAt @map("guncelleme")
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  parent     Group?     @relation("GrupHiyerarsi", fields: [parentId], references: [id], onDelete: Cascade)
-  children   Group[]    @relation("GrupHiyerarsi")
   products   Product[]
 
   @@index([restaurantId, sortOrder])
-  @@index([restaurantId, parentId])
   @@map("gruplar")
 }
 

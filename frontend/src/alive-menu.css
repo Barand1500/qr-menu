@@ -519,75 +519,10 @@
   display: none;
 }
 
-.alive-subs {
-  display: flex;
-  gap: 0.4rem;
-  overflow-x: auto;
-  padding: 0 0 0.85rem;
-  scrollbar-width: none;
-}
-
-.alive-subs::-webkit-scrollbar {
-  display: none;
-}
-
-.alive-subs__pill {
-  flex: 0 0 auto;
-  border: none;
-  background: rgba(168, 192, 157, 0.35);
-  color: var(--alive-forest);
-  font-size: 0.7rem;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0.45rem 0.85rem;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.alive-subs__pill.is-active {
-  background: var(--alive-forest);
-  color: #fff;
-}
-
 .alive-browse__list {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-}
-
-.alive-list__section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.alive-list__subhead {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.alive-list__subhead h2 {
-  margin: 0;
-  flex-shrink: 0;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--menu-text-muted);
-}
-
-.alive-list__subline {
-  flex: 1;
-  height: 1px;
-  max-width: 2.5rem;
-  background: rgba(45, 80, 55, 0.25);
-}
-
-.alive-list__subhead .alive-list__subline:last-child {
-  max-width: none;
-  opacity: 0.55;
 }
 
 /* Product card — foto kutusu + bilgi paneli */
@@ -1293,14 +1228,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem 1.35rem;
-  }
-
-  .alive-list__section {
-    display: contents;
-  }
-
-  .alive-list__subhead {
-    grid-column: 1 / -1;
   }
 
   .alive-card {

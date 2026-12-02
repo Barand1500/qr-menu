@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import {
-  ChevronDown,
   GripVertical,
   ImagePlus,
   MoreHorizontal,
@@ -14,9 +13,6 @@ import VisibilityToggle from '@/components/admin/VisibilityToggle';
 
 export default function GroupListRow({
   group,
-  childrenNames,
-  expanded,
-  onExpand,
   onActions,
   onRename,
   onToggle,
@@ -24,12 +20,8 @@ export default function GroupListRow({
   onImage,
   busy,
   sortable,
-  contextOnly = false,
 }: {
   group: AdminGroup;
-  childrenNames?: string[];
-  expanded?: boolean;
-  onExpand?: () => void;
   onActions: (group: AdminGroup, event: MouseEvent<HTMLElement>) => void;
   onRename: (group: AdminGroup, name: string) => Promise<boolean>;
   onToggle: (group: AdminGroup) => void;
@@ -37,7 +29,6 @@ export default function GroupListRow({
   onImage: (group: AdminGroup, file: File) => void;
   busy: boolean;
   sortable: boolean;
-  contextOnly?: boolean;
 }) {
   const [renaming, setRenaming] = useState(false);
   const [value, setValue] = useState(group.name);
@@ -89,7 +80,7 @@ export default function GroupListRow({
   return (
     <div
       ref={setNodeRef}
-      className={`ag-row${group.isSubGroup ? ' ag-row--sub' : ''}${!group.isActive ? ' is-hidden' : ''}${isDragging ? ' is-dragging' : ''}${isOver && !isDragging ? ' is-over' : ''}${contextOnly ? ' is-context' : ''}${renaming ? ' is-renaming' : ''}`}
+      className={`ag-row${!group.isActive ? ' is-hidden' : ''}${isDragging ? ' is-dragging' : ''}${isOver && !isDragging ? ' is-over' : ''}${renaming ? ' is-renaming' : ''}`}
       data-group-id={group.id}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onContextMenu={(event) => {
@@ -102,7 +93,7 @@ export default function GroupListRow({
         type="button"
         className="ag-drag"
         aria-label={`${group.name} grubunu sırala`}
-        disabled={!sortable || busy || contextOnly}
+        disabled={!sortable || busy}
         title={
           sortable
             ? 'Sürükleyerek sırala; klavyede boşluk ve ok tuşları'
@@ -116,7 +107,7 @@ export default function GroupListRow({
       <button
         type="button"
         className="ag-photo"
-        disabled={busy || contextOnly}
+        disabled={busy}
         aria-label={`${group.name} görselini değiştir`}
         onClick={() => file.current?.click()}
       >
@@ -186,7 +177,7 @@ export default function GroupListRow({
             type="button"
             className="ag-name"
             title="Adı düzenle"
-            disabled={busy || contextOnly}
+            disabled={busy}
             onClick={() => {
               setValue(group.name);
               setRenaming(true);
@@ -195,34 +186,11 @@ export default function GroupListRow({
             {group.name}
           </button>
         )}
-        {group.isSubGroup ? (
-          <span className="ag-parent">{group.parentName || 'Alt grup'}</span>
-        ) : (
-          Boolean(childrenNames?.length) && (
-            <button
-              type="button"
-              className="ag-children-summary"
-              aria-expanded={expanded}
-              aria-label={`${group.name} alt gruplarını ${expanded ? 'kapat' : 'aç'}`}
-              onClick={onExpand}
-            >
-              <ChevronDown
-                size={14}
-                className={expanded ? 'is-expanded' : ''}
-              />
-              <span>
-                {expanded
-                  ? `${childrenNames!.length} alt grup`
-                  : childrenNames!.join(' · ')}
-              </span>
-            </button>
-          )
-        )}
       </div>
       <button
         type="button"
         className="ag-products"
-        disabled={busy || contextOnly}
+        disabled={busy}
         aria-label={`${group.name}: ${group.productCount} ürünü gör`}
         onClick={() => onProducts(group)}
       >
@@ -233,14 +201,14 @@ export default function GroupListRow({
         className="ag-visibility"
         checked={group.isActive}
         label={`${group.name} menüde görünür`}
-        disabled={busy || contextOnly}
+        disabled={busy}
         onToggle={() => onToggle(group)}
       />
       <button
         type="button"
         className="ag-icon ag-more"
         aria-label={`${group.name} işlemleri`}
-        disabled={busy || contextOnly}
+        disabled={busy}
         onClick={(e) => onActions(group, e)}
       >
         <MoreHorizontal size={21} />

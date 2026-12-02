@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { formatMoney, imageUrl } from '@/lib/api';
 import { menuProductPath } from '@/lib/menuPaths';
@@ -12,13 +12,6 @@ export type SadeListProduct = {
   currency?: { code?: string; symbol?: string } | null;
   imageUrl?: string | null;
   soldOut?: boolean;
-};
-
-export type SadeSubgroup = {
-  id: number;
-  name: string;
-  imageUrl?: string | null;
-  products: SadeListProduct[];
 };
 
 /** Sıkışmış 🤩 — daireye zor sığmış gibi */
@@ -67,29 +60,18 @@ function ProductRows({ products }: { products: SadeListProduct[] }) {
 /** Tipografi odaklı isim + fiyat listesi (mobil + PC) */
 export default function SadeProductList({
   products,
-  subgroups = [],
   groupName,
 }: {
   products: SadeListProduct[];
-  subgroups?: SadeSubgroup[];
   groupName?: string;
 }) {
   const rootRef = useRef<HTMLElement>(null);
-  const [activeSub, setActiveSub] = useState<number | 'all'>('all');
 
-  const bubbleImages = [...products, ...subgroups.flatMap((s) => s.products)]
+  const bubbleImages = products
     .map((p) => p.imageUrl)
     .filter((src): src is string => Boolean(src && String(src).trim()))
     .slice(0, 3);
 
-  const hasSubs = subgroups.length > 0;
-  const visibleSubs =
-    activeSub === 'all' ? subgroups : subgroups.filter((s) => s.id === activeSub);
-  const showParent = activeSub === 'all' && products.length > 0;
-
-  useEffect(() => {
-    setActiveSub('all');
-  }, [groupName]);
 
   useGSAP(
     () => {
@@ -113,7 +95,7 @@ export default function SadeProductList({
     },
     {
       scope: rootRef,
-      dependencies: [products.length, subgroups.length, activeSub, bubbleImages.join('|')],
+      dependencies: [products.length, bubbleImages.join('|')],
     }
   );
 
@@ -126,50 +108,9 @@ export default function SadeProductList({
         </header>
       ) : null}
 
-      {hasSubs ? (
-        <div className="sade-list__subnav" role="tablist" aria-label="Alt kategoriler">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSub === 'all'}
-            className={`sade-list__subpill${activeSub === 'all' ? ' is-active' : ''}`}
-            onClick={() => setActiveSub('all')}
-          >
-            Tümü
-          </button>
-          {subgroups.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              aria-selected={activeSub === s.id}
-              className={`sade-list__subpill${activeSub === s.id ? ' is-active' : ''}`}
-              onClick={() => setActiveSub(s.id)}
-            >
-              {s.name}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
       <div className="sade-list__body">
         <div className="sade-list__cols">
-          {showParent ? <ProductRows products={products} /> : null}
-
-          {visibleSubs.map((sub) => (
-            <div key={sub.id} className="sade-list__section" id={`sade-sub-${sub.id}`}>
-              <div className="sade-list__subhead">
-                <span className="sade-list__subline" aria-hidden />
-                <h2>{sub.name}</h2>
-                <span className="sade-list__subline" aria-hidden />
-              </div>
-              <ProductRows products={sub.products} />
-            </div>
-          ))}
-
-          {!showParent && visibleSubs.length === 0 && products.length > 0 ? (
-            <ProductRows products={products} />
-          ) : null}
+          <ProductRows products={products} />
         </div>
 
         <div className="sade-list__art" aria-hidden>

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatMoney, imageUrl } from '@/lib/api';
 import { menuProductPath } from '@/lib/menuPaths';
@@ -12,13 +11,6 @@ export type LuxuryListProduct = {
   currency?: { code?: string; symbol?: string } | null;
   imageUrl?: string | null;
   soldOut?: boolean;
-};
-
-export type LuxurySubgroup = {
-  id: number;
-  name: string;
-  imageUrl?: string | null;
-  products: LuxuryListProduct[];
 };
 
 function ProductRows({ products }: { products: LuxuryListProduct[] }) {
@@ -58,18 +50,11 @@ function ProductRows({ products }: { products: LuxuryListProduct[] }) {
 
 export default function LuxuryProductList({
   products,
-  subgroups = [],
   groupName,
 }: {
   products: LuxuryListProduct[];
-  subgroups?: LuxurySubgroup[];
   groupName: string;
 }) {
-  const [activeSub, setActiveSub] = useState<'all' | number>('all');
-  const hasSubs = subgroups.length > 0;
-  const showParent = activeSub === 'all' && products.length > 0;
-  const visibleSubs =
-    activeSub === 'all' ? subgroups : subgroups.filter((s) => s.id === activeSub);
 
   return (
     <div className="luxury-product-list">
@@ -79,50 +64,7 @@ export default function LuxuryProductList({
         <span className="luxury-rule" aria-hidden />
       </header>
 
-      {hasSubs ? (
-        <div className="luxury-list__subnav" role="tablist" aria-label="Alt kategoriler">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSub === 'all'}
-            className={`luxury-list__subpill${activeSub === 'all' ? ' is-active' : ''}`}
-            onClick={() => setActiveSub('all')}
-          >
-            Tümü
-          </button>
-          {subgroups.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              aria-selected={activeSub === s.id}
-              className={`luxury-list__subpill${activeSub === s.id ? ' is-active' : ''}`}
-              onClick={() => setActiveSub(s.id)}
-            >
-              {s.name}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {showParent ? <ProductRows products={products} /> : null}
-
-      {visibleSubs.map((sub) => (
-        <div key={sub.id} className="luxury-list__section" id={`lux-sub-${sub.id}`}>
-          {activeSub === 'all' ? (
-            <div className="luxury-list__subhead">
-              <span className="luxury-rule" aria-hidden />
-              <h2>{sub.name}</h2>
-              <span className="luxury-rule" aria-hidden />
-            </div>
-          ) : null}
-          <ProductRows products={sub.products} />
-        </div>
-      ))}
-
-      {!showParent && visibleSubs.length === 0 && products.length > 0 ? (
-        <ProductRows products={products} />
-      ) : null}
+      <ProductRows products={products} />
     </div>
   );
 }

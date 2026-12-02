@@ -427,19 +427,6 @@
   letter-spacing: 0.08em;
   color: var(--sh-muted);
 }
-.sh-subhead {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 38px 0 18px;
-  font: 600 clamp(20px, 1.6vw, 26px) / 1.2 var(--sh-display);
-  letter-spacing: -0.02em;
-}
-.sh-subhead i {
-  flex: 1;
-  height: 1px;
-  background: var(--sh-line);
-}
 .sh-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));

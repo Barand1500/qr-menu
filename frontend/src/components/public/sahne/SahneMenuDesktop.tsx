@@ -119,7 +119,7 @@ export default function SahneMenuDesktop(p: SofraMenuProps) {
   const brand = p.config.brandName || p.restaurant.name;
 
   useCardPointer(root, !editing);
-  useReveal(root, [p.products, p.subgroups, p.groups, p.loading, m.home], editing);
+  useReveal(root, [p.products, p.groups, p.loading, m.home], editing);
 
   // "/" jumps to the search field, like a command palette.
   useEffect(() => {
@@ -280,18 +280,6 @@ export default function SahneMenuDesktop(p: SofraMenuProps) {
             ) : (
               <>
                 {p.products.length > 0 && (beltOn ? <KaitenBelt dishes={p.products} t={t} lang={p.lang} onOpen={m.open} onAdd={p.onAdd} /> : grid(p.products))}
-                {p.subgroups?.map(
-                  (g) =>
-                    g.products.length > 0 && (
-                      <section key={g.id}>
-                        <h2 className="sh-subhead">
-                          <span>{g.name}</span>
-                          <i aria-hidden="true" />
-                        </h2>
-                        {grid(g.products)}
-                      </section>
-                    )
-                )}
               </>
             )}
           </div>

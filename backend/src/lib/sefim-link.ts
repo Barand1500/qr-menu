@@ -182,10 +182,10 @@ async function writePlan(restaurantId: number, plan: Plan) {
         });
       for (const m of await tx.sefimMap.findMany({ where: { restaurantId, kind: 'group' } })) groupIds.set(m.sefimKey, m.localId);
 
-      let groupOrder = (await tx.group.aggregate({ where: { restaurantId, parentId: null }, _max: { sortOrder: true } }))._max.sortOrder ?? 0;
+      let groupOrder = (await tx.group.aggregate({ where: { restaurantId }, _max: { sortOrder: true } }))._max.sortOrder ?? 0;
       for (const op of plan.ops) {
         if (op.k === 'group') {
-          const g = await tx.group.create({ data: { restaurantId, parentId: null, sortOrder: ++groupOrder, isActive: true, i18n: { tr: { name: op.name } } } });
+          const g = await tx.group.create({ data: { restaurantId, sortOrder: ++groupOrder, isActive: true, i18n: { tr: { name: op.name } } } });
           groupIds.set(op.key, g.id);
           await upsertMap('group', op.key, g.id);
         } else if (op.k === 'linkGroup') {

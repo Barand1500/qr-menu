@@ -581,12 +581,8 @@ router.get('/:slug', async (req, res) => {
     siparisConfigSetting,
   ] = await Promise.all([
     prisma.group.findMany({
-      where: { restaurantId: restaurant.id, isActive: true, parentId: null },
+      where: { restaurantId: restaurant.id, isActive: true },
       include: {
-        children: {
-          where: { isActive: true },
-          orderBy: { sortOrder: 'asc' },
-        },
         _count: {
           select: { products: { where: { isActive: true } } },
         },
@@ -725,19 +721,6 @@ router.get('/:slug', async (req, res) => {
 
   const mappedGroups = groups
     .map((g) => {
-      const children = g.children
-        .filter((c) => {
-          if (campaign && (campaignCounts.get(c.id) || 0) === 0) return false;
-          if (hiddenProductIds && (visibleCountByGroup.get(c.id) || 0) === 0) return false;
-          return true;
-        })
-        .map((c) => ({
-          id: c.id,
-          name: getGroupName(c.i18n, activeLang),
-          imageUrl: c.imageUrl,
-          sortOrder: c.sortOrder,
-        }));
-
       let productCount = campaign
         ? campaignCounts.get(g.id) || 0
         : g._count.products;
@@ -746,11 +729,11 @@ router.get('/:slug', async (req, res) => {
         productCount = visibleCountByGroup.get(g.id) || 0;
       }
 
-      if (campaign && productCount === 0 && children.length === 0) {
+      if (campaign && productCount === 0) {
         return null;
       }
 
-      if (hiddenProductIds && productCount === 0 && children.length === 0) {
+      if (hiddenProductIds && productCount === 0) {
         return null;
       }
 
@@ -760,7 +743,7 @@ router.get('/:slug', async (req, res) => {
         imageUrl: g.imageUrl,
         sortOrder: g.sortOrder,
         productCount,
-        children,
+
       };
     })
     .filter(Boolean);
@@ -865,10 +848,10 @@ router.get('/:slug/assistant-suggest', async (req, res) => {
   const timeMenu = await getTimeMenuRuntime(restaurant.id);
   const products = await prisma.product.findMany({
     where: { restaurantId: restaurant.id, isActive: true, group: { isActive: true } },
-    include: { group: { include: { parent: true } }, currency: true },
+    include: { group: true, currency: true },
   });
   const candidates = products
-    .filter(p => !isSoldOut(p.stockQty) && (!p.group.parent || p.group.parent.isActive) &&
+    .filter(p => !isSoldOut(p.stockQty) &&
       (!campaign || campaign.itemByProductId.has(p.id)))
     .flatMap(p => {
       const name = getProductField(p.i18n, activeLang, 'name') || '';
@@ -885,7 +868,7 @@ router.get('/:slug/assistant-suggest', async (req, res) => {
         classificationName: canonical || name,
         classificationDescription: getProductField(p.i18n, canonical ? 'tr' : activeLang, 'description') || '',
         classificationLang: canonical ? 'tr' : activeLang,
-        groupNames: [getGroupName(p.group.i18n, 'tr'), p.group.parent ? getGroupName(p.group.parent.i18n, 'tr') : ''],
+        groupNames: [getGroupName(p.group.i18n, 'tr')],
         isRecommended: patch?.isRecommended ?? p.isRecommended,
         ...stockPublicFields(p),
       }];
@@ -917,21 +900,14 @@ router.get('/:slug/groups/:groupId/products', async (req, res) => {
 
   const group = await prisma.group.findFirst({
     where: { id: groupId, restaurantId: restaurant.id, isActive: true },
-    include: {
-      children: {
-        where: { isActive: true },
-        orderBy: { sortOrder: 'asc' },
-      },
-    },
   });
   if (!group) return res.status(404).json({ message: 'Kategori bulunamadı' });
 
-  const childIds = group.children.map((c) => c.id);
   const allProducts = await prisma.product.findMany({
     where: {
       restaurantId: restaurant.id,
       isActive: true,
-      groupId: { in: [groupId, ...childIds] },
+      groupId,
       ...(campaign ? { id: { in: campaign.productIds } } : {}),
     },
     include: { currency: true },
@@ -992,20 +968,7 @@ router.get('/:slug/groups/:groupId/products', async (req, res) => {
   const strip = <T extends { sortOrder: number }>(rows: T[]) =>
     rows.map(({ sortOrder: _s, ...rest }) => rest);
 
-  const mapped = strip(mappedAll.filter((p) => p.groupId === groupId));
-
-  const children = group.children
-    .map((c) => {
-      const childProducts = strip(mappedAll.filter((p) => p.groupId === c.id));
-      if (childProducts.length === 0) return null;
-      return {
-        id: c.id,
-        name: getGroupName(c.i18n, activeLang),
-        imageUrl: c.imageUrl,
-        products: childProducts,
-      };
-    })
-    .filter(Boolean);
+  const mapped = strip(mappedAll);
 
   res.json({
     group: {
@@ -1015,7 +978,7 @@ router.get('/:slug/groups/:groupId/products', async (req, res) => {
     },
     campaign: campaignMeta(campaign, await loadDict(restaurant.id), lang.toLowerCase().split('-')[0]),
     products: mapped,
-    children,
+
   });
 });
 

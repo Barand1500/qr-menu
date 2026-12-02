@@ -114,7 +114,6 @@ interface MenuData {
     name: string;
     imageUrl?: string | null;
     productCount?: number;
-    children?: { id: number; name: string; imageUrl?: string | null }[];
   }[];
   theme?: string;
   sofra?: SofraConfig;
@@ -162,12 +161,6 @@ interface ProductData {
     stockQty?: number | null;
     soldOut?: boolean;
     hasOptions?: boolean;
-  }[];
-  children?: {
-    id: number;
-    name: string;
-    imageUrl?: string | null;
-    products: ProductData['products'];
   }[];
 }
 
@@ -556,13 +549,6 @@ function PublicMenuPageInner({
   const filteredSearchResults = searchResults.filter((r) => matchProduct(r));
   const filteredGroupProducts =
     products?.products.filter((p) => matchProduct(p, products.group.name)) ?? [];
-  const filteredGroupChildren =
-    products?.children
-      ?.map((c) => ({
-        ...c,
-        products: c.products.filter((p) => matchProduct(p, c.name)),
-      }))
-      .filter((c) => c.products.length > 0) ?? [];
   const allergyActive =
     customer && profileEnabled
       ? filterEnabled &&
@@ -573,7 +559,7 @@ function PublicMenuPageInner({
           (customer.dislikedFoods || []).length > 0)
       : prefsActive(dietaryPrefs);
   const hasGroupContent =
-    filteredGroupProducts.length > 0 || filteredGroupChildren.length > 0;
+    filteredGroupProducts.length > 0;
 
   const profileCopy = customerProfileUi(lang);
   const profileBanner =
@@ -865,7 +851,6 @@ function PublicMenuPageInner({
               menu={menu}
               products={rows}
               activeGroup={selectedId}
-              subgroups={!search.trim() && selectedId != null ? filteredGroupChildren : []}
               search={search}
               searchSuggestion={filteredSearchResults.find(row=>row.searchSuggestion)?.searchSuggestion}
               onSearchChange={setSearch}
@@ -1013,7 +998,6 @@ function PublicMenuPageInner({
           ) : isAlive ? (
             <AliveProductList
               products={filteredGroupProducts}
-              subgroups={filteredGroupChildren}
               groupName={products.group.name}
               groupId={products.group.id}
               navGroups={menu.groups.map((g) => ({ id: g.id, name: g.name }))}
@@ -1021,7 +1005,6 @@ function PublicMenuPageInner({
           ) : isLuxury ? (
             <LuxuryProductList
               products={filteredGroupProducts}
-              subgroups={filteredGroupChildren}
               groupName={products.group.name}
             />
           ) : isSiparis ? (
@@ -1032,7 +1015,6 @@ function PublicMenuPageInner({
           ) : isStandart ? (
             <StandartProductList
               products={filteredGroupProducts}
-              subgroups={filteredGroupChildren}
               groupName={products.group.name}
               lang={lang}
               campaignSlug={campaignSlug}
@@ -1051,7 +1033,6 @@ function PublicMenuPageInner({
           ) : (
             <SadeProductList
               products={filteredGroupProducts}
-              subgroups={filteredGroupChildren}
               groupName={products.group.name}
             />
           )}

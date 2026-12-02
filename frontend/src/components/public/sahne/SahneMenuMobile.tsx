@@ -35,7 +35,7 @@ export default function SahneMenuMobile(p: SofraMenuProps) {
 
   useReveal(
     root,
-    [p.products, p.subgroups, p.groups, p.loading, m.home],
+    [p.products, p.groups, p.loading, m.home],
     editing,
   );
 
@@ -310,18 +310,6 @@ export default function SahneMenuMobile(p: SofraMenuProps) {
               ) : (
                 <>
                   {p.products.length > 0 && (beltOn ? <KaitenBelt dishes={p.products} t={t} lang={p.lang} onOpen={m.open} onAdd={p.onAdd} /> : grid(p.products, !m.searching))}
-                  {p.subgroups?.map(
-                    (g) =>
-                      g.products.length > 0 && (
-                        <section key={g.id}>
-                          <h2 className="sh-subhead">
-                            <span>{g.name}</span>
-                            <i aria-hidden="true" />
-                          </h2>
-                          {grid(g.products, false)}
-                        </section>
-                      ),
-                  )}
                 </>
               )}
             </div>

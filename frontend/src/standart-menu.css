@@ -91,8 +91,7 @@
 }
 
 /* Kategori chip şeridi (mobil) */
-.std-cats--mobile,
-.std-list__subs {
+.std-cats--mobile {
   display: flex;
   gap: 0.45rem;
   overflow-x: auto;
@@ -101,8 +100,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.std-cats--mobile::-webkit-scrollbar,
-.std-list__subs::-webkit-scrollbar {
+.std-cats--mobile::-webkit-scrollbar {
   display: none;
 }
 
@@ -310,10 +308,6 @@
   padding: 0.35rem 0.35rem 1.25rem;
   max-width: 40rem;
   margin: 0 auto;
-}
-
-.std-list__subs {
-  margin-bottom: 0.65rem;
 }
 
 /* ── Product detail ── */

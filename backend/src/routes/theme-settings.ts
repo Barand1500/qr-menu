@@ -44,7 +44,7 @@ router.get('/', async (req, res, next) => {
         orderBy: { id: 'asc' },
       }),
       prisma.group.findMany({
-        where: { restaurantId, isActive: true, parentId: null },
+        where: { restaurantId, isActive: true },
         select: { id: true, i18n: true, imageUrl: true },
         orderBy: { sortOrder: 'asc' },
         take: 8,

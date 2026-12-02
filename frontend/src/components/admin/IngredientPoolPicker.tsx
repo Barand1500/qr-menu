@@ -18,8 +18,6 @@ import '@/ingredient-pool.css';
 type MenuGroupRow = {
   id: number;
   name: string;
-  parentId: number | null;
-  parentName?: string | null;
   isActive: boolean;
 };
 
@@ -32,7 +30,7 @@ function mergeMenuGroupsIntoPool(
     .filter((g) => g.isActive !== false)
     .map((g, i) => ({
       id: menuGroupToPoolId(g.id),
-      name: g.parentName ? `${g.parentName} › ${g.name}` : g.name,
+      name: g.name,
       sortOrder: i,
       menuGroupId: g.id,
     }));
@@ -187,7 +185,6 @@ export default function IngredientPoolPicker({
         .map((g) => ({
           id: g.menuGroupId || Number(/^mg-(\d+)$/.exec(g.id)?.[1]) || 0,
           name: g.name,
-          parentId: null,
           isActive: true,
         }))
         .filter((g) => g.id > 0);
