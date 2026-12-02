@@ -19,9 +19,9 @@ function isSpinnerOnly(root: HTMLElement) {
   return el.childElementCount <= 2 && el.querySelectorAll('.animate-spin').length >= 1;
 }
 
-/** Masa / ürün seçenekleri gibi tam ekran araçlar — kayma animasyonu bozar. */
+/** Tam ekran masa görünümü kayma animasyonunu kullanmaz. */
 function shouldSkipPageAnim(pathname: string) {
-  return /\/(masa-gorunumu|urun-secenekleri)(\/|$)/.test(pathname);
+  return /\/masa-gorunumu(\/|$)/.test(pathname);
 }
 
 function playPageEnter(root: HTMLElement) {

@@ -42,6 +42,7 @@ import AdminToast, {
   type AdminToastNotice,
 } from '@/components/admin/AdminToast';
 import GroupsDialog from '@/components/admin/groups/GroupsDialog';
+import ProductVariantsModal from '@/components/admin/products/ProductVariantsModal';
 import ProductRow from '@/components/admin/products/ProductRow';
 import type { PriceTransition } from '@/components/admin/products/AnimatedPrice';
 import {
@@ -148,6 +149,7 @@ export default function ProductsPage() {
     product: Product;
     point: { x: number; y: number };
   } | null>(null);
+  const [variantProduct, setVariantProduct] = useState<Product | null>(null);
   const [modalOpen, setModalOpen] = useState(false),
     [editing, setEditing] = useState<Product | null>(null),
     [form, setForm] = useState<ProductFormState>(emptyForm()),
@@ -1034,6 +1036,10 @@ export default function ProductsPage() {
                   onEdit={openEdit}
                   onQuickEdit={quickEdit}
                   onToggle={toggle}
+                  onVariants={(product) => {
+                    setNotice(null);
+                    setVariantProduct(product);
+                  }}
                   onStock={(product) => {
                     setNotice(null);
                     setStock(product);
@@ -1154,10 +1160,6 @@ export default function ProductsPage() {
             <ChartLine size={20} />
             <span>Ürün fiyat grafikleri</span>
           </Link>
-          <Link to={adminPath('urun-secenekleri')}>
-            <Layers3 size={20} />
-            <span>Varyant ve seçenekler</span>
-          </Link>
           <Link to={adminPath('icerik-havuzu')}>
             <Package size={20} />
             <span>İçerik havuzu</span>
@@ -1222,6 +1224,20 @@ export default function ProductsPage() {
           </div>
         )}
       </GroupsDialog>
+      {variantProduct && (
+        <ProductVariantsModal
+          key={variantProduct.id}
+          product={variantProduct}
+          onClose={() => setVariantProduct(null)}
+          onSaved={(optionGroups) => {
+            setProducts((list) =>
+              list.map((p) => p.id === variantProduct.id ? { ...p, optionGroups } : p),
+            );
+            setVariantProduct(null);
+            setNotice({ error: false, text: 'Varyantlar kaydedildi.' });
+          }}
+        />
+      )}
       <ProductModal
         open={modalOpen}
         mode={editing ? 'edit' : 'create'}

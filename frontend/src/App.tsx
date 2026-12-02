@@ -27,7 +27,6 @@ import { SHOW_LEGACY_THEME_SETTINGS } from '@/lib/adminThemeSettings';
 import ExtensionsHubPage from '@/pages/admin/ExtensionsHubPage';
 import BulkTranslatePage from '@/pages/admin/BulkTranslatePage';
 import TableFloorPage from '@/pages/admin/TableFloorPage';
-import ProductVariantsPage from '@/pages/admin/ProductVariantsPage';
 import IngredientPoolPage from '@/pages/admin/IngredientPoolPage';
 import TimeMenuPage from '@/pages/admin/TimeMenuPage';
 import GarsonAppPage from '@/pages/GarsonAppPage';
@@ -62,7 +61,7 @@ function AdminRoutes({ slug }: { slug: string }) {
     <Route element={<ProtectedRoute />}>
       <Route path={`${base}/masa-gorunumu`} element={<TableFloorPage />} />
       <Route path={`${base}/garson-paneli`} element={<GarsonBoardPage />} />
-      <Route path={`${base}/urun-secenekleri`} element={<ProductVariantsPage />} />
+      <Route path={`${base}/urun-secenekleri`} element={<Navigate to={`${base}/products`} replace />} />
       <Route path={base} element={<AdminLayout />}>
         <Route index element={<DashboardPage />} />
         <Route path="groups" element={<GroupsPage />} />

@@ -1187,3 +1187,9 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Varyant & ekstra yönetimi doğrudan ikinci tasarım olan seviyeli görünümle açılıyor. Galeri ve Kanban görünümleri, görünüm seçici, eski tercih kodu ve ilgili stiller/animasyonlar kaldırıldı.
 - Seviyeli görünümün ürün seçimi, bağlı ikinci seviye ve ekstra yönetimi korunuyor. Sayfa başlığı ortak PageHeading, kayıt bildirimi ortak AdminToast kullanıyor.
 - Doğrulama: ön yüz tip kontrolü ve Vite üretim derlemesi, Chrome 360/768/1280 px yerel örnek akışında eski Kanban tercihiyle açılış, ürün seçimi, bağlı alt seçenek düzenleme, kaydetme, toast ve yatay taşma kontrolü. Gerçek cihaz ve canlı kayıt yapılmadı.
+
+## 2026-12-02 — Ürün satırından varyant düzenleme
+
+- Ürünler sayfasında görünürlük anahtarının yanına Varyant düğmesi eklendi. Mevcut seviyeli düzenleyici seçilen ürün için aynı sayfada modal olarak açılıyor. Araçlar girişi ve eski bağımsız sayfa kaldırıldı, eski adres Ürünler'e yönlendiriliyor.
+- Pencere ortak AdminOverlay'i kullanıyor. Dar ekranda alttan açılıyor, içerik kendi içinde kayıyor ve Kaydet altta görünür kalıyor. X/Escape ile kapanıyor, taslak varsa onay soruyor ve kayıt sürerken kapanmıyor. Başarılı kayıt ürün satırına yansıyor ve toast gösteriliyor.
+- Doğrulama: ön yüz tip kontrolü ve üretim derlemesi, yerel Chrome 320/768/1280 px örnek akışı. Ürün satırından açılış, bağlı seviye düzenleme, arka plan tıklaması, Escape ve odak dönüşü, kayıt sırasında kapanmama, kayıt sonrası tekrar açma ve yatay taşma kontrol edildi. Canlı API ve fiziksel telefon denenmedi.

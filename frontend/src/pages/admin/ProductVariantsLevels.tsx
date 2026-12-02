@@ -1,16 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-} from 'lucide-react';
-import { formatMoney, imageUrl } from '@/lib/api';
-import MenuMediaPlaceholder from '@/components/public/MenuMediaPlaceholder';
+import { useMemo, useState } from 'react';
+import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { formatMoney } from '@/lib/api';
 import {
   emptyGroup,
   emptyOption,
@@ -18,35 +8,11 @@ import {
   type ProductOptionGroup,
 } from '@/lib/productOptions';
 
-type LevelsProduct = {
-  id: number;
-  name: string;
-  groupName: string;
-  price: number;
-  imageUrl?: string | null;
-};
-
-type Category = { name: string; count: number };
-
 type LevelKey = 'level1' | 'level2' | 'options';
 
 type Props = {
-  filtered: LevelsProduct[];
-  loading: boolean;
-  query: string;
-  category: string;
-  categories: Category[];
-  onQuery: (q: string) => void;
-  onCategory: (c: string) => void;
-  selected: LevelsProduct | null;
-  selectedId: number | null;
-  onSelectProduct: (p: LevelsProduct) => void;
-  onClearProduct: () => void;
   groups: ProductOptionGroup[];
   onUpdateGroups: (next: ProductOptionGroup[]) => void;
-  dirty: boolean;
-  saving: boolean;
-  onSave: () => Promise<boolean>;
 };
 
 const STEPS: {
@@ -75,8 +41,6 @@ const STEPS: {
   },
 ];
 
-const PRODUCTS_PER_PAGE = 6;
-const CATS_PER_PAGE = 8;
 
 function partitionGroups(groups: ProductOptionGroup[]) {
   const singles = groups
@@ -192,29 +156,10 @@ function OptionRows({
   );
 }
 
-export default function ProductVariantsLevels({
-  filtered,
-  loading,
-  query,
-  category,
-  categories,
-  onQuery,
-  onCategory,
-  selected,
-  selectedId,
-  onSelectProduct,
-  onClearProduct,
-  groups,
-  onUpdateGroups,
-  dirty,
-  saving,
-  onSave,
-}: Props) {
+export default function ProductVariantsLevels({ groups, onUpdateGroups }: Props) {
   const [branchId, setBranchId] = useState('');
   const [extraId, setExtraId] = useState('');
   const [active, setActive] = useState<LevelKey>('level1');
-  const [productPage, setProductPage] = useState(0);
-  const [catPage, setCatPage] = useState(0);
 
   const parts = useMemo(() => partitionGroups(groups), [groups]);
 
@@ -227,50 +172,6 @@ export default function ProductVariantsLevels({
   const level2 = currentParent?.id
     ? parts.branches.find((g) => g.parentOptionId === currentParent.id) ?? null
     : parts.level2;
-
-  const catItems = useMemo(() => {
-    const total = categories.reduce((n, c) => n + c.count, 0);
-    return [
-      { id: 'all' as const, name: 'Hepsi', count: total },
-      ...categories.map((c) => ({ id: c.name, name: c.name, count: c.count })),
-    ];
-  }, [categories]);
-
-  const catPageCount = Math.max(1, Math.ceil(catItems.length / CATS_PER_PAGE));
-  const safeCatPage = Math.min(catPage, catPageCount - 1);
-  const pagedCats = catItems.slice(
-    safeCatPage * CATS_PER_PAGE,
-    safeCatPage * CATS_PER_PAGE + CATS_PER_PAGE
-  );
-
-  const productPageCount = Math.max(1, Math.ceil(filtered.length / PRODUCTS_PER_PAGE));
-  const safeProductPage = Math.min(productPage, productPageCount - 1);
-  const pagedProducts = filtered.slice(
-    safeProductPage * PRODUCTS_PER_PAGE,
-    safeProductPage * PRODUCTS_PER_PAGE + PRODUCTS_PER_PAGE
-  );
-
-  useEffect(() => {
-    setBranchId('');
-    setExtraId('');
-    if (!selectedId) setActive('level1');
-  }, [selectedId]);
-
-  useEffect(() => {
-    setProductPage(0);
-  }, [category, query]);
-
-  useEffect(() => {
-    setCatPage(0);
-  }, [categories.length]);
-
-  useEffect(() => {
-    if (productPage > productPageCount - 1) setProductPage(Math.max(0, productPageCount - 1));
-  }, [productPage, productPageCount]);
-
-  useEffect(() => {
-    if (catPage > catPageCount - 1) setCatPage(Math.max(0, catPageCount - 1));
-  }, [catPage, catPageCount]);
 
   function ensureLevel1(): ProductOptionGroup {
     if (parts.level1) return parts.level1;
@@ -449,169 +350,15 @@ export default function ProductVariantsLevels({
 
   const stepMeta = STEPS.find((s) => s.key === active)!;
 
-  if (!selected) {
-    return (
-      <div className="pv-levels is-picking">
-        <div className="pv-levels__split">
-          <aside className="pv-levels__side">
-            <label className="pv-levels__search">
-              <Search className="w-4 h-4" />
-              <input
-                value={query}
-                onChange={(e) => onQuery(e.target.value)}
-                placeholder="Ürün ara…"
-              />
-            </label>
-            <nav className="pv-levels__cats" aria-label="Gruplar">
-              {pagedCats.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={category === c.id ? 'is-active' : ''}
-                  onClick={() => onCategory(c.id)}
-                >
-                  <span>{c.name}</span>
-                  <em>{c.count}</em>
-                </button>
-              ))}
-            </nav>
-            {catPageCount > 1 ? (
-              <div className="pv-levels__pager">
-                <button
-                  type="button"
-                  disabled={safeCatPage <= 0}
-                  onClick={() => setCatPage((p) => Math.max(0, p - 1))}
-                  aria-label="Önceki gruplar"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span>
-                  {safeCatPage + 1} / {catPageCount}
-                </span>
-                <button
-                  type="button"
-                  disabled={safeCatPage >= catPageCount - 1}
-                  onClick={() => setCatPage((p) => Math.min(catPageCount - 1, p + 1))}
-                  aria-label="Sonraki gruplar"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            ) : null}
-          </aside>
-
-          <section className="pv-levels__main">
-            {loading ? (
-              <div className="pv-levels__empty">
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Yükleniyor…
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="pv-levels__empty">Ürün bulunamadı.</div>
-            ) : (
-              <>
-                <ul className="pv-levels__products">
-                  {pagedProducts.map((p) => (
-                    <li key={p.id}>
-                      <button
-                        type="button"
-                        className="pv-levels__product"
-                        onClick={() => onSelectProduct(p)}
-                      >
-                        <span className="pv-levels__product-media">
-                          {p.imageUrl ? (
-                            <img src={imageUrl(p.imageUrl)} alt="" />
-                          ) : (
-                            <MenuMediaPlaceholder />
-                          )}
-                        </span>
-                        <span className="pv-levels__product-meta">
-                          <strong>{p.name}</strong>
-                          <small>| {p.groupName || 'Grup yok'}</small>
-                        </span>
-                        <span className="pv-levels__product-price">
-                          {formatMoney(p.price)}
-                        </span>
-                        <span className="pv-levels__product-go">
-                          Devam
-                          <ChevronRight className="w-4 h-4" />
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {productPageCount > 1 ? (
-                  <div className="pv-levels__pager pv-levels__pager--main">
-                    <button
-                      type="button"
-                      disabled={safeProductPage <= 0}
-                      onClick={() => setProductPage((p) => Math.max(0, p - 1))}
-                      aria-label="Önceki ürünler"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span>
-                      {safeProductPage + 1} / {productPageCount}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={safeProductPage >= productPageCount - 1}
-                      onClick={() =>
-                        setProductPage((p) => Math.min(productPageCount - 1, p + 1))
-                      }
-                      aria-label="Sonraki ürünler"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : null}
-              </>
-            )}
-          </section>
-        </div>
-      </div>
-    );
-  }
-
   return (
-      <div className="pv-levels">
-      <div className="pv-levels__editor">
-        <header className="pv-levels__hero">
-          <span className="pv-levels__hero-media">
-            {selected.imageUrl ? (
-              <img src={imageUrl(selected.imageUrl)} alt="" />
-            ) : (
-              <MenuMediaPlaceholder />
-            )}
-          </span>
-          <div className="pv-levels__hero-copy">
-            <h2>{selected.name}</h2>
-            <p>Grup: {selected.groupName || 'Grup yok'}</p>
-            <strong className="pv-levels__hero-price">{formatMoney(selected.price)}</strong>
-          </div>
-          <div className="pv-levels__hero-actions">
-            <button type="button" className="pv-levels__change" onClick={onClearProduct}>
-              Ürünü değiştir
-            </button>
-            <button
-              type="button"
-              className="pv-levels__save"
-              disabled={!dirty || saving}
-              onClick={() => void onSave()}
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-              {saving ? 'Kaydediliyor…' : 'Kaydet'}
-            </button>
-            {dirty ? <span className="pv-levels__dirty">Kaydedilmemiş değişiklik var</span> : null}
-          </div>
-        </header>
-
+    <div className="pv-levels__editor">
         <nav className="pv-levels__tabs" aria-label="Seviyeler">
           {STEPS.map((s) => (
             <button
               key={s.key}
               type="button"
               className={`pv-levels__tab${active === s.key ? ' is-active' : ''}`}
+              aria-pressed={active === s.key}
               onClick={() => setActive(s.key)}
             >
               <span className="pv-levels__tab-title">{s.title}</span>
@@ -737,13 +484,7 @@ export default function ProductVariantsLevels({
 
           <aside className="pv-levels__preview" aria-label="Önizleme">
             <div className="pv-levels__preview-card">
-              <header className="pv-levels__preview-head">
-                <p>Müşteri görünümü</p>
-                <strong>{selected.name}</strong>
-                <small>
-                  {selected.groupName || 'Grup yok'} · {formatMoney(selected.price)}
-                </small>
-              </header>
+              <h3 className="pv-levels__preview-title">Seçenek önizlemesi</h3>
 
               {(
                 [
@@ -786,7 +527,6 @@ export default function ProductVariantsLevels({
             </div>
           </aside>
         </div>
-      </div>
     </div>
   );
 }

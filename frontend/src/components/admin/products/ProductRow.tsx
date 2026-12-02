@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
-import { Clock, MoreHorizontal, Package, Sparkles } from 'lucide-react';
+import { Clock, Layers3, MoreHorizontal, Package, Sparkles } from 'lucide-react';
 import ProductImageCell from '@/components/admin/ProductImageCell';
 import { formatMoney } from '@/lib/api';
 import type { Product } from './types';
@@ -13,6 +13,7 @@ export default function ProductRow({
   onEdit,
   onQuickEdit,
   onToggle,
+  onVariants,
   onStock,
   onActions,
   onUpload,
@@ -31,6 +32,7 @@ export default function ProductRow({
     value: string,
   ) => Promise<boolean>;
   onToggle: (p: Product) => void;
+  onVariants: (p: Product) => void;
   onStock: (p: Product) => void;
   onActions: (p: Product, e: MouseEvent<HTMLElement>) => void;
   onUpload: (files: File[]) => Promise<void>;
@@ -186,12 +188,18 @@ export default function ProductRow({
           </span>
           {p.stockResetHour != null && <Clock size={12} />}
         </button>
-        <VisibilityToggle
-          checked={p.isActive}
-          label={`${p.name} menüde görünür`}
-          disabled={busy}
-          onToggle={() => onToggle(p)}
-        />
+        <div className="ap-product__controls">
+          <button type="button" className="ap-variants" disabled={busy} aria-haspopup="dialog" aria-label={`${p.name} varyantları`} onClick={() => onVariants(p)}>
+            <Layers3 size={15} aria-hidden="true" />
+            Varyant
+          </button>
+          <VisibilityToggle
+            checked={p.isActive}
+            label={`${p.name} menüde görünür`}
+            disabled={busy}
+            onToggle={() => onToggle(p)}
+          />
+        </div>
       </div>
       <button
         className="ag-icon ap-product__more"

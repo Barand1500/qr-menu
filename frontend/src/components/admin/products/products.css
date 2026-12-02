@@ -476,7 +476,7 @@
 .ap-product {
   position: relative;
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) 154px 154px 44px;
+  grid-template-columns: 68px minmax(0, 1fr) 128px 252px 44px;
   align-items: center;
   gap: 16px;
   padding: 22px 12px;
@@ -563,6 +563,40 @@
   align-items: center;
   min-width: 0;
 }
+.ap-product__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ap-variants {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  white-space: nowrap;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 999px;
+  background: var(--admin-card);
+  color: var(--admin-accent-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ap-variants:hover:not(:disabled) {
+  border-color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+}
+
+.ap-variants:disabled {
+  opacity: 0.55;
+}
+
+.ap-product__controls .vt {
+  min-height: 44px;
+}
+
 .ap-stock {
   display: flex;
   align-items: center;
