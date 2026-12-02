@@ -973,3 +973,9 @@
     width: 100%;
   }
 }
+
+.ap-product__price > .ap-price-readonly:disabled,
+.ap-product .ap-stock.is-readonly:disabled {
+  opacity: 1;
+  cursor: default;
+}

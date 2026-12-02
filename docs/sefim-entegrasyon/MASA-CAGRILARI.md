@@ -40,3 +40,9 @@ WHERE MASANO = N'b-1';
 ```
 
 Runner yaklaşık 5 saniyede bir eşitler. Bağlantı kesilirse son durum SQL'de kalır ve Runner yeniden bağlandığında düzelir. Aktarım sonlandırılacaksa önce panelde çağrı aktarımını kapatıp Runner'ın tabloyu 0'a çekmesini bekleyin.
+
+### Salon 2 rengi değişmiyorsa
+
+1. Garson ekranında çağrının açık olduğunu ve QR grubunda Salon 2 için kullanılan masa kodunu kontrol edin. Salon 2 görünen masa adı olabilir. SQL örneğindeki b-1 yerine gerçek kodu yazın.
+2. %LOCALAPPDATA%\Runner\gunluk.txt dosyasında masa çağrı kaydına bakın. Runner 1.3.5, ayar açıkken eksik bağlantı dosyasını ve SQL hata numarasını günlüğe yazar.
+3. Tabloda doğru kod STATUS = 1 alıyor ama renk değişmiyorsa, Şefim tarafında okunan tabloyu, bağlantıyı ve gerçek masa kodunu karşılaştırın. Ayar değiştiyse Şefim'i yeniden açarak deneyin.

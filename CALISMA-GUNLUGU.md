@@ -1223,3 +1223,9 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Panel indirmesi, Windows dosya bilgisi, kurulum yolu, kısayol ve başlangıç kaydı Runner adını kullanıyor. Kurulum yolu %LOCALAPPDATA%\Runner\Runner.exe. Günlük ve masa çağrısı bağlantı dosyasının belgeleri güncellendi.
 - Güncelleme eski sürümü kapatır, şifreli eşleşme ve bağlantı ayarlarını, günlüğü ve masa çağrısı SQL dosyasını kopyalar. Yeni sürüm açılınca eski exe ve ilgili Windows başlangıç kaydı temizlenir. Eski veri dosyaları geri dönüş için saklanır.
 - Doğrulama: Runner derlemesi, geçiş ve yerel uçtan uca testleri, exe sürüm/ad bilgileri ve sunucu Şefim testleri başarılı. Panel tip kontrolü, Vite derlemesi ve derleme çıktısındaki Runner.exe yolu doğrulandı. Fiziksel kasa bilgisayarında gerçek kurulum ve Görev Yöneticisi kontrolü yapılmadı.
+
+## 2026-12-02 — Şefim varyant görünümü ve masa çağrısı kontrolü
+
+- Ürünler ekranında Şefim kilitli ürünlerin adından veya Varyant düğmesinden salt okunur pencere açılır. Fiyat ve stok görünür; seçeneklerde miktar durumu, bağlı seviye ve fiyat gösterilir.
+- Runner 1.3.5 mevcut SQL masa kodunun yazımını korur, boş STATUS ile kayıtlı masaları işler ve eksik bağlantı dosyasıyla SQL hata numarasını günlüğe yazar. Salon 2 saha kontrolü masa çağrısı belgesine eklendi.
+- Doğrulama: Runner derleme ve birim testleri, backend Şefim testleri, panel tip kontrolü ve Vite derlemesi başarılı. Yerel Chrome denemesinde salt okunur pencere, Fıstık satırı ve kaydetme kontrolünün bulunmaması doğrulandı. Canlı SQL Server ve Salon 2 renklendirmesi doğrulanmadı.

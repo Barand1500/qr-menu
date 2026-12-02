@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Check, Layers3, Loader2, X } from 'lucide-react';
 import AdminOverlay from '@/components/admin/AdminOverlay';
-import { api } from '@/lib/api';
+import { api, formatMoney } from '@/lib/api';
 import type { ProductOptionGroup } from '@/lib/productOptions';
 import ProductVariantsLevels from '@/pages/admin/ProductVariantsLevels';
 import type { Product } from './types';
@@ -30,6 +30,7 @@ export default function ProductVariantsModal({
   onClose: () => void;
   onSaved: (groups: ProductOptionGroup[]) => void;
 }) {
+  const readOnly = Boolean(product.sefimLocked);
   const [groups, setGroups] = useState(() => normalizeLoadedGroups(product.optionGroups));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -43,7 +44,7 @@ export default function ProductVariantsModal({
   }
 
   async function handleSave() {
-    if (!dirty || submitting.current) return;
+    if (readOnly || !dirty || submitting.current) return;
     const cleaned = groups
       .map((g, gi) => ({
         ...g,
@@ -99,26 +100,53 @@ export default function ProductVariantsModal({
           <span className="pv-modal__icon" aria-hidden="true"><Layers3 size={22} /></span>
           <div className="pv-modal__heading">
             <h2>Varyant ve ekstralar</h2>
-            <p>{product.name}</p>
+            <p>{product.name}{readOnly ? ' · Şefim · Salt okunur' : ''}</p>
           </div>
           <button type="button" className="pv-modal__close" aria-label="Pencereyi kapat" disabled={saving} onClick={close}>
             <X size={21} aria-hidden="true" />
           </button>
         </header>
         <div className="pv-modal__body" inert={saving}>
-          <ProductVariantsLevels groups={groups} onUpdateGroups={(next) => {
+          {readOnly ? (
+            <div className="pv-readonly">
+              <p className="pv-readonly__price">{formatMoney(product.price, product.currency)}</p>
+              {groups.length === 0 && <p>Bu üründe varyant veya ekstra yok.</p>}
+              {groups.map((group) => {
+                const parent = group.parentOptionId && groups
+                  .flatMap((item) => item.options)
+                  .find((option) => option.id === group.parentOptionId);
+                return (
+                  <section key={group.id}>
+                    <h3>{group.name}</h3>
+                    {parent && <p>{parent.name} seçildiğinde</p>}
+                    <ul>
+                      {group.options.map((option) => (
+                        <li key={option.id}>
+                          <span>{option.name}{option.quantitative ? ' · Miktarlı' : ''}{!option.isActive ? ' · Pasif' : ''}</span>
+                          <strong>
+                            {group.pricing === 'add' && option.price > 0 ? '+' : ''}
+                            {formatMoney(option.price, product.currency)}
+                          </strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          ) : <ProductVariantsLevels groups={groups} onUpdateGroups={(next) => {
             setGroups(next);
             setDirty(true);
             setError('');
-          }} />
+          }} />}
         </div>
-        <footer className="pv-modal__footer">
+        {!readOnly && <footer className="pv-modal__footer">
           {error ? <p className="pv-modal__error" role="alert">{error}</p> : null}
           <button type="button" className="pv-levels__save" disabled={!dirty || saving} onClick={() => void handleSave()}>
             {saving ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
             {saving ? 'Kaydediliyor…' : 'Kaydet'}
           </button>
-        </footer>
+        </footer>}
       </section>
     </AdminOverlay>
   );

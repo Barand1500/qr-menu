@@ -107,7 +107,9 @@ export default function ProductRow({
         if (!p.sefimLocked && !(e.target as HTMLElement).closest('input')) onActions(p, e);
       }}
       onDoubleClick={(e) => {
-        if (!p.sefimLocked && !(e.target as HTMLElement).closest('button,input,form')) onEdit(p);
+        if ((e.target as HTMLElement).closest('button,input,form')) return;
+        if (p.sefimLocked) onVariants(p);
+        else onEdit(p);
       }}
     >
       <div className="ap-product__photo">
@@ -130,8 +132,9 @@ export default function ProductRow({
         ) : (
           <button
             className="ap-product__name"
-            disabled={editDisabled}
-            onClick={() => start('name')}
+            disabled={busy}
+            aria-haspopup={p.sefimLocked ? 'dialog' : undefined}
+            onClick={() => p.sefimLocked ? onVariants(p) : start('name')}
           >
             {p.name}
           </button>
@@ -158,6 +161,7 @@ export default function ProductRow({
           edit
         ) : (
           <button
+            className={p.sefimLocked ? 'ap-price-readonly' : undefined}
             disabled={editDisabled}
             aria-label={`${p.name} fiyatını düzenle`}
             onClick={() => start('price')}
@@ -180,7 +184,7 @@ export default function ProductRow({
       </div>
       <div className="ap-product__availability">
         <button
-          className={`ap-stock${p.stockQty === 0 || optionOut ? ' is-out' : ''}`}
+          className={`ap-stock${p.sefimLocked ? ' is-readonly' : ''}${p.stockQty === 0 || optionOut ? ' is-out' : ''}`}
           disabled={editDisabled}
           aria-label={`${p.name} stok yönetimi`}
           onClick={() => onStock(p)}
@@ -197,7 +201,7 @@ export default function ProductRow({
           {p.stockResetHour != null && <Clock size={12} />}
         </button>
         <div className="ap-product__controls">
-          <button type="button" className="ap-variants" disabled={editDisabled} aria-haspopup="dialog" aria-label={`${p.name} varyantları`} onClick={() => onVariants(p)}>
+          <button type="button" className="ap-variants" disabled={busy} aria-haspopup="dialog" aria-label={`${p.name} varyantları`} onClick={() => onVariants(p)}>
             <Layers3 size={15} aria-hidden="true" />
             Varyant
           </button>
