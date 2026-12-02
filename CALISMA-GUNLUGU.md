@@ -1229,3 +1229,8 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Ürünler ekranında Şefim kilitli ürünlerin adından veya Varyant düğmesinden salt okunur pencere açılır. Fiyat ve stok görünür; seçeneklerde miktar durumu, bağlı seviye ve fiyat gösterilir.
 - Runner 1.3.5 mevcut SQL masa kodunun yazımını korur, boş STATUS ile kayıtlı masaları işler ve eksik bağlantı dosyasıyla SQL hata numarasını günlüğe yazar. Salon 2 saha kontrolü masa çağrısı belgesine eklendi.
 - Doğrulama: Runner derleme ve birim testleri, backend Şefim testleri, panel tip kontrolü ve Vite derlemesi başarılı. Yerel Chrome denemesinde salt okunur pencere, Fıstık satırı ve kaydetme kontrolünün bulunmaması doğrulandı. Canlı SQL Server ve Salon 2 renklendirmesi doğrulanmadı.
+
+## 2026-12-02 — Runner masa çağrılarında mevcut Şefim bağlantısı
+
+- Runner 1.3.6 ek bağlantı dosyası yerine mevcut Şefim oturumuyla SYSCALL.dbo.TBLSYSCALONLINE tablosuna yazar. Yalnızca Runner’ın yazdığı ve SQL’de değişmemiş durumları kapatır. Panel ve kurulum belgesi güncellendi.
+- Runner derlemesi ve birim testleri başarılı. Gerçek SQL hesabı izinleri ve Salon 2 renklendirmesi sahada doğrulanacak.
