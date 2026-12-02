@@ -1234,3 +1234,8 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 
 - Runner 1.3.6 ek bağlantı dosyası yerine mevcut Şefim oturumuyla SYSCALL.dbo.TBLSYSCALONLINE tablosuna yazar. Yalnızca Runner’ın yazdığı ve SQL’de değişmemiş durumları kapatır. Panel ve kurulum belgesi güncellendi.
 - Runner derlemesi ve birim testleri başarılı. Gerçek SQL hesabı izinleri ve Salon 2 renklendirmesi sahada doğrulanacak.
+
+## 2026-12-02 — Runner Şefim’in gerçek masa çağrı ayarlarını okuyor
+
+- Runner 1.3.7 kayıt defterindeki Vega masa çağrı tablosu ve bağlantı değerlerini kullanır. Bilinen kurulum klasöründeki Sef.exe.config varsa oradaki ayar önceliklidir. Kasa çıktısında (local) / sefim bağlantısının açıldığı ve tablonun sefim.dbo.TBLSYSCALONLINE olarak tanımlı olduğu görüldü.
+- Runner derlemesi ve birim testleri geçti. Canlı SQL yazma ve Salon 2 renklendirmesi sahada doğrulanacak.
