@@ -5,7 +5,7 @@ import { adminState, applyNow, applyOnly, createPairCode, itemAction, ItemError,
 import { bridgeWaiterCalls } from '../lib/sefim-waiter-calls.js';
 import { bridgeOrders, orderAction, recentOrders, reportOrder } from '../lib/sefim-orders.js';
 
-/** Çırak (restoran bilgisayarındaki köprü) bu uçları kullanır: /api/sefim/... */
+/** Runner (restoran bilgisayarındaki köprü) bu uçları kullanır: /api/sefim/... */
 export const sefimBridgeRouter = Router();
 sefimBridgeRouter.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -22,7 +22,7 @@ sefimBridgeRouter.post('/pair', async (req, res) => {
 sefimBridgeRouter.post('/push', async (req, res) => {
   if (!allow(`sefim-push:${req.ip || 'unknown'}`, 600)) return res.status(429).json({ message: 'Çok sık gönderim.' });
   const link = await linkFromToken(req.headers.authorization);
-  if (!link) return res.status(401).json({ message: 'Bağlantı anahtarı geçersiz. Çırak\'ı panelden yeniden eşleştirin.', code: 'UNLINKED' });
+  if (!link) return res.status(401).json({ message: 'Bağlantı anahtarı geçersiz. Runner\'ı panelden yeniden eşleştirin.', code: 'UNLINKED' });
   try {
     res.json(await receivePush(link, req.body));
   } catch (e) {
@@ -120,7 +120,7 @@ sefimAdminRouter.post('/apply', async (req, res) => {
       return res.json({ ...r, warnings: [], state: await adminState(id), review: await reviewData(id) });
     }
     const r = await applyNow(id, false);
-    if (!r) return res.status(400).json({ message: 'Henüz Şefim\'den veri gelmedi. Çırak bağlanınca tekrar deneyin.' });
+    if (!r) return res.status(400).json({ message: 'Henüz Şefim\'den veri gelmedi. Runner bağlanınca tekrar deneyin.' });
     res.json({ ...r, state: await adminState(id), review: await reviewData(id) });
   } catch {
     res.status(500).json({ message: 'Menü güncellenemedi. Hiçbir değişiklik yarım kalmadı; tekrar deneyin.' });

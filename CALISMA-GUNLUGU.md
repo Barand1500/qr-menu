@@ -1217,3 +1217,9 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Runner 1.3.3, yetkili çağrı uç noktasından açık QR çağrılarını alıp QR_SYSCALL.dbo.TBLSYSCALONLINE tablosuna yazar. Garson/nargile 1, hesap 2, son çağrı kapanınca 0. Aynı masada hesap açıkken öncelik 2, hesap kapanınca diğer çağrı görünür. Sepet siparişi, vale ve eşleşmeyen masa kodları aktarılmaz.
 - Runner Ayarlar'a varsayılan kapalı çağrı anahtarı eklendi. SQL hedefi ayrı QR veritabanıyla sınırlandı. Şefim yapılandırması, Runner bağlantı dosyası ve masa testi docs/sefim-entegrasyon/MASA-CAGRILARI.md içinde. QR menü Prisma şeması değişmedi.
 - Doğrulama: Şefim ve garson sunucu testleri, Runner birim/yerel uçtan uca testleri, ön yüz ve sunucu tip kontrolü, üretim derlemesi. Chrome 320/768/1280 px çağrı anahtarı, kaydetme ve yatay taşma kontrolü. Gerçek SQL Server, Şefim masa renklendirmesi ve fiziksel çağrı sistemiyle birlikte kullanım denenmedi.
+
+## 2026-12-02 — Runner 1.3.4 Windows adı ve kurulum yolu
+
+- Panel indirmesi, Windows dosya bilgisi, kurulum yolu, kısayol ve başlangıç kaydı Runner adını kullanıyor. Kurulum yolu %LOCALAPPDATA%\Runner\Runner.exe. Günlük ve masa çağrısı bağlantı dosyasının belgeleri güncellendi.
+- Güncelleme eski sürümü kapatır, şifreli eşleşme ve bağlantı ayarlarını, günlüğü ve masa çağrısı SQL dosyasını kopyalar. Yeni sürüm açılınca eski exe ve ilgili Windows başlangıç kaydı temizlenir. Eski veri dosyaları geri dönüş için saklanır.
+- Doğrulama: Runner derlemesi, geçiş ve yerel uçtan uca testleri, exe sürüm/ad bilgileri ve sunucu Şefim testleri başarılı. Panel tip kontrolü, Vite derlemesi ve derleme çıktısındaki Runner.exe yolu doğrulandı. Fiziksel kasa bilgisayarında gerçek kurulum ve Görev Yöneticisi kontrolü yapılmadı.

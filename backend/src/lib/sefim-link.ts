@@ -85,7 +85,7 @@ export async function pairWithCode(code: unknown, device: unknown) {
     data: { tokenHash: sha(token), pairHash: null, pairExpiresAt: null, device: String(device ?? '').slice(0, 160) || null, bridgeNote: null, bridgeVersion: null, lastSeenAt: null },
   });
   if (!done.count) return null;
-  await addHistory(link.restaurantId, { at: new Date().toISOString(), ok: true, auto: true, error: undefined, warnings: [`Çırak bağlandı${device ? ` (${String(device).slice(0, 60)})` : ''}`] });
+  await addHistory(link.restaurantId, { at: new Date().toISOString(), ok: true, auto: true, error: undefined, warnings: [`Runner bağlandı${device ? ` (${String(device).slice(0, 60)})` : ''}`] });
   return { token, restaurantId: link.restaurantId, restaurantName: link.restaurant.name };
 }
 

@@ -25,7 +25,7 @@ END;
 
 - Şefim'de `Feature.CallWaiterTable` değeri `QR_SYSCALL.dbo.TBLSYSCALONLINE`.
 - Şefim'de `Feature.CallWaiterTableConnection` değeri bu SQL veritabanına bağlanan bağlantı metni. Şefim hesabına tabloyu okuma izni yeterli.
-- Runner'ın çalıştığı Windows hesabında `%LOCALAPPDATA%\Cirak\syscall-connectionstring.txt` dosyasına, `Initial Catalog=QR_SYSCALL` içeren SQL bağlantı metnini koyun. Bu hesabın tabloda SELECT, INSERT ve UPDATE yetkisi gerekir. Bağlantı bilgisi Runner bilgisayarında kalır. Örnek, Windows kimlik doğrulaması ile `Server=SUNUCU;Initial Catalog=QR_SYSCALL;Integrated Security=True;`.
+- Runner'ın çalıştığı Windows hesabında `%LOCALAPPDATA%\Runner\syscall-connectionstring.txt` dosyasına, `Initial Catalog=QR_SYSCALL` içeren SQL bağlantı metnini koyun. Bu hesabın tabloda SELECT, INSERT ve UPDATE yetkisi gerekir. Bağlantı bilgisi Runner bilgisayarında kalır. Örnek, Windows kimlik doğrulaması ile `Server=SUNUCU;Initial Catalog=QR_SYSCALL;Integrated Security=True;`.
 - QR masa kodu tekil olmalı ve Şefim'in beklediği kodla eşleşmeli. Örneğin Bahçe grubunda önek b, masa 1 ise kod b-1. QR masa gruplarında tanımlı olmayan veya iki grupta aynı olan kodlar gönderilmez.
 - Runner sayfasında Ayarlar > Masa çağrılarını Şefim’de göster anahtarını açıp ayarları kaydedin. Anahtar varsayılan olarak kapalıdır.
 

@@ -91,7 +91,7 @@ export type ReviewItem = {
 type Review = { items: ReviewItem[]; counts: Partial<Record<Status, number>>; groups: string[] };
 type LocalItem = { id: number; name: string; group: string; price: number; image: string | null; active: boolean; linkedTo: number | null };
 
-const DOWNLOAD_URL = '/indir/Cirak.exe?v=1.3.3';
+const DOWNLOAD_URL = '/indir/Runner.exe?v=1.3.4';
 const apiError = (e: unknown) => (e instanceof Error ? e.message : 'İşlem tamamlanamadı.');
 const tl = (n: number | undefined) => (n == null ? '—' : `${n.toLocaleString('tr-TR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} ₺`);
 const norm = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
