@@ -319,6 +319,10 @@ export default function ProductsPage() {
     initial: 'general' | 'image' = 'general',
   ) {
     if (lock.current) return;
+    if (product.sefimLocked) {
+      setNotice({ error: true, text: 'Eşitleme açıkken bu ürün Şefim’den düzenlenir.' });
+      return;
+    }
     setActions(null);
     setNotice(null);
     setEditing(product);
@@ -813,7 +817,7 @@ export default function ProductsPage() {
   }
   function openActions(product: Product, e: MouseEvent<HTMLElement>) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || product.sefimLocked) return;
     const box = e.currentTarget.getBoundingClientRect();
     setActions({
       product,

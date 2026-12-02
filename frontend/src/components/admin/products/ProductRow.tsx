@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
-import { Clock, Layers3, MoreHorizontal, Package, Sparkles } from 'lucide-react';
+import { Clock, Layers3, LockKeyhole, MoreHorizontal, Package, Sparkles } from 'lucide-react';
 import ProductImageCell from '@/components/admin/ProductImageCell';
 import { formatMoney } from '@/lib/api';
 import type { Product } from './types';
@@ -41,6 +41,7 @@ export default function ProductRow({
   onImageReplace: (url: string, file: File) => Promise<boolean>;
   priceTransition?: PriceTransition;
 }) {
+  const editDisabled = busy || Boolean(p.sefimLocked);
   const [field, setField] = useState<'name' | 'price' | null>(null),
     [value, setValue] = useState('');
   const input = useRef<HTMLInputElement>(null),
@@ -53,11 +54,12 @@ export default function ProductRow({
     }
   }, [field]);
   function start(next: 'name' | 'price') {
+    if (editDisabled) return;
     setField(next);
     setValue(next === 'price' ? String(p.price).replace('.', ',') : p.name);
   }
   async function commit() {
-    if (!field || lock.current || busy) return;
+    if (!field || lock.current || editDisabled) return;
     lock.current = true;
     try {
       if (await onQuickEdit(p, field, value)) setField(null);
@@ -81,7 +83,7 @@ export default function ProductRow({
         inputMode={field === 'price' ? 'decimal' : 'text'}
         enterKeyHint="done"
         maxLength={field === 'name' ? 200 : 16}
-        disabled={busy}
+        disabled={editDisabled}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && !busy) {
@@ -102,10 +104,10 @@ export default function ProductRow({
       className={`ap-product${!p.isActive ? ' is-hidden' : ''}${field === 'name' ? ' is-renaming' : ''}`}
       data-product-row={p.id}
       onContextMenu={(e) => {
-        if (!(e.target as HTMLElement).closest('input')) onActions(p, e);
+        if (!p.sefimLocked && !(e.target as HTMLElement).closest('input')) onActions(p, e);
       }}
       onDoubleClick={(e) => {
-        if (!(e.target as HTMLElement).closest('button,input,form')) onEdit(p);
+        if (!p.sefimLocked && !(e.target as HTMLElement).closest('button,input,form')) onEdit(p);
       }}
     >
       <div className="ap-product__photo">
@@ -114,7 +116,7 @@ export default function ProductRow({
           cover={p.imageUrl}
           images={p.images}
           busy={imageBusy}
-          disabled={busy}
+          disabled={editDisabled}
           onUpload={onUpload}
           onOrder={onImageOrder}
           onRemove={onImageRemove}
@@ -128,13 +130,19 @@ export default function ProductRow({
         ) : (
           <button
             className="ap-product__name"
-            disabled={busy}
+            disabled={editDisabled}
             onClick={() => start('name')}
           >
             {p.name}
           </button>
         )}
         <div className="ap-product__notes">
+          {p.sefimLocked && (
+            <span title="Eşitleme açıkken bu ürün Şefim’den düzenlenir">
+              <LockKeyhole size={12} aria-hidden="true" />
+              Şefim · Salt okunur
+            </span>
+          )}
           {!p.isValid && <span className="is-warning">Kontrol gerekli</span>}
           {p.isRecommended && (
             <span>
@@ -150,7 +158,7 @@ export default function ProductRow({
           edit
         ) : (
           <button
-            disabled={busy}
+            disabled={editDisabled}
             aria-label={`${p.name} fiyatını düzenle`}
             onClick={() => start('price')}
           >
@@ -173,7 +181,7 @@ export default function ProductRow({
       <div className="ap-product__availability">
         <button
           className={`ap-stock${p.stockQty === 0 || optionOut ? ' is-out' : ''}`}
-          disabled={busy}
+          disabled={editDisabled}
           aria-label={`${p.name} stok yönetimi`}
           onClick={() => onStock(p)}
         >
@@ -189,21 +197,21 @@ export default function ProductRow({
           {p.stockResetHour != null && <Clock size={12} />}
         </button>
         <div className="ap-product__controls">
-          <button type="button" className="ap-variants" disabled={busy} aria-haspopup="dialog" aria-label={`${p.name} varyantları`} onClick={() => onVariants(p)}>
+          <button type="button" className="ap-variants" disabled={editDisabled} aria-haspopup="dialog" aria-label={`${p.name} varyantları`} onClick={() => onVariants(p)}>
             <Layers3 size={15} aria-hidden="true" />
             Varyant
           </button>
           <VisibilityToggle
             checked={p.isActive}
             label={`${p.name} menüde görünür`}
-            disabled={busy}
+            disabled={editDisabled}
             onToggle={() => onToggle(p)}
           />
         </div>
       </div>
       <button
         className="ag-icon ap-product__more"
-        disabled={busy}
+        disabled={editDisabled}
         aria-label={`${p.name} işlemleri`}
         onClick={(e) => onActions(p, e)}
       >

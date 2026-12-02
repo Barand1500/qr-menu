@@ -13,6 +13,7 @@ type PickerProduct = {
   isActive: boolean;
   groupId: number;
   groupName: string;
+  sefimLocked?: boolean;
 };
 
 const norm = (s: string) => s.toLocaleLowerCase('tr').trim();
@@ -76,7 +77,7 @@ export default function GroupAssignDialog({
   const sources = useMemo(() => {
     const map = new Map<number, { name: string; count: number }>();
     for (const p of products) {
-      if (p.groupId === targetId) continue;
+      if (p.groupId === targetId || p.sefimLocked) continue;
       const row = map.get(p.groupId) ?? { name: p.groupName, count: 0 };
       row.count += 1;
       map.set(p.groupId, row);
@@ -93,7 +94,7 @@ export default function GroupAssignDialog({
     );
   }, [products, query, from]);
 
-  const selectable = visible.filter((p) => p.groupId !== targetId);
+  const selectable = visible.filter((p) => p.groupId !== targetId && !p.sefimLocked);
   const allVisibleSelected =
     selectable.length > 0 && selectable.every((p) => selected.includes(p.id));
   const inTarget = products.filter((p) => p.groupId === targetId).length;
@@ -167,7 +168,7 @@ export default function GroupAssignDialog({
             <label className="aga-from">
               <span>Hangi gruptan</span>
               <select aria-label="Hangi gruptan" value={from} onChange={(e) => setFrom(e.target.value)}>
-                <option value="all">Tüm gruplar ({products.length - inTarget})</option>
+                <option value="all">Tüm gruplar ({products.filter((p) => p.groupId !== targetId && !p.sefimLocked).length})</option>
                 {sources.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.count})
@@ -192,11 +193,11 @@ export default function GroupAssignDialog({
               const on = selected.includes(p.id);
               return (
                 <li key={p.id}>
-                  <label className={`aga-row${on ? ' is-on' : ''}${here ? ' is-here' : ''}`}>
+                  <label className={`aga-row${on ? ' is-on' : ''}${here || p.sefimLocked ? ' is-here' : ''}`}>
                     <input
                       type="checkbox"
                       checked={on}
-                      disabled={here || busy}
+                      disabled={here || p.sefimLocked || busy}
                       onChange={() => toggle(p.id)}
                     />
                     <span className="aga-check" aria-hidden="true">
@@ -209,6 +210,7 @@ export default function GroupAssignDialog({
                       <strong>{p.name}</strong>
                       <small>
                         {here ? 'Bu grupta' : p.groupName}
+                        {p.sefimLocked && ' · Şefim'}
                         {!p.isActive && ' · Gizli'}
                       </small>
                     </span>

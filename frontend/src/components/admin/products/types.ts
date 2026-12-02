@@ -38,6 +38,7 @@ export interface Product {
   stockResetTo?: number | null;
   optionGroups?: ProductOptionGroup[];
   isValid: boolean;
+  sefimLocked?: boolean;
   translations: {
     languageId: number;
     languageCode: string;

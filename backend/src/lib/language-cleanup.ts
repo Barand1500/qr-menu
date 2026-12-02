@@ -14,7 +14,7 @@ type Json = import('@prisma/client').Prisma.InputJsonValue;
  */
 export async function purgeLanguage(
   code: string,
-  opts: { restaurantId?: number; keepAllergens?: boolean } = {},
+  opts: { restaurantId?: number; keepAllergens?: boolean; keepProductIds?: ReadonlySet<number> } = {},
 ): Promise<PurgeResult> {
   const lang = code.toLowerCase().split('-')[0];
   if (!lang || lang === 'tr') return { groups: 0, products: 0, showcase: 0, settings: 0 };
@@ -29,6 +29,7 @@ export async function purgeLanguage(
     }
   }
   for (const row of await prisma.product.findMany({ where, select: { id: true, i18n: true } })) {
+    if (opts.keepProductIds?.has(row.id)) continue;
     const next = stripLangFromMap(row.i18n, lang, opts.keepAllergens ? ['allergens'] : []);
     if (next) {
       await prisma.product.update({ where: { id: row.id }, data: { i18n: next as Json } });

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
 import { ownsAddon } from '../addons/ownership.js';
 import { prisma } from '../lib/prisma.js';
+import { lockedSefimProductIds } from '../lib/sefim-product-lock.js';
 import {
   findSourceField,
   getGroupName,
@@ -198,7 +199,9 @@ async function scan(restaurantId: number, targetLang: string): Promise<Scan> {
 
   // ── ürünler
   const products = await prisma.product.findMany({ where: { restaurantId }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
+  const locked = await lockedSefimProductIds(restaurantId, products.map((product) => product.id));
   for (const product of products) {
+    if (locked.has(product.id)) continue;
     const display =
       getProductField(product.i18n, 'tr', 'name') ||
       getProductField(product.i18n, preferred[0] || 'tr', 'name') ||
@@ -422,6 +425,7 @@ router.post('/apply', async (req, res) => {
   }
   if (!(await requireActiveTarget(targetLang, res))) return;
 
+  const locked = await lockedSefimProductIds(restaurantId, items.filter((item) => item.entityType === 'product').map((item) => item.entityId));
   let saved = 0;
   // Sözlük ve Sofra metinleri tek seferde yazılır
   let dict: Awaited<ReturnType<typeof loadDict>> | null = null;
@@ -445,6 +449,7 @@ router.post('/apply', async (req, res) => {
     }
 
     if (item.entityType === 'product' && (PRODUCT_FIELDS as readonly string[]).includes(item.field)) {
+      if (locked.has(item.entityId)) continue;
       const row = await prisma.product.findFirst({ where: { id: item.entityId, restaurantId } });
       if (!row) continue;
       await prisma.product.update({
@@ -522,7 +527,8 @@ router.post('/reset', async (req, res) => {
   if (!restaurantId) return;
   const targetLang = parseTargetLang((req.body as { to?: string } | undefined)?.to);
   if (rejectSourceAsTarget(targetLang, res)) return;
-  const result = await purgeLanguage(targetLang, { restaurantId, keepAllergens: true });
+  const locked = await lockedSefimProductIds(restaurantId);
+  const result = await purgeLanguage(targetLang, { restaurantId, keepAllergens: true, keepProductIds: locked });
   res.json({ ok: true, ...result });
 });
 

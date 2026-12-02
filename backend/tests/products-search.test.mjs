@@ -45,6 +45,8 @@ const select = (where = {}) =>
     )
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
 let failUpdate = false;
+let sefimSettings = { enabled: true };
+let paired = false;
 globalThis.__productsPrisma = {
   user: {
     findUnique: async ({ where }) => ({
@@ -61,6 +63,11 @@ globalThis.__productsPrisma = {
     ],
   },
   setting: { findUnique: async () => null },
+  group: { findFirst: async ({ where }) => where.restaurantId === 1 ? { id: where.id } : null },
+  sefimLink: { findUnique: async ({ where }) => where.restaurantId === 1
+    ? { tokenHash: paired ? 'paired-fixture' : null, settings: sefimSettings } : null },
+  sefimMap: { findMany: async ({ where }) => where.restaurantId === 1 && where.kind === 'product'
+    && (!where.localId || where.localId.in.includes(1)) ? [{ localId: 1 }] : [] },
   product: {
     findMany: async ({ where, skip = 0, take, distinct }) =>
       distinct
@@ -160,6 +167,44 @@ try {
     );
     return { status: response.status, body: await response.json() };
   };
+  const write = async (url, method, body) => {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/products${url}`, {
+      method,
+      body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${jwt.sign({ userId: 1, role: 'admin' }, process.env.JWT_SECRET)}`,
+      },
+    });
+    return {status: response.status, body: await response.json()};
+  };
+  assert.equal((await get('limit=3')).body.data.find((p) => p.id === 1).sefimLocked, false);
+  paired = true;
+  const lockedProducts = (await get('limit=3')).body.data;
+  assert.equal((await write('/1', 'GET')).body.sefimLocked, true);
+  assert.equal(lockedProducts.find((p) => p.id === 1).sefimLocked, true);
+  assert.equal(lockedProducts.find((p) => p.id === 2).sefimLocked, false);
+  for (const [route, method] of [['/1','PUT'], ['/1','DELETE'], ['/1/toggle','PATCH'], ['/1/stock','PATCH'], ['/1/option-groups','PUT'], ['/1/images','DELETE']]) {
+    const result = await write(route, method);
+    assert.equal(result.status, 409, route);
+    assert.equal(result.body.code, 'SEFIM_PRODUCT_LOCKED', route);
+  }
+  assert.equal((await write('/reorder/bulk', 'PUT', { items: [{ id: 1, sortOrder: 4 }] })).status, 409);
+  assert.equal((await write('/move-to-group', 'POST', { groupId: 2, productIds: [1] })).status, 409);
+  const preview = await write('/bulk-price/preview', 'POST', {scope: 'selected', productIds: [1, 2], direction: 'up', mode: 'percent', value: 10});
+  assert.equal(preview.status, 200);
+  assert.deepEqual(preview.body.lines.map((line) => line.id), [2]);
+  const uploadedBefore = (await fs.readdir(process.env.UPLOAD_DIR)).length;
+  assert.equal((await replace('/uploads/test.jpg')).status, 409);
+  assert.equal((await fs.readdir(process.env.UPLOAD_DIR)).length, uploadedBefore);
+  const manual = await write('/2/option-groups', 'PUT', { groups: [] });
+  assert.equal(manual.status, 200);
+  sefimSettings = { enabled: false };
+  assert.equal((await get('limit=3')).body.data.find((p) => p.id === 1).sefimLocked, false);
+  assert.equal((await write('/1/option-groups', 'PUT', { groups: [] })).status, 200);
+  paired = false;
+  console.log('PASS linked products are read-only when sync is enabled and local edits still work.');
+
   rows[0].images = ['/uploads/cover.jpg', '/uploads/extra.jpg'];
   rows[0].imageUrl = rows[0].images[0];
   const firstReplace = await replace('/uploads/extra.jpg');

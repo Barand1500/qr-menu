@@ -1205,3 +1205,9 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Runner, Ayarlar > Bağlantılar'dan alınarak yan menüde Toplu Çeviri'nin hemen altına taşındı. Çeviri paketi olmayan işletmelerde de Runner girişi görünür. Mobilde aynı giriş Menü bölümünde yer alıyor.
 - Runner sayfası mevcut Vega Şefim kurulumunu, Gelenler, Ayarlar ve Geçmiş sekmelerini kullanıyor. Sayfa yalnızca açıldığında entegrasyon durumunu yüklemeye başlıyor.
 - Doğrulama: ön yüz tip kontrolü ve Vite üretim derlemesi. Yerel Chrome 320/768/1280 px ile menü sırası, açılış, Geçmiş sekmesi ve yatay taşma kontrol edildi. Çeviri paketi olmayan örnek hesapta erişim doğrulandı. Canlı bağlantı ve fiziksel cihaz denenmedi.
+
+## 2026-12-02 — Şefim ürünleri eşitleme sırasında salt okunur
+
+- Eşleştirilmiş Runner bağlantısında eşitleme açıksa, Şefim ürün eşlemesi olan kayıtlar kilitlenir. Ürünler satırında Şefim kilidi gösterilir ve çift tıklama, ad/fiyat, varyant, stok, görünürlük, görsel ve işlem kontrolleri düzenleme açmaz. Yerel ürünler ve eşitlemesi kapalı işletmeler düzenlenebilir.
+- Sunucu tekli ürün değişikliklerini (dosya yükleme dahil) 409 ile reddeder. Grup taşıma, toplu sıralama, toplu fiyat, fiyat geri alma ve toplu çeviri akışları da kilitli ürünleri korur. Runner eşitlemesi ve siparişin stok tüketimi mevcut akışını kullanır. Şema değişmedi.
+- Doğrulama: sunucu ve ön yüz tip kontrolü, Vite üretim derlemesi, ürün HTTP, Şefim ve çeviri testleri. Chrome 320/768/1280 px örnek akışında kilit etiketi, çift tıklamanın engellenmesi, yerel ürünün varyant penceresi ve yatay taşma kontrol edildi. Canlı hesap ve fiziksel cihaz denenmedi.

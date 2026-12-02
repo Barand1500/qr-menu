@@ -13,6 +13,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { prisma } from '../lib/prisma.js';
+import { lockedSefimProductIds, SEFIM_PRODUCT_LOCKED } from '../lib/sefim-product-lock.js';
 import { authRequired, getRestaurantId, validateProduct } from '../lib/auth.js';
 import { config } from '../config.js';
 import recipeSuggestions from './recipe-suggestions.js';
@@ -64,6 +65,19 @@ const router = Router();
 router.use(authRequired);
 router.use('/recipe-suggestions', recipeSuggestions);
 
+// All numeric product write routes share this check, including uploads before multer runs.
+router.use('/:id', async (req, res, next) => {
+  const id = Number(req.params.id);
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) || !Number.isSafeInteger(id) || id <= 0) {
+    return next();
+  }
+  const restaurantId = await getRestaurantId(req);
+  if ((await lockedSefimProductIds(restaurantId!, [id])).size) {
+    return res.status(409).json(SEFIM_PRODUCT_LOCKED);
+  }
+  next();
+});
+
 const uploadDir = path.resolve(config.uploadDir);
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
@@ -77,14 +91,14 @@ const storage = multer.diskStorage({
 const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 } });
 
 /** Grup içi sırayı 1..n yapar (silinen ürünlerden kalan boşlukları kapatır). */
-async function compactProductSortOrders(groupId: number) {
+async function compactProductSortOrders(groupId: number, restaurantId: number) {
   const products = await prisma.product.findMany({
-    where: { groupId },
+    where: { groupId, restaurantId },
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     select: { id: true, sortOrder: true },
   });
   const needsFix = products.some((p, i) => p.sortOrder !== i + 1);
-  if (!needsFix) return false;
+  if (!needsFix || (await lockedSefimProductIds(restaurantId, products.map((p) => p.id))).size) return false;
 
   await prisma.$transaction(
     products.map((p, i) =>
@@ -104,7 +118,7 @@ async function compactRestaurantProductSortOrders(restaurantId: number) {
     distinct: ['groupId'],
   });
   for (const row of rows) {
-    await compactProductSortOrders(row.groupId);
+    await compactProductSortOrders(row.groupId, restaurantId);
   }
 }
 
@@ -117,7 +131,7 @@ router.get('/', async (req, res) => {
 
   // Boşluklu sıraları (örn. tek ürün ama sıra=4) otomatik düzelt
   if (groupId) {
-    await compactProductSortOrders(Number(groupId));
+    await compactProductSortOrders(Number(groupId), restaurantId!);
   } else {
     await compactRestaurantProductSortOrders(restaurantId!);
   }
@@ -146,7 +160,8 @@ router.get('/', async (req, res) => {
     prisma.product.count({ where }),
   ]);
 
-  const mapped = await Promise.all(products.map((p) => mapProduct(p, restaurantId!, languages)));
+  const locked = await lockedSefimProductIds(restaurantId!, products.map((p) => p.id));
+  const mapped = await Promise.all(products.map((p) => mapProduct(p, restaurantId!, languages, locked.has(p.id))));
   res.json({
     data: mapped,
     pagination: { page: pageNum, limit: limitNum, total },
@@ -179,8 +194,10 @@ router.get('/picker', async (req, res) => {
     include: { group: true, currency: true },
     orderBy: [{ group: { sortOrder: 'asc' } }, { sortOrder: 'asc' }, { id: 'asc' }],
   });
+  const locked = await lockedSefimProductIds(restaurantId!, rows.map((p) => p.id));
   res.json({
     products: rows.map((p) => ({
+      sefimLocked: locked.has(p.id),
       id: p.id,
       name: getProductField(p.i18n, 'tr', 'name'),
       price: Number(p.price),
@@ -219,6 +236,10 @@ router.post('/move-to-group', async (req, res) => {
   const toMove = ids.filter((id) => groupOf.get(id) !== target);
   if (!toMove.length) return res.json({ moved: 0, skipped: ids.length });
 
+  if ((await lockedSefimProductIds(restaurantId!, toMove)).size) {
+    return res.status(409).json(SEFIM_PRODUCT_LOCKED);
+  }
+
   const sources = [...new Set(toMove.map((id) => groupOf.get(id)!))];
   const max = await prisma.product.aggregate({ where: { groupId: target }, _max: { sortOrder: true } });
   const base = max._max.sortOrder ?? 0;
@@ -227,7 +248,7 @@ router.post('/move-to-group', async (req, res) => {
       prisma.product.update({ where: { id }, data: { groupId: target, sortOrder: base + i + 1 } }),
     ),
   );
-  for (const groupId of [...sources, target]) await compactProductSortOrders(groupId);
+  for (const groupId of [...sources, target]) await compactProductSortOrders(groupId, restaurantId!);
 
   res.json({ moved: toMove.length, skipped: ids.length - toMove.length });
 });
@@ -573,6 +594,8 @@ router.post('/price-changes/:id/restore', async (req, res) => {
     where: { id: { in: change.items.map((i) => i.productId) }, restaurantId: restaurantId! },
     include: { currency: true },
   });
+  const locked = await lockedSefimProductIds(restaurantId!, products.map((p) => p.id));
+  if (locked.size) return res.status(409).json(SEFIM_PRODUCT_LOCKED);
   const byId = new Map(products.map((p) => [p.id, p]));
   const restoreItems: HistoryItemInput[] = [];
   const updates: { id: number; price: number; previousPrice: number }[] = [];
@@ -642,7 +665,8 @@ router.get('/:id', async (req, res) => {
     getLanguages(),
   ]);
   if (!product) return res.status(404).json({ message: 'Ürün bulunamadı' });
-  res.json(await mapProduct(product, restaurantId!, languages));
+  const locked = await lockedSefimProductIds(restaurantId!, [product.id]);
+  res.json(await mapProduct(product, restaurantId!, languages, locked.has(product.id)));
 });
 
 router.put('/:id/option-groups', async (req, res) => {
@@ -741,7 +765,7 @@ router.post('/', async (req, res) => {
     include: { group: true, currency: true },
   });
 
-  await compactProductSortOrders(Number(groupId));
+  await compactProductSortOrders(Number(groupId), restaurantId!);
   const refreshed = await prisma.product.findFirst({
     where: { id: product.id },
     include: { group: true, currency: true },
@@ -884,10 +908,10 @@ router.put('/:id', async (req, res) => {
   }
 
   if (groupChanged) {
-    await compactProductSortOrders(existing.groupId);
-    await compactProductSortOrders(nextGroupId);
+    await compactProductSortOrders(existing.groupId, restaurantId!);
+    await compactProductSortOrders(nextGroupId, restaurantId!);
   } else {
-    await compactProductSortOrders(product.groupId);
+    await compactProductSortOrders(product.groupId, restaurantId!);
   }
 
   const refreshed = await prisma.product.findFirst({
@@ -982,6 +1006,10 @@ router.patch('/:id/stock', async (req, res) => {
 router.put('/reorder/bulk', async (req, res) => {
   const restaurantId = await getRestaurantId(req);
   const { items } = req.body as { items: { id: number; sortOrder: number }[] };
+
+  if ((await lockedSefimProductIds(restaurantId!, (items || []).map((item) => item.id))).size) {
+    return res.status(409).json(SEFIM_PRODUCT_LOCKED);
+  }
 
   for (const item of items || []) {
     await prisma.product.updateMany({
@@ -1116,7 +1144,7 @@ router.delete('/:id', async (req, res) => {
 
   const groupId = existing.groupId;
   await prisma.product.delete({ where: { id } });
-  await compactProductSortOrders(groupId);
+  await compactProductSortOrders(groupId, restaurantId!);
   res.json({ ok: true });
 });
 
@@ -1157,7 +1185,8 @@ async function mapProduct(
     } | null;
   },
   restaurantId: number,
-  languages: { id: number; code: string }[]
+  languages: { id: number; code: string }[],
+  sefimLocked = false,
 ) {
   const validation = await validateProduct(product.id, restaurantId);
   const images = parseProductImages(product);
@@ -1173,6 +1202,7 @@ async function mapProduct(
 
   return {
     id: product.id,
+    sefimLocked,
     name: getProductField(product.i18n, 'tr', 'name'),
     groupId: product.groupId,
     groupName: getGroupName(product.group.i18n),
@@ -1360,11 +1390,13 @@ async function loadBulkTargetProducts(
     where.id = { in: ids };
   }
 
-  return prisma.product.findMany({
+  const products = await prisma.product.findMany({
     where,
     include: { group: true, currency: true },
     orderBy: { sortOrder: 'asc' },
   });
+  const locked = await lockedSefimProductIds(restaurantId, products.map((p) => p.id));
+  return products.filter((p) => !locked.has(p.id));
 }
 
 function resolveFeatures(product: {
