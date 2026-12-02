@@ -16,6 +16,7 @@ import {
   Images,
   ScanBarcode,
   Languages,
+  Cable,
   Palette,
   Gamepad2,
   PartyPopper,
@@ -174,6 +175,7 @@ export default function AdminLayout() {
     ...(isOwned('lang-pack')
       ? [{ to: adminPath('bulk-translate'), label: 'Toplu Çeviri', tourId: 'nav-bulk' }]
       : []),
+    { to: adminPath('runner'), label: 'Runner', tourId: 'nav-runner' },
   ];
 
   const closeMobile = () => setMobileOpen(false);
@@ -185,6 +187,7 @@ export default function AdminLayout() {
     'nav-showcase': Images,
     'nav-barcode': ScanBarcode,
     'nav-bulk': Languages,
+    'nav-runner': Cable,
     'nav-welcome-theme': PartyPopper,
     'nav-menu-theme': LayoutTemplate,
     'nav-games-screen': Gamepad2,

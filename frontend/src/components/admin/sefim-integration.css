@@ -1,4 +1,30 @@
-/* Ayarlar > Bağlantılar > Vega Şefim. Sade: yüzeyler panel temasından, vurgu panelin tema renginden. */
+.sf-runner-page {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.sf-page-note {
+  margin: 0;
+  padding: 18px;
+  color: var(--admin-text-muted);
+  background: var(--admin-card);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 16px;
+}
+
+.sf-spin {
+  animation: sf-spin 0.75s linear infinite;
+}
+
+@keyframes sf-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-spin { animation: none; }
+}
+
 .sf,
 .sf-picker {
   --sf: var(--admin-accent, #e05d38);
@@ -37,7 +63,7 @@
   flex: 1;
   min-width: 0;
 }
-.sf-head h3 {
+.sf-head h2 {
   margin: 0;
   color: var(--admin-text);
   font-size: 18px;

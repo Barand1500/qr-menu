@@ -576,14 +576,14 @@ function Setup({ h }: { h: SefimHook }) {
                 {copied ? <Check size={17} /> : <Copy size={17} />}
               </button>
               <p>
-                <Loader2 size={13} className="ig-spin" aria-hidden /> Runner bekleniyor · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+                <Loader2 size={13} className="sf-spin" aria-hidden /> Runner bekleniyor · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
               </p>
             </div>
           ) : (
             <>
               <p>15 dakika geçerli, tek kullanımlık kod.</p>
               <button type="button" className="sf-btn is-primary" disabled={h.busy === 'code'} onClick={() => void h.newCode()}>
-                {h.busy === 'code' ? <Loader2 size={16} className="ig-spin" aria-hidden /> : <KeyRound size={16} aria-hidden />} Kod al
+                {h.busy === 'code' ? <Loader2 size={16} className="sf-spin" aria-hidden /> : <KeyRound size={16} aria-hidden />} Kod al
               </button>
             </>
           )}
@@ -650,7 +650,7 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
   if (!items) {
     return (
       <div className="sf-empty">
-        <Loader2 size={18} className="ig-spin" aria-hidden />
+        <Loader2 size={18} className="sf-spin" aria-hidden />
         <p>Şefim'den gelenler hazırlanıyor…</p>
       </div>
     );
@@ -763,7 +763,7 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
               disabled={h.busy === 'apply'}
               onClick={() => void h.apply([...picked]).then((ok) => ok && setPicked(new Set()))}
             >
-              {h.busy === 'apply' ? <Loader2 size={16} className="ig-spin" aria-hidden /> : <Check size={16} aria-hidden />} Seçilenleri uygula
+              {h.busy === 'apply' ? <Loader2 size={16} className="sf-spin" aria-hidden /> : <Check size={16} aria-hidden />} Seçilenleri uygula
             </button>
           </>
         ) : (
@@ -772,7 +772,7 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
               <b>{pendingCount}</b> bekleyen değişiklik
             </span>
             <button type="button" className="sf-btn is-primary" disabled={h.busy === 'apply' || !pendingCount} onClick={() => void h.apply()}>
-              {h.busy === 'apply' ? <Loader2 size={16} className="ig-spin" aria-hidden /> : <Check size={16} aria-hidden />} Hepsini uygula
+              {h.busy === 'apply' ? <Loader2 size={16} className="sf-spin" aria-hidden /> : <Check size={16} aria-hidden />} Hepsini uygula
             </button>
           </>
         )}
@@ -868,7 +868,7 @@ function ReviewRow({ i, h, picked, onToggle, onPick }: { i: ReviewItem; h: Sefim
           </span>
         )}
       </div>
-      <div className="sf-item__act">{busy ? <Loader2 size={18} className="ig-spin" aria-label="İşleniyor" /> : actions}</div>
+      <div className="sf-item__act">{busy ? <Loader2 size={18} className="sf-spin" aria-label="İşleniyor" /> : actions}</div>
     </div>
   );
 }
@@ -930,7 +930,7 @@ function LinkPicker({ h, item, onClose }: { h: SefimHook; item: ReviewItem; onCl
           </button>
           {list === null ? (
             <p className="sf-none">
-              <Loader2 size={15} className="ig-spin" aria-hidden /> Menünüz yükleniyor…
+              <Loader2 size={15} className="sf-spin" aria-hidden /> Menünüz yükleniyor…
             </p>
           ) : null}
           {shown.map((p) => {
@@ -954,7 +954,7 @@ function LinkPicker({ h, item, onClose }: { h: SefimHook; item: ReviewItem; onCl
         </div>
         {busy ? (
           <p className="sf-picker__busy">
-            <Loader2 size={15} className="ig-spin" aria-hidden /> Bağlanıyor…
+            <Loader2 size={15} className="sf-spin" aria-hidden /> Bağlanıyor…
           </p>
         ) : null}
       </div>
@@ -1170,8 +1170,8 @@ type Tab = 'review' | 'settings' | 'history';
 export function SefimPanel({ h }: { h: SefimHook }) {
   const [tab, setTab] = useState<Tab>('review');
   const [picking, setPicking] = useState<ReviewItem | null>(null);
-  if (h.failed && !h.state) return <p className="ig-note">Şefim bilgileri yüklenemedi. Sayfayı yenileyip tekrar deneyin.</p>;
-  if (!h.state || !h.draft) return <p className="ig-note">Yükleniyor…</p>;
+  if (h.failed && !h.state) return <p className="sf-page-note" role="alert">Şefim bilgileri yüklenemedi. Sayfayı yenileyip tekrar deneyin.</p>;
+  if (!h.state || !h.draft) return <p className="sf-page-note" role="status">Yükleniyor…</p>;
   const s = h.state;
   const live = s.linked && s.online && s.settings.enabled;
   const current: Tab = s.linked ? tab : 'settings';
@@ -1189,7 +1189,7 @@ export function SefimPanel({ h }: { h: SefimHook }) {
           <CirakMark size={42} />
         </span>
         <div className="sf-head__text">
-          <h3>Vega Şefim</h3>
+          <h2>Vega Şefim</h2>
           <p className={`sf-status is-${h.status.tone}`}>
             <i aria-hidden /> {h.status.text}
           </p>

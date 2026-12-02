@@ -1199,3 +1199,9 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 - Grup yönetimi ve ürün seçicileri düz liste kullanıyor. Alt grup oluşturma, filtreleme ve sıralama dalları ile müşteri temalarındaki alt kategori ekranları kaldırıldı. Prisma Group hiyerarşisi ve sunucu sorguları sadeleştirildi.
 - Veri geçişi: prisma/remove-subgroups.mjs varsayılan çalıştırmada sayım yapar. --apply ile alt grupları ve içlerindeki ürünleri siler, Şefim'e eşlenmiş ürünlerin geri gelmesini önlemek için atlama kayıtları oluşturur ve üst grup sütununu kaldırır. Sunucuda yedekten sonra, uygulama durdurulmuşken ve npm run setup öncesi çalıştırılacak.
 - Doğrulama: Prisma istemci üretimi, sunucu ve ön yüz tip kontrolü, Şefim/sofra/garson testleri, Chrome 320/768/1280 px yerel Gruplar akışı ve yatay taşma. Geçiş betiğinin sözdizimi kontrol edildi. Gerçek MySQL ve canlı veri geçişi bu oturumda çalıştırılmadı.
+
+## 2026-12-02 — Runner yan menüye taşındı
+
+- Runner, Ayarlar > Bağlantılar'dan alınarak yan menüde Toplu Çeviri'nin hemen altına taşındı. Çeviri paketi olmayan işletmelerde de Runner girişi görünür. Mobilde aynı giriş Menü bölümünde yer alıyor.
+- Runner sayfası mevcut Vega Şefim kurulumunu, Gelenler, Ayarlar ve Geçmiş sekmelerini kullanıyor. Sayfa yalnızca açıldığında entegrasyon durumunu yüklemeye başlıyor.
+- Doğrulama: ön yüz tip kontrolü ve Vite üretim derlemesi. Yerel Chrome 320/768/1280 px ile menü sırası, açılış, Geçmiş sekmesi ve yatay taşma kontrol edildi. Çeviri paketi olmayan örnek hesapta erişim doğrulandı. Canlı bağlantı ve fiziksel cihaz denenmedi.

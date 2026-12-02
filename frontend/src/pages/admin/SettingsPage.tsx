@@ -74,7 +74,6 @@ import {
 } from '@/lib/supportContact';
 import ImageFitSettings from '@/components/admin/ImageFitSettings';
 import IntegrationsSettings from '@/components/admin/IntegrationsSettings';
-import { SefimPanel, useSefimState } from '@/components/admin/SefimIntegration';
 import '@/admin-settings.css';
 
 type SectionId =
@@ -149,7 +148,7 @@ const SECTIONS: {
   {
     id: 'connections',
     title: 'Bağlantılar',
-    description: 'Entegrasyon ve lisans',
+    description: 'Yapay zekâ ve lisans',
     icon: Plug,
   },
 ];
@@ -282,8 +281,6 @@ export default function SettingsPage() {
     uploadingIcon ||
     translating !== null;
   const toast = (text: string, error = false) => setNotice({ text, error });
-  // Vega Şefim (Çırak) bağlantısı: Bağlantılar bölümünde
-  const sefim = useSefimState(toast);
   const { mode: imageMode, prepare: prepareImages, setMode: setImageMode } = useImageBackground();
   async function chooseImageMode(next: ImageBackgroundMode) {
     if (next === imageMode) return;
@@ -1382,7 +1379,6 @@ export default function SettingsPage() {
             )}
             {active === 'connections' && (
               <>
-                <SefimPanel h={sefim} />
                 <Section
                   title="Yapay zekâ"
                   description="Otomatik çeviri ve öneriler için."
