@@ -75,12 +75,14 @@ assert.deepEqual(pizza.optionGroups[1].options.map((o) => o.id), ['sf_c2_1', 'sf
 assert.equal(pizza.price, 0);
 const optionOut = path.join(path.dirname(out), 'sefim-product-options.mjs');
 await build({ entryPoints: [path.join(root, 'backend/src/lib/product-options.ts')], outfile: optionOut, bundle: true, platform: 'node', format: 'esm', logLevel: 'error' });
-const { validateSelections, computeUnitPrice } = await import(pathToFileURL(optionOut).href);
+const { validateSelections, computeUnitPrice, normalizeOptionGroups } = await import(pathToFileURL(optionOut).href);
 const boy = { groupId: pizza.optionGroups[0].id, optionId: 'sf_c1_1044' };
 const orta = { groupId: pizza.optionGroups[1].id, optionId: 'sf_c2_3' };
 const karisik = { groupId: pizza.optionGroups[2].id, optionId: 'sf_c2_4' };
 assert.equal(validateSelections(pizza.optionGroups, [boy]).ok, false);
 assert.equal(validateSelections(pizza.optionGroups, [boy, karisik]).ok, false);
+const formerlySoldOut = pizza.optionGroups.map(g => ({ ...g, options: g.options.map(o => ({ ...o, stockQty: 0 })) }));
+assert.equal(validateSelections(normalizeOptionGroups(formerlySoldOut), [boy, orta]).ok, true);
 const valid = validateSelections(pizza.optionGroups, [boy, orta]);
 assert.equal(valid.ok, true);
 assert.equal(computeUnitPrice(pizza.price, valid.picks), 300);
@@ -188,7 +190,7 @@ const ownGroup = { id: 'grp_x', name: 'Ekstra', type: 'multi', pricing: 'add', r
 const oldSefim = { ...doner.optionGroups[0], options: doner.optionGroups[0].options.map((o) => ({ ...o, stockQty: 0, price: 1 })) };
 const merged = s.mergeOptionGroups([oldSefim, ownGroup], doner.optionGroups);
 assert.deepEqual(merged.map((g) => g.id), [doner.optionGroups[0].id, 'grp_x']);
-assert.equal(merged[0].options[0].stockQty, 0, 'tükendi bilgisi korunur');
+assert.equal(merged[0].options[0].stockQty, undefined, 'legacy stock is discarded');
 assert.equal(merged[0].options[0].price, 0, 'fiyat Şefim\'den gelir');
 
 // ── ayar doğrulama

@@ -507,7 +507,6 @@ export default function GarsonTableOrderDock({
                                   inputMode="numeric"
                                   min={0}
                                   max={99}
-                                  disabled={o.stockQty === 0}
                                   value={pick?.qty ?? 0}
                                   onChange={(e) => {
                                     const qty = Math.min(99, Math.max(0, Math.trunc(Number(e.target.value)) || 0));
@@ -523,7 +522,6 @@ export default function GarsonTableOrderDock({
                             <button
                               key={o.id}
                               type="button"
-                              disabled={o.stockQty === 0}
                               className={on ? 'is-on' : ''}
                               onClick={() => {
                                 const next = { ...selections };

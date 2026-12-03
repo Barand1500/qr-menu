@@ -291,7 +291,7 @@ function singleGroup(id: string, name: string, items: { id: string; name: string
     options: items
       .slice()
       .sort((a, b) => a.order - b.order)
-      .map((i, n) => ({ id: i.id, name: i.name, price: i.price, isActive: true, sortOrder: n, excludesOptionIds: [], limitsMultiMaxTotalQty: 0, stockQty: null })),
+      .map((i, n) => ({ id: i.id, name: i.name, price: i.price, isActive: true, sortOrder: n, excludesOptionIds: [], limitsMultiMaxTotalQty: 0 })),
   };
 }
 
@@ -326,7 +326,7 @@ export function productShape(p: SnapProduct, settings: Pick<SefimSettings, 'pric
       options: cat.items
         .slice()
         .sort((a, b) => a.order - b.order)
-        .map((i, n) => ({ id: `sf_o_${i.id}`, name: nm(i.name), quantitative: Boolean(i.quantitative), price: i.price, isActive: true, sortOrder: n, excludesOptionIds: [], limitsMultiMaxTotalQty: 0, stockQty: null })),
+        .map((i, n) => ({ id: `sf_o_${i.id}`, name: nm(i.name), quantitative: Boolean(i.quantitative), price: i.price, isActive: true, sortOrder: n, excludesOptionIds: [], limitsMultiMaxTotalQty: 0 })),
     });
   }
   return { price, optionGroups: groups };
@@ -357,7 +357,7 @@ export function splitLooseOptions(cats: SnapOptionCat[]): SnapOptionCat[] {
 /**
  * Şefim gruplarını restoranın kendi gruplarıyla birleştirir:
  * restoranın eklediği gruplar yerinde kalır, Şefim grupları yenilenir.
- * Aynı kimlikli seçeneğin restoranda verilmiş stok/aktiflik bilgisi korunur.
+ * Aynı kimlikli seçeneğin restoranda verilmiş aktiflik bilgisi korunur.
  */
 export function mergeOptionGroups(local: ProductOptionGroup[], fromSefim: ProductOptionGroup[]): ProductOptionGroup[] {
   const prev = new Map(local.filter((g) => isSefimGroupId(g.id)).flatMap((g) => g.options.map((o) => [o.id, o] as const)));
@@ -365,7 +365,7 @@ export function mergeOptionGroups(local: ProductOptionGroup[], fromSefim: Produc
     ...g,
     options: g.options.map((o) => {
       const old = prev.get(o.id);
-      return old ? { ...o, isActive: old.isActive, stockQty: old.stockQty } : o;
+      return old ? { ...o, isActive: old.isActive } : o;
     }),
   }));
   const own = local.filter((g) => !isSefimGroupId(g.id));

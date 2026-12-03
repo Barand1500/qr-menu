@@ -34,7 +34,7 @@ function PlateFace({ dish, color, i }: { dish: SofraProduct; color: string; i: n
           {dish.imageUrl ? <img src={imageUrl(dish.imageUrl)} alt="" draggable={false} loading="lazy" decoding="async" /> : <Utensils size={26} aria-hidden="true" />}
         </span>
       </span>
-      {dish.soldOut ? <em className="kb-plate__out" aria-hidden="true" /> : null}
+
     </>
   );
 }
@@ -360,7 +360,7 @@ function OvalBelt({ dishes, colorOf, en, motion, onPick }: BeltProps) {
               els.current[i] = el;
             }}
             type="button"
-            className={`kb-plate${hover === i ? ' is-hover' : ''}${d.soldOut ? ' is-out' : ''}`}
+            className={`kb-plate${hover === i ? ' is-hover' : ''}`}
             aria-label={`${d.name}, ${formatMoney(d.price, d.currency)}`}
             onPointerEnter={() => setHover(i)}
             onPointerLeave={() => setHover((h) => (h === i ? null : h))}
@@ -646,7 +646,7 @@ function StripBelt({ dishes, colorOf, t, en, motion, onPick, onAdd }: BeltProps 
                 els.current[j] = el;
               }}
               type="button"
-              className={`kb-plate${focus === j % n ? ' is-hover' : ''}${d.soldOut ? ' is-out' : ''}`}
+              className={`kb-plate${focus === j % n ? ' is-hover' : ''}`}
               aria-label={`${d.name}, ${formatMoney(d.price, d.currency)}`}
               tabIndex={j < n ? 0 : -1}
               aria-hidden={j >= n ? true : undefined}

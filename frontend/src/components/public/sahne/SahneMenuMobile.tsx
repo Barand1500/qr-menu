@@ -206,7 +206,7 @@ export default function SahneMenuMobile(p: SofraMenuProps) {
                   <div className="sh-reel" ref={reel}>
                     {p.products.map((dish, i) => (
                       <article
-                        className={`sh-reel__card${dish.soldOut ? ' is-out' : ''}`}
+                        className={`sh-reel__card`}
                         key={dish.id}
                         data-dish
                       >

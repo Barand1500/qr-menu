@@ -14,7 +14,6 @@ export type StandartListProduct = {
   currency?: { code?: string; symbol?: string } | null;
   imageUrl?: string | null;
   calories?: number | null;
-  soldOut?: boolean;
   hasOptions?: boolean;
 };
 
@@ -45,7 +44,6 @@ export default function StandartProductList({
     currency: p.currency,
     imageUrl: p.imageUrl,
     calories: p.calories ?? null,
-    soldOut: Boolean(p.soldOut),
     hasOptions: Boolean(p.hasOptions),
   }));
 

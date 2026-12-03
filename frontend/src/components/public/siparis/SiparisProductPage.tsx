@@ -41,8 +41,6 @@ type ProductDetail = {
     plateView?: boolean;
   };
   optionGroups?: ProductOptionGroup[];
-  soldOut?: boolean;
-  stockQty?: number | null;
 };
 
 type RelatedProduct = {
@@ -91,7 +89,6 @@ function ClassicProductPage({
   const variantsOn = product.menuFeatures?.siparisVariants !== false;
   const cartEnabled = product.menuFeatures?.siparisCart !== false;
   const showCart = cartEnabled && cartCtxOn;
-  const soldOut = Boolean(product.soldOut);
   const optionGroups = variantsOn ? product.optionGroups || [] : [];
   const hasOptions = optionGroups.length > 0;
 
@@ -133,7 +130,6 @@ function ClassicProductPage({
   }, []);
 
   function add() {
-    if (soldOut) return;
     const name = optionLabel ? `${product.name} (${optionLabel})` : product.name;
     addItem(
       {
@@ -281,28 +277,20 @@ function ClassicProductPage({
 
           {showCart ? (
             <div className="pd-bar">
-              {soldOut ? (
-                <p className="pd-bar__sold">{en ? 'Sold out today' : 'Bugün bitti'}</p>
-              ) : (
-                <>
-                  <div className="pd-bar__price">
-                    <small>{hasOptions ? (en ? 'By selection' : 'Seçime göre') : en ? 'Price' : 'Fiyat'}</small>
-                    <strong>{price}</strong>
-                  </div>
-                  <button
-                    ref={addBtnRef}
-                    type="button"
-                    className={`pd-bar__add${added ? ' is-added' : ''}`}
-                    onClick={add}
-                  >
-                    {added ? <Check size={20} strokeWidth={2.6} /> : <Plus size={20} strokeWidth={2.4} />}
-                    {added ? (en ? 'Added' : 'Eklendi') : en ? 'Add to cart' : 'Sepete ekle'}
-                  </button>
-                </>
-              )}
+              <div className="pd-bar__price">
+                <small>{hasOptions ? (en ? 'By selection' : 'Seçime göre') : en ? 'Price' : 'Fiyat'}</small>
+                <strong>{price}</strong>
+              </div>
+              <button
+                ref={addBtnRef}
+                type="button"
+                className={`pd-bar__add${added ? ' is-added' : ''}`}
+                onClick={add}
+              >
+                {added ? <Check size={20} strokeWidth={2.6} /> : <Plus size={20} strokeWidth={2.4} />}
+                {added ? (en ? 'Added' : 'Eklendi') : en ? 'Add to cart' : 'Sepete ekle'}
+              </button>
             </div>
-          ) : soldOut ? (
-            <p className="pd-bar__sold pd-bar__sold--inline">{en ? 'Sold out today' : 'Bugün bitti'}</p>
           ) : null}
         </div>
       </div>

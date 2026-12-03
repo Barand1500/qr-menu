@@ -15,7 +15,6 @@ export type MealCandidate = {
   currency?: { code?: string | null; symbol?: string | null } | null;
   calories?: number | null;
   isRecommended?: boolean;
-  soldOut?: boolean;
 };
 const normalize = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -56,7 +55,7 @@ export function recommendMeals<T extends MealCandidate>(products: T[], choice: {
   taste: MealTaste; hunger: MealHunger; budget: MealBudget;
 }): T[] {
   const eligible = products.filter(p => {
-    if (p.soldOut || !Number.isFinite(p.price) || p.price < 0) return false;
+    if (!Number.isFinite(p.price) || p.price < 0) return false;
     const type = classifyMeal(p);
     if (choice.taste === 'sweet') return type === 'sweet';
     if (choice.taste === 'savory') return type === 'savory' || type === 'fresh';

@@ -17,7 +17,6 @@ const TEXT = {
     loading: 'Menü hazırlanıyor…',
     retry: 'Tekrar dene',
     empty: 'Bu seçimde ürün bulunamadı.',
-    soldOut: 'Bugün bitti',
     add: 'Sepete ekle',
     added: 'Eklendi',
     choose: 'Seçenekler',
@@ -38,7 +37,6 @@ const TEXT = {
     loading: 'Preparing the menu…',
     retry: 'Try again',
     empty: 'No dishes found here.',
-    soldOut: 'Sold out today',
     add: 'Add to cart',
     added: 'Added',
     choose: 'Options',
@@ -205,12 +203,11 @@ export function AddButton({
   useEffect(() => () => clearTimeout(timer.current), []);
   // Products without options go straight to the cart; the rest open their detail page.
   const direct = dish.hasOptions === false;
-  const label = dish.soldOut ? t.soldOut : added ? t.added : direct ? t.add : t.choose;
+  const label = added ? t.added : direct ? t.add : t.choose;
   return (
     <button
       type="button"
       className={`sh-add${round ? ' sh-add--round' : ''}${added ? ' is-added' : ''}`}
-      disabled={dish.soldOut}
       aria-label={`${dish.name}: ${label}`}
       onClick={(e) => {
         if (direct) {
@@ -245,7 +242,7 @@ export function DishCard({
 }) {
   return (
     <article
-      className={`sh-card${lead ? ' sh-card--lead' : ''}${dish.soldOut ? ' is-out' : ''}`}
+      className={`sh-card${lead ? ' sh-card--lead' : ''}`}
       style={cssVars({ '--i': index % 4 })}
       data-reveal
       data-dish
@@ -259,7 +256,7 @@ export function DishCard({
           onClick={() => onOpen(dish.id)}
         >
           <Photo src={dish.imageUrl} />
-          {dish.soldOut && <span className="sh-card__flag">{t.soldOut}</span>}
+
           {dish.calories != null && <span className="sh-card__kcal">{dish.calories} kcal</span>}
         </button>
         <div className="sh-card__body">

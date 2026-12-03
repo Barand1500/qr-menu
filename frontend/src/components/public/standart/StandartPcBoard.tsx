@@ -17,7 +17,6 @@ type GroupProduct = {
   price: number;
   currency?: { code?: string; symbol?: string } | null;
   imageUrl?: string | null;
-  soldOut?: boolean;
 };
 
 type PanelData = {
@@ -119,7 +118,7 @@ export default function StandartPcBoard({
                   <li className="std-panel__empty">Ürün yok</li>
                 ) : (
                   items.map((p) => (
-                    <li key={p.id} data-sold-out={p.soldOut ? 'true' : undefined}>
+                    <li key={p.id}>
                       <Link to={menuProductPath(p.id)} className="std-panel__item">
                         <span className="std-panel__item-row">
                           <span className="std-panel__item-name">{p.name}</span>

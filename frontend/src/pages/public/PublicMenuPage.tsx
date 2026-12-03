@@ -158,8 +158,6 @@ interface ProductData {
     isVegetarian?: boolean;
     isGlutenFree?: boolean;
     isDiabetic?: boolean;
-    stockQty?: number | null;
-    soldOut?: boolean;
     hasOptions?: boolean;
   }[];
 }
@@ -1358,7 +1356,6 @@ function SofraLiveMenu({
       onAdd={
         cartEnabled
           ? (p, from) => {
-              if (p.soldOut) return;
               if (p.hasOptions !== false) {
                 navigate(menuProductPath(p.id));
                 return;

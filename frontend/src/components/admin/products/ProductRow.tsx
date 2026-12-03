@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
-import { Clock, Layers3, LockKeyhole, MoreHorizontal, Package, Sparkles } from 'lucide-react';
+import { Layers3, LockKeyhole, MoreHorizontal, Sparkles } from 'lucide-react';
 import ProductImageCell from '@/components/admin/ProductImageCell';
 import { formatMoney } from '@/lib/api';
 import type { Product } from './types';
@@ -14,7 +14,6 @@ export default function ProductRow({
   onQuickEdit,
   onToggle,
   onVariants,
-  onStock,
   onActions,
   onUpload,
   onImageOrder,
@@ -33,7 +32,6 @@ export default function ProductRow({
   ) => Promise<boolean>;
   onToggle: (p: Product) => void;
   onVariants: (p: Product) => void;
-  onStock: (p: Product) => void;
   onActions: (p: Product, e: MouseEvent<HTMLElement>) => void;
   onUpload: (files: File[]) => Promise<void>;
   onImageOrder: (urls: string[]) => Promise<boolean>;
@@ -95,9 +93,6 @@ export default function ProductRow({
       />
       <small id={hint}>{busy ? 'Kaydediliyor…' : 'Enter ile kaydet'}</small>
     </form>
-  );
-  const optionOut = p.optionGroups?.some((g) =>
-    g.options.some((o) => o.stockQty === 0),
   );
   return (
     <article
@@ -183,23 +178,6 @@ export default function ProductRow({
         )}
       </div>
       <div className="ap-product__availability">
-        <button
-          className={`ap-stock${p.sefimLocked ? ' is-readonly' : ''}${p.stockQty === 0 || optionOut ? ' is-out' : ''}`}
-          disabled={editDisabled}
-          aria-label={`${p.name} stok yönetimi`}
-          onClick={() => onStock(p)}
-        >
-          <Package size={15} />
-          <span>
-            {p.stockQty === 0
-              ? 'Tükendi'
-              : p.stockQty == null
-                ? 'Sınırsız'
-                : `${p.stockQty} adet`}
-            {optionOut && <small>Varyant tükendi</small>}
-          </span>
-          {p.stockResetHour != null && <Clock size={12} />}
-        </button>
         <div className="ap-product__controls">
           <button type="button" className="ap-variants" disabled={busy} aria-haspopup="dialog" aria-label={`${p.name} varyantları`} onClick={() => onVariants(p)}>
             <Layers3 size={15} aria-hidden="true" />

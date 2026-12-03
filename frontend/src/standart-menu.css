@@ -223,9 +223,6 @@
   background: rgba(13, 148, 136, 0.12);
 }
 
-.std-row.is-sold-out .std-row__front {
-  opacity: 0.62;
-}
 
 .std-row__avatar {
   flex: 0 0 auto;
@@ -1213,9 +1210,6 @@
     color: #9a9a9a;
   }
 
-  .std-panel li[data-sold-out='true'] .std-panel__item {
-    opacity: 0.45;
-  }
 
   /* Group list PC */
   .std-list {

@@ -10,7 +10,6 @@ export type LuxuryListProduct = {
   price: number;
   currency?: { code?: string; symbol?: string } | null;
   imageUrl?: string | null;
-  soldOut?: boolean;
 };
 
 function ProductRows({ products }: { products: LuxuryListProduct[] }) {
@@ -21,7 +20,6 @@ function ProductRows({ products }: { products: LuxuryListProduct[] }) {
           key={p.id}
           to={menuProductPath(p.id)}
           className="luxury-product-row"
-          data-sold-out={p.soldOut ? 'true' : undefined}
         >
           <div className="luxury-product-row__media">
             {p.imageUrl ? (
@@ -33,9 +31,7 @@ function ProductRows({ products }: { products: LuxuryListProduct[] }) {
           <div className="luxury-product-row__body">
             <h3>
               {p.name}
-              {p.soldOut ? (
-                <span className="menu-soldout-tag ml-2">Bugün bitti</span>
-              ) : null}
+
             </h3>
             {p.description ? <p>{p.description}</p> : null}
             <span className="luxury-product-row__price">

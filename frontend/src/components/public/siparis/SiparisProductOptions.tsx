@@ -147,8 +147,7 @@ export default function SiparisProductOptions({
                       aria-checked={single ? on : undefined}
                       aria-pressed={single ? undefined : on}
                       className={`pd-opts__chip${on ? ' is-on' : ''}`}
-                      data-sold-out={o.stockQty === 0 ? 'true' : undefined}
-                      disabled={o.stockQty === 0}
+
                       onClick={() => {
                         if (single) {
                           patch({ ...selections, [g.id]: [{ optionId: o.id, qty: 1 }] });
@@ -165,7 +164,6 @@ export default function SiparisProductOptions({
                     >
                       <span>
                         {o.name}
-                        {o.stockQty === 0 ? ' · bitti' : ''}
                       </span>
                       {priceText ? <small>{priceText}</small> : null}
                       {on ? (
@@ -203,12 +201,11 @@ export default function SiparisProductOptions({
                   <li
                     key={o.id}
                     className={`pd-opts__row${q > 0 ? ' is-on' : ''}`}
-                    data-sold-out={o.stockQty === 0 ? 'true' : undefined}
+
                   >
                     <div className="pd-opts__row-copy">
                       <strong>
                         {o.name}
-                        {o.stockQty === 0 ? ' · bitti' : ''}
                       </strong>
                       {priceText ? <span>{priceText}</span> : null}
                     </div>
@@ -237,7 +234,7 @@ export default function SiparisProductOptions({
                       <button
                         type="button"
                         aria-label={`${o.name} artır`}
-                        disabled={o.stockQty === 0 || q >= 99 || (o.quantitative === false && q > 0) || (maxQty > 0 && groupQty >= maxQty)}
+                        disabled={q >= 99 || (o.quantitative === false && q > 0) || (maxQty > 0 && groupQty >= maxQty)}
                         onClick={() => {
                           if (maxQty > 0 && groupQty >= maxQty) return;
                           const next = { ...selections };

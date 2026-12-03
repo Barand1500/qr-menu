@@ -473,9 +473,6 @@
     transform: scale(0);
   }
 }
-.pd-opts__chip[data-sold-out='true'] {
-  opacity: 0.4;
-}
 .pd-opts__multi {
   display: grid;
   gap: 8px;
@@ -497,9 +494,6 @@
 .pd-opts__row.is-on {
   border-color: var(--pd-accent);
   background: color-mix(in srgb, var(--pd-accent) 10%, var(--pd-surface));
-}
-.pd-opts__row[data-sold-out='true'] {
-  opacity: 0.4;
 }
 .pd-opts__row-copy {
   display: grid;
@@ -703,19 +697,6 @@
   background: #16a34a;
   box-shadow: 0 10px 26px rgba(22, 163, 74, 0.4);
 }
-.pd-bar__sold {
-  flex: 1;
-  margin: 0;
-  padding: 14px;
-  text-align: center;
-  font-weight: 800;
-  color: var(--pd-muted);
-  background: color-mix(in srgb, var(--pd-text) 7%, transparent);
-  border-radius: 999px;
-}
-.pd-bar__sold--inline {
-  margin: 0 18px 28px;
-}
 
 /* Geniş ekran: solda sabit görsel (boşluksuz), sağda kayan içerik */
 @media (min-width: 1024px) {
@@ -784,9 +765,6 @@
     bottom: 0;
     margin-top: auto;
     padding: 16px 56px 20px;
-  }
-  .pd-bar__sold--inline {
-    margin: 0 56px 32px;
   }
   .pd-opts__chips {
     grid-template-columns: repeat(3, minmax(0, 1fr));

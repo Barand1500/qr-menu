@@ -32,10 +32,6 @@ export interface Product {
   sortOrder: number;
   isActive: boolean;
   /** null = sınırsız (S) */
-  stockQty?: number | null;
-  stockResetHour?: number | null;
-  stockResetMinute?: number | null;
-  stockResetTo?: number | null;
   optionGroups?: ProductOptionGroup[];
   isValid: boolean;
   sefimLocked?: boolean;

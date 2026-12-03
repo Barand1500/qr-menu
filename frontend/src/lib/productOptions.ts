@@ -11,8 +11,6 @@ export type ProductOption = {
   excludesOptionIds: string[];
   /** Tek seçim boy/tür: seçilince ekstra gruplarına uygulanan maks (0 = özel yok) */
   limitsMultiMaxTotalQty: number;
-  /** Varyant stoğu: null = sınırsız (S), 0 = tükendi */
-  stockQty?: number | null;
 };
 
 export type ProductOptionGroup = {
@@ -59,7 +57,6 @@ export function emptyOption(partial?: Partial<ProductOption>): ProductOption {
     sortOrder: 0,
     excludesOptionIds: [],
     limitsMultiMaxTotalQty: 0,
-    stockQty: null,
     ...partial,
   };
 }
@@ -202,7 +199,7 @@ export function sanitizeSelections(groups: ProductOptionGroup[], selections: Sel
   for (const group of remaining) {
     if (!group.parentOptionId || group.type !== 'single' || !group.required || next[group.id]?.length) continue;
     const blocked = blockedOptionIds(remaining, next);
-    const first = group.options.find((o) => o.isActive && o.stockQty !== 0 && !blocked.has(o.id));
+    const first = group.options.find((o) => o.isActive && !blocked.has(o.id));
     if (first) next[group.id] = [{ optionId: first.id, qty: 1 }];
   }
   const cleaned = pruneBlockedSelections(remaining, next);

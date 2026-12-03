@@ -184,7 +184,7 @@ try {
   assert.equal((await write('/1', 'GET')).body.sefimLocked, true);
   assert.equal(lockedProducts.find((p) => p.id === 1).sefimLocked, true);
   assert.equal(lockedProducts.find((p) => p.id === 2).sefimLocked, false);
-  for (const [route, method] of [['/1','PUT'], ['/1','DELETE'], ['/1/toggle','PATCH'], ['/1/stock','PATCH'], ['/1/option-groups','PUT'], ['/1/images','DELETE']]) {
+  for (const [route, method] of [['/1','PUT'], ['/1','DELETE'], ['/1/toggle','PATCH'], ['/1/option-groups','PUT'], ['/1/images','DELETE']]) {
     const result = await write(route, method);
     assert.equal(result.status, 409, route);
     assert.equal(result.body.code, 'SEFIM_PRODUCT_LOCKED', route);

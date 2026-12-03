@@ -23,7 +23,6 @@ export interface SofraProduct {
   price: number;
   imageUrl?: string | null;
   currency?: { code?: string | null; symbol?: string | null } | null;
-  soldOut?: boolean;
   hasOptions?: boolean;
   calories?: number | null;
 }

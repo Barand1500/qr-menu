@@ -42,7 +42,6 @@ export type PlateProduct = {
   restaurant: { name: string };
   menuFeatures?: { tableService?: boolean; siparisCart?: boolean; siparisVariants?: boolean };
   optionGroups?: ProductOptionGroup[];
-  soldOut?: boolean;
 };
 export type PlateRelated = { id: number; name: string; price: number; currency?: Currency; imageUrl?: string | null };
 
@@ -177,7 +176,6 @@ export default function PlateProductPage({
   const variantsOn = product.menuFeatures?.siparisVariants !== false;
   const cartEnabled = product.menuFeatures?.siparisCart !== false;
   const showCart = cartEnabled && cartCtxOn;
-  const soldOut = Boolean(product.soldOut);
   const optionGroups = variantsOn ? product.optionGroups || [] : [];
   const hasOptions = optionGroups.length > 0;
 
@@ -278,7 +276,7 @@ export default function PlateProductPage({
       btn.removeEventListener('pointermove', move);
       btn.removeEventListener('pointerleave', leave);
     };
-  }, [showCart, soldOut]);
+  }, [showCart]);
 
   // Malzeme halkası: içindekiler etiketleri; yoksa ürün bilgileri
   const parsed = useMemo(() => parseIngredients(product.ingredients || '', true), [product.ingredients]);
@@ -299,7 +297,6 @@ export default function PlateProductPage({
   const fmt = useCallback((n: number) => formatMoney(n, product.currency), [product.currency]);
 
   function add() {
-    if (soldOut) return;
     const name = optionLabel ? `${product.name} (${optionLabel})` : product.name;
     plateRef.current?.pulse();
     addItem(
@@ -470,7 +467,7 @@ export default function PlateProductPage({
                   <i>{num()}</i>
                   {en ? 'Goes well with' : 'Yanında ne gider'}
                 </h2>
-                {showCart && !soldOut ? <p className="pl-sec__hint">{en ? 'Drag one onto the plate to add it.' : 'Birini tabağa sürükle, sepete eklensin.'}</p> : null}
+                {showCart ? <p className="pl-sec__hint">{en ? 'Drag one onto the plate to add it.' : 'Birini tabağa sürükle, sepete eklensin.'}</p> : null}
                 <PairDock related={related} en={en} canAdd={showCart} plateRef={plateRef} onAdd={addRelated} />
               </section>
             ) : null}
@@ -478,25 +475,17 @@ export default function PlateProductPage({
 
           {showCart ? (
             <div className="pd-bar pl-bar">
-              {soldOut ? (
-                <p className="pd-bar__sold">{en ? 'Sold out today' : 'Bugün bitti'}</p>
-              ) : (
-                <>
-                  <div className="pd-bar__price">
-                    <small>{hasOptions ? (en ? 'By selection' : 'Seçime göre') : en ? 'Price' : 'Fiyat'}</small>
-                    <strong>
-                      <RollingPrice value={price} format={fmt} />
-                    </strong>
-                  </div>
-                  <button ref={addBtnRef} type="button" className={`pd-bar__add${added ? ' is-added' : ''}`} onClick={add}>
-                    {added ? <Check size={20} strokeWidth={2.6} /> : <Plus size={20} strokeWidth={2.4} />}
-                    {added ? (en ? 'Added' : 'Eklendi') : en ? 'Add to cart' : 'Sepete ekle'}
-                  </button>
-                </>
-              )}
+              <div className="pd-bar__price">
+                <small>{hasOptions ? (en ? 'By selection' : 'Seçime göre') : en ? 'Price' : 'Fiyat'}</small>
+                <strong>
+                  <RollingPrice value={price} format={fmt} />
+                </strong>
+              </div>
+              <button ref={addBtnRef} type="button" className={`pd-bar__add${added ? ' is-added' : ''}`} onClick={add}>
+                {added ? <Check size={20} strokeWidth={2.6} /> : <Plus size={20} strokeWidth={2.4} />}
+                {added ? (en ? 'Added' : 'Eklendi') : en ? 'Add to cart' : 'Sepete ekle'}
+              </button>
             </div>
-          ) : soldOut ? (
-            <p className="pd-bar__sold pd-bar__sold--inline">{en ? 'Sold out today' : 'Bugün bitti'}</p>
           ) : null}
         </div>
       </div>

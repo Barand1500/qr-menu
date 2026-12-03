@@ -2238,7 +2238,7 @@ export default function TableFloorPage() {
                                           <em>{q}</em>
                                           <button
                                             type="button"
-                                            disabled={atMax || o.stockQty === 0 || q >= 99 || (o.quantitative === false && q > 0)}
+                                            disabled={atMax || q >= 99 || (o.quantitative === false && q > 0)}
                                             onClick={() => {
                                               if (atMax) return;
                                               const nextPicks = picks.filter(
@@ -3311,7 +3311,7 @@ export default function TableFloorPage() {
                                 <em>{q}</em>
                                 <button
                                   type="button"
-                                  disabled={atMax || o.stockQty === 0 || q >= 99 || (o.quantitative === false && q > 0)}
+                                  disabled={atMax || q >= 99 || (o.quantitative === false && q > 0)}
                                   onClick={() => {
                                     if (atMax) return;
                                     const next = picks.filter((x) => x.optionId !== o.id);

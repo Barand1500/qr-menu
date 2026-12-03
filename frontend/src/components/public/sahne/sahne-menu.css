@@ -500,10 +500,6 @@
 .sh-card:hover .sh-card__media img {
   transform: scale(1.08);
 }
-.sh-card.is-out .sh-card__media img {
-  filter: grayscale(1) brightness(0.6);
-}
-.sh-card__flag,
 .sh-card__kcal {
   position: absolute;
   padding: 6px 11px;
@@ -512,10 +508,6 @@
   backdrop-filter: blur(8px);
   color: var(--sh-text);
   font: 600 12px/1 var(--sh-body);
-}
-.sh-card__flag {
-  top: 12px;
-  inset-inline-start: 12px;
 }
 .sh-card__kcal {
   bottom: 10px;
@@ -1011,9 +1003,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.sh-reel__card.is-out img {
-  filter: grayscale(1) brightness(0.6);
 }
 .sh-reel__card::after {
   content: '';

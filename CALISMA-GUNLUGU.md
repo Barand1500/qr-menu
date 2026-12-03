@@ -1248,7 +1248,7 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 ## 2026-12-03 — Panel iyileştirmeleri
 
 1. Uygulandı — Ürün görünürlüğü kutusunun boyutu sabit. Solda Gizle, ortada anahtar, sağda Göster.
-2. Bekliyor — Sınırsız etiketi dahil stok yönetimini kaldır.
+2. Uygulandı — Sınırsız etiketi dahil stok yönetimini kaldır.
 3. Bekliyor — Şefim ürünlerini standart tasarımla aç. Grup, ad, varyant ve fiyat salt okunur. Görsel ve hazırlanma gibi yerel alanlar düzenlenebilir.
 4. Bekliyor — İçindekiler alanı yazarken içerik havuzundan önerir. Tab öneriyi ekler.
 5. Uygulandı — Ürün penceresinde öne çıkarma, kapatma düğmesinin yanında açıklamalı yıldız.
@@ -1263,3 +1263,8 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 ve 1280 px yerel Chrome örneğinde açma, açıklama ve yerleşim açısından doğrulandı. Başlangıç menüsü sırası ortak gezinme kaynağından kontrol edildi.
 
 1. madde kontrolü: Tip kontrolü geçti. Yerel Chrome bileşen örneğinde 320, 768 ve 1280 px genişliklerde iki etiket, ortalanmış anahtar ve sabit kutu boyutu doğrulandı.
+
+## 2026-12-03 — Stok takibinin kaldırılması
+
+- Ürün listesindeki stok düğmesi, Sınırsız etiketi, stok penceresi ve stok API ucu kaldırıldı. QR ve garson siparişlerinde stok kontrolü, stok düşme, iade ve günlük sıfırlama kaldırıldı. Eski stok değerleri menü görünürlüğünü ve varyant seçimini etkilemez. Eski veritabanı sütunları veri kaybı oluşturmamak için korundu.
+- Doğrulama: Ön yüz ve sunucu tip kontrolü, Şefim, garson, ürün ve menü testleri geçti. Chrome ürün satırı 320, 768 ve 1280 px kontrol edildi. Eski sıfır stoklu ürün ve varyant için regresyon kontrolleri geçti.

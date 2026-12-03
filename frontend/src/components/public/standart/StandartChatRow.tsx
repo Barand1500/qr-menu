@@ -9,7 +9,6 @@ import type { SiparisAddPayload } from '@/lib/siparisCart';
 
 export type StandartChatProduct = SiparisAddPayload & {
   description?: string | null;
-  soldOut?: boolean;
   hasOptions?: boolean;
 };
 
@@ -40,8 +39,7 @@ export default function StandartChatRow({
   const [offset, setOffset] = useState(0);
   const [flash, setFlash] = useState(false);
   const [hinting, setHinting] = useState(false);
-  const soldOut = Boolean(product.soldOut);
-  const canSwipe = swipeEnabled && enabled && !soldOut;
+  const canSwipe = swipeEnabled && enabled;
 
   useEffect(() => {
     if (!showSwipeHint || !canSwipe) return;
@@ -157,7 +155,7 @@ export default function StandartChatRow({
 
   return (
     <div
-      className={`std-row${soldOut ? ' is-sold-out' : ''}${flash ? ' is-added' : ''}${
+      className={`std-row${flash ? ' is-added' : ''}${
         revealing ? ' is-revealing' : ''
       }${hinting ? ' is-hinting' : ''}`}
       ref={rowRef}
@@ -192,7 +190,7 @@ export default function StandartChatRow({
         <span className="std-row__body">
           <span className="std-row__name">
             {product.name}
-            {soldOut ? <span className="menu-soldout-tag">Bugün bitti</span> : null}
+
           </span>
           {product.description ? (
             <span className="std-row__preview">{product.description}</span>

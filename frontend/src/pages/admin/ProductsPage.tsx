@@ -34,7 +34,6 @@ import { Button, PageHeading, Spinner } from '@/components/ui';
 import { AdminListPager } from '@/components/AdminListPager';
 import { useImageBackground } from '@/components/admin/ImageBackgroundProvider';
 import ProductModal, { type ProductFormState } from '@/components/ProductModal';
-import ProductStockModal from '@/components/ProductStockModal';
 import BulkPriceModal, {
   type BulkPriceApplyResult,
 } from '@/components/BulkPriceModal';
@@ -173,8 +172,7 @@ export default function ProductsPage() {
       ...available.filter((id) => !previous.includes(id)),
     ]);
   }, [images, pending]);
-  const [stock, setStock] = useState<Product | null>(null),
-    [deleteTarget, setDeleteTarget] = useState<Product | null>(null),
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null),
     [deleteError, setDeleteError] = useState('');
   const [prefs, setPrefs] = useState<PrefCatalog>(defaultPrefCatalog);
   const [bulkOpen, setBulkOpen] = useState(false),
@@ -1040,10 +1038,6 @@ export default function ProductsPage() {
                     setNotice(null);
                     setVariantProduct(product);
                   }}
-                  onStock={(product) => {
-                    setNotice(null);
-                    setStock(product);
-                  }}
                   onActions={openActions}
                   onUpload={(files) => quickUpload(product, files)}
                   onImageOrder={(urls) => manageImage(product, 'order', urls)}
@@ -1189,15 +1183,6 @@ export default function ProductsPage() {
             </button>
             <button
               onClick={() => {
-                setStock(actions.product);
-                setActions(null);
-              }}
-            >
-              <Package size={18} />
-              Stok ve varyantlar
-            </button>
-            <button
-              onClick={() => {
                 const product = actions.product;
                 setActions(null);
                 void toggle(product);
@@ -1276,18 +1261,6 @@ export default function ProductsPage() {
         onClose={() => setBulkOpen(false)}
         onApplied={bulkApplied}
       />
-      {stock && (
-        <ProductStockModal
-          product={stock}
-          onClose={() => setStock(null)}
-          onSaved={(updated) => {
-            setProducts((list) =>
-              list.map((p) => (p.id === updated.id ? { ...p, ...updated } : p)),
-            );
-            setNotice({ error: false, text: 'Stok bilgileri kaydedildi.' });
-          }}
-        />
-      )}
       <GroupsDialog
         open={Boolean(deleteTarget)}
         title="Ürünü silelim mi?"

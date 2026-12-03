@@ -8,13 +8,13 @@ const backend=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ou
 process.env.JWT_SECRET='local-test-only';process.env.UPLOAD_DIR=path.join(out,'uploads');delete process.env.GOOGLE_PLACES_API_KEY;
 const rows=new Map();let timeConfig=null;
 const tr=(name,description='')=>({tr:{name,description}});
-const group={id:1,isActive:true,i18n:tr('Burgerler'),parent:null};
+const group={id:1,isActive:true,i18n:tr('Burgerler')};
 let products=[
  {id:1,isActive:true,name:'',i18n:tr('Tiramisu'),group:{...group,i18n:tr('Tatlılar')},groupId:1,price:100,calories:400,stockQty:null},
  {id:2,isActive:true,i18n:tr('Zeen Burger'),group,groupId:1,price:600,calories:850,stockQty:null},
  {id:3,isActive:true,i18n:tr('Pizza'),group,groupId:1,price:200,calories:600,stockQty:0},
  {id:4,isActive:true,i18n:tr('Izgara balık'),group,groupId:1,price:800,calories:550,stockQty:null},
- {id:5,isActive:true,i18n:tr('Pizza'),group:{...group,parent:{isActive:false,i18n:tr('Kapalı')}},groupId:1,price:50,stockQty:null},
+ {id:5,isActive:true,i18n:tr('Pizza'),group:{...group,isActive:false,i18n:tr('Kapalı')},groupId:1,price:50,stockQty:null},
 ];
 globalThis.__prisma={
  user:{findUnique:async()=>({isActive:true,restaurantId:1,role:'admin',email:'test@example.invalid'})},
@@ -40,12 +40,12 @@ try{
  assert.equal((await req('/admin/reviews','PATCH',{channel:'manualEnabled',enabled:'false'})).status,400);
  assert.equal((await req('/admin/reviews','PATCH',{channel:'googleEnabled',enabled:true})).status,400);
  const anonymous=await fetch(base+'/admin/reviews',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({channel:'manualEnabled',enabled:false})});assert.equal(anonymous.status,401);
- r=await req('/menu/test/assistant-suggest?taste=savory&hunger=stuffed&budget=high');assert.equal(r.status,200);assert.deepEqual(r.data.products.map(p=>p.id),[2,4]);assert.equal(r.data.products[0].classificationName,undefined);
+ r=await req('/menu/test/assistant-suggest?taste=savory&hunger=stuffed&budget=high');assert.equal(r.status,200);assert.deepEqual(r.data.products.map(p=>p.id),[2,3,4]);assert.equal(r.data.products[0].classificationName,undefined);
  assert.deepEqual((await req('/menu/test/assistant-suggest?taste=sweet')).data.products.map(p=>p.id),[1]);
  assert.deepEqual((await req('/menu/test/assistant-suggest?taste=fresh')).data.products,[]);
  assert.equal((await req('/menu/test/assistant-suggest?taste=invalid')).status,400);
  assert.equal((await req('/menu/test/assistant-suggest?kampanya=missing')).status,404);
  timeConfig={enabled:true,timezone:'UTC',slots:[{id:'am',name:'AM',start:'00:00',end:'12:00',enabled:true},{id:'pm',name:'PM',start:'12:00',end:'00:00',enabled:true}],rules:['am','pm'].flatMap(slotId=>[{slotId,productId:2,hidden:true},{slotId,productId:4,price:99}])};
- r=await req('/menu/test/assistant-suggest?taste=savory');assert.deepEqual(r.data.products.map(p=>p.id),[4]);assert.equal(r.data.products[0].price,99);
- console.log('PASS: real Express handlers / visibility off-on, stored reviews retained, validation/auth, cache headers / taste filtering, stock, hidden parent, time rules/prices, invalid campaign');
+ r=await req('/menu/test/assistant-suggest?taste=savory');assert.deepEqual(r.data.products.map(p=>p.id),[4,3]);assert.equal(r.data.products[0].price,99);
+ console.log('PASS: real Express handlers / visibility off-on, stored reviews retained, validation/auth, cache headers / taste filtering, legacy zero stock, hidden group, time rules/prices, invalid campaign');
 }finally{await new Promise(r=>server.close(r));}

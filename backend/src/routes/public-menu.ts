@@ -68,7 +68,6 @@ import {
   parseSessionMeta,
   type FloorOrderItem,
 } from '../lib/table-floor.js';
-import { consumeStockForItems, isSoldOut } from '../lib/product-stock.js';
 import { parseProductImages } from '../lib/product-images.js';
 import { parseAllergenTags } from '../lib/diet-allergens.js';
 import {
@@ -136,11 +135,6 @@ function campaignMeta(campaign: CampaignCtx | null, dict: Awaited<ReturnType<typ
     slug: campaign.slug,
     itemCount: campaign.productIds.length,
   };
-}
-
-function stockPublicFields(p: { stockQty?: number | null }) {
-  const stockQty = p.stockQty ?? null;
-  return { stockQty, soldOut: isSoldOut(stockQty) };
 }
 
 async function getTimeMenuRuntime(restaurantId: number): Promise<TimeMenuRuntime> {
@@ -536,7 +530,6 @@ router.get('/:slug/products/:productId', async (req, res) => {
       plateView: plateSetting?.value === 'true',
     },
     optionGroups: translateOptionGroups(activeOptionGroups(product.optionGroups), product.id, dict, activeLang),
-    ...stockPublicFields(product),
   });
 });
 
@@ -851,8 +844,7 @@ router.get('/:slug/assistant-suggest', async (req, res) => {
     include: { group: true, currency: true },
   });
   const candidates = products
-    .filter(p => !isSoldOut(p.stockQty) &&
-      (!campaign || campaign.itemByProductId.has(p.id)))
+    .filter(p => !campaign || campaign.itemByProductId.has(p.id))
     .flatMap(p => {
       const name = getProductField(p.i18n, activeLang, 'name') || '';
       const description = getProductField(p.i18n, activeLang, 'description') || '';
@@ -870,7 +862,6 @@ router.get('/:slug/assistant-suggest', async (req, res) => {
         classificationLang: canonical ? 'tr' : activeLang,
         groupNames: [getGroupName(p.group.i18n, 'tr')],
         isRecommended: patch?.isRecommended ?? p.isRecommended,
-        ...stockPublicFields(p),
       }];
     });
   const scored = recommendMeals(candidates, {
@@ -954,7 +945,6 @@ router.get('/:slug/groups/:groupId/products', async (req, res) => {
       groupId: p.groupId,
       sortOrder: campaign?.itemByProductId.get(p.id)?.sortOrder ?? p.sortOrder,
       hasOptions: activeOptionGroups(p.optionGroups).length > 0,
-      ...stockPublicFields(p),
       _hidden: patch?.hidden === true,
     };
   }
@@ -1076,7 +1066,6 @@ router.get('/:slug/popular-products', async (req, res) => {
         groupId: p.groupId,
         groupName: getGroupName(p.group.i18n, activeLang),
         hasOptions: activeOptionGroups(p.optionGroups).length > 0,
-        ...stockPublicFields(p),
         _featOrder: featuredOrder.has(p.id)
           ? featuredOrder.get(p.id)!
           : 10_000 + p.sortOrder,
@@ -1162,7 +1151,6 @@ router.get('/:slug/search', async (req, res) => {
         isDiabetic: p.isDiabetic,
         groupName: getGroupName(p.group.i18n, activeLang),
         groupId: p.groupId,
-        ...stockPublicFields(p),
       };
     })
   );
@@ -1343,7 +1331,6 @@ router.post('/:slug/table-request', async (req, res) => {
 
   let orderJson: string | null = null;
   let floorLines: FloorOrderItem[] = [];
-  let stockItems: Parameters<typeof consumeStockForItems>[1] = [];
   if (order && Array.isArray(order.items) && order.items.length > 0) {
     const rawItems = order.items.slice(0, 40);
     const productIds = [
@@ -1453,7 +1440,6 @@ router.post('/:slug/table-request', async (req, res) => {
     }
 
     if (items.length > 0) {
-      stockItems = items;
       const totalPrice = items.reduce((s, i) => s + i.price * i.qty, 0);
       orderJson = JSON.stringify({
         items,
@@ -1514,13 +1500,6 @@ router.post('/:slug/table-request', async (req, res) => {
       orderJson: recent.orderJson,
       createdAt: recent.createdAt,
     });
-  }
-
-  if (stockItems.length) {
-    const stockCheck = await consumeStockForItems(restaurant.id, stockItems);
-    if (!stockCheck.ok) {
-      return res.status(409).json({ message: stockCheck.message, code: 'OUT_OF_STOCK' });
-    }
   }
 
   const row = await prisma.tableServiceRequest.create({

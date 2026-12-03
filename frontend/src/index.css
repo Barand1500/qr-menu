@@ -7,7 +7,6 @@
 @import "./linear-menu.css";
 @import "./animasyon-menu.css";
 @import "./menu-games.css";
-@import "./menu-sold-out.css";
 
 @theme {
   --font-sans: "Inter", system-ui, sans-serif;
