@@ -64,13 +64,13 @@ function buildNav(manager: boolean) {
       { to: adminPath('barcode'), label: 'Barkod Yazdır', tourId: 'nav-barcode' },
     ],
     startupNav: [
+      { to: adminPath('startup', 'theme'), label: 'Tema Ayarları', tourId: 'nav-sofra-theme' },
+      { to: adminPath('contact-card'), label: 'İletişim Kartı', tourId: 'nav-contact-card' },
+      { to: adminPath('startup', 'games'), label: 'Oyun Ekranı', tourId: 'nav-games-screen' },
       ...(SHOW_LEGACY_THEME_SETTINGS ? [
         { to: adminPath('startup', 'welcome'), label: 'Karşılama Ekranı', tourId: 'nav-welcome-theme' },
         { to: adminPath('startup', 'menu'), label: 'Menü Ekranı', tourId: 'nav-menu-theme' },
       ] : []),
-      { to: adminPath('startup', 'games'), label: 'Oyun Ekranı', tourId: 'nav-games-screen' },
-      { to: adminPath('startup', 'theme'), label: 'Tema Ayarları', tourId: 'nav-sofra-theme' },
-      { to: adminPath('contact-card'), label: 'İletişim Kartı', tourId: 'nav-contact-card' },
     ],
     reportNav: [
       { to: adminPath('stats'), label: 'İstatistikler', tourId: 'nav-stats' },

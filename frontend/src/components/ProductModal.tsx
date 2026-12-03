@@ -443,46 +443,39 @@ export default function ProductModal({
                   <p className="pe-eyebrow">
                     {mode === 'edit' ? 'MENÜNÜZDEN' : 'MENÜYE EKLE'}
                   </p>
-                  <div className="pe-title-row">
-                    <h2 className="text-xl font-bold text-[var(--admin-text)]">
-                      {mode === 'edit' ? 'Ürünü düzenle' : 'Yeni ürün'}
-                    </h2>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-label="Ürünü menüde öne çıkar"
-                      aria-checked={form.isRecommended}
-                      disabled={saving}
-                      className={`pe-recommended ${form.isRecommended ? 'is-selected' : ''}`}
-                      onClick={() => {
-                        const recommended = !form.isRecommended;
-                        onFormChange({
-                          ...form,
-                          isRecommended: recommended,
-                        });
-                        onRecommendationChange(recommended);
-                      }}
-                    >
-                      <span className="pe-recommended__icon" aria-hidden="true">
-                        <Star size={17} />
-                      </span>
-                      <span className="pe-recommended__copy">
-                        <strong>{form.isRecommended ? 'Öne çıkarılacak' : 'Öne çıkar'}</strong>
-                        <small>Menünün üstünde göster</small>
-                      </span>
-                      <span className="pe-recommended__track" aria-hidden="true" />
-                    </button>
-                  </div>
+                  <h2 className="text-xl font-bold text-[var(--admin-text)]">
+                    {mode === 'edit' ? 'Ürünü düzenle' : 'Yeni ürün'}
+                  </h2>
                 </div>
               </div>
-              <button
-                onClick={onClose}
-                disabled={saving}
-                aria-label="Ürün penceresini kapat"
-                className="p-2 rounded-xl hover:bg-[var(--admin-accent-soft)] admin-text-muted transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="pe-header-actions">
+                <button
+                  type="button"
+                  aria-label="Ürünü menüde öne çıkar"
+                  aria-pressed={form.isRecommended}
+                  title={form.isRecommended ? 'Öne çıkarmayı kaldır' : 'Öne çıkar'}
+                  disabled={saving}
+                  className={`pe-recommended ${form.isRecommended ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    const recommended = !form.isRecommended;
+                    onFormChange({
+                      ...form,
+                      isRecommended: recommended,
+                    });
+                    onRecommendationChange(recommended);
+                  }}
+                >
+                  <Star size={20} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={saving}
+                  aria-label="Ürün penceresini kapat"
+                >
+                  <X size={20} aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="pe-tabs">

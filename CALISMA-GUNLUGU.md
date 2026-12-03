@@ -1244,3 +1244,22 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 
 - Runner 1.3.8 çağrılar için siparişin kullandığı masa eşlemesini kullanır. Eski Runner yanıtı ve sipariş yazımı aynı kaldı. Runner’a ait eski küçük harfli SQL satırı doğru kodla güncellenebilir.
 - Runner ve sunucu Şefim testleri geçti. Gerçek kasa masa rengi doğrulanacak.
+
+## 2026-12-03 — Panel iyileştirmeleri
+
+1. Uygulandı — Ürün görünürlüğü kutusunun boyutu sabit. Solda Gizle, ortada anahtar, sağda Göster.
+2. Bekliyor — Sınırsız etiketi dahil stok yönetimini kaldır.
+3. Bekliyor — Şefim ürünlerini standart tasarımla aç. Grup, ad, varyant ve fiyat salt okunur. Görsel ve hazırlanma gibi yerel alanlar düzenlenebilir.
+4. Bekliyor — İçindekiler alanı yazarken içerik havuzundan önerir. Tab öneriyi ekler.
+5. Uygulandı — Ürün penceresinde öne çıkarma, kapatma düğmesinin yanında açıklamalı yıldız.
+6. Bekliyor — Admin varyantlarında varsayılan seçim. Şefim varsayılanlarını aktar ve müşteri tarafında başlangıçta seç.
+7. Uygulandı — Başlangıç Ayarları sırası Tema, İletişim, Oyun.
+8. Bekliyor — Fiyat Geçmişi Raporlar altında sayfa. Toplu fiyat, İçerik Havuzu ve Saatlik Menü filtre yanında. Araçlar kaldırılırken Ürün Fiyat Grafikleri erişimi de ele alınacak.
+9. Bekliyor — İlk kurulum rehberinde isteğe bağlı menü fotoğrafından grup ve ürünleri çıkar, kullanıcı düzenleyip onaylayınca kaydet. Ayarlar’da geçici test düğmesi.
+10. Bekliyor — Entegrasyon kartlarında ve detaylarında taşma ve hizalamayı düzelt.
+11. Bekliyor — Eşleştirilmiş Runner çevrimdışıysa restoran panelinde uyarı penceresi ve küçük durum göstergesi.
+12. Bekliyor — Barkod Yazdır’da çerçeveler yatay satırı kullansın. Sağ üstte siyah ve özel renk seçici. Ortada Logo, Bağlantıyı Göster’in altında.
+
+Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 ve 1280 px yerel Chrome örneğinde açma, açıklama ve yerleşim açısından doğrulandı. Başlangıç menüsü sırası ortak gezinme kaynağından kontrol edildi.
+
+1. madde kontrolü: Tip kontrolü geçti. Yerel Chrome bileşen örneğinde 320, 768 ve 1280 px genişliklerde iki etiket, ortalanmış anahtar ve sabit kutu boyutu doğrulandı.
