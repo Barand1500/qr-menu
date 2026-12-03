@@ -1256,7 +1256,7 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 7. Uygulandı — Başlangıç Ayarları sırası Tema, İletişim, Oyun.
 8. Bekliyor — Fiyat Geçmişi Raporlar altında sayfa. Toplu fiyat, İçerik Havuzu ve Saatlik Menü filtre yanında. Araçlar kaldırılırken Ürün Fiyat Grafikleri erişimi de ele alınacak.
 9. Bekliyor — İlk kurulum rehberinde isteğe bağlı menü fotoğrafından grup ve ürünleri çıkar, kullanıcı düzenleyip onaylayınca kaydet. Ayarlar’da geçici test düğmesi.
-10. Bekliyor — Entegrasyon kartlarında ve detaylarında taşma ve hizalamayı düzelt.
+10. Uygulandı — Entegrasyon kartlarında ve detaylarında taşma ve hizalamayı düzelt.
 11. Bekliyor — Eşleştirilmiş Runner çevrimdışıysa restoran panelinde uyarı penceresi ve küçük durum göstergesi.
 12. Bekliyor — Barkod Yazdır’da çerçeveler yatay satırı kullansın. Sağ üstte siyah ve özel renk seçici. Ortada Logo, Bağlantıyı Göster’in altında.
 
@@ -1270,3 +1270,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Doğrulama: Ön yüz ve sunucu tip kontrolü, Şefim, garson, ürün ve menü testleri geçti. Chrome ürün satırı 320, 768 ve 1280 px kontrol edildi. Eski sıfır stoklu ürün ve varyant için regresyon kontrolleri geçti.
 
 - 2026-12-03: Ürün görünürlük düğmesinde iki etiket için alan açıldı. Chrome örneğinde her iki durumda etiketlerin sığdığı ve anahtarın ortada kaldığı ölçüldü.
+
+## 2026-12-03 — Entegrasyon panellerinin hizalanması
+
+- Ayarlar > Entegrasyonlar detaylarında iç kart çerçevesi ve gölgesi kaldırıldı. E-posta ve SMS alanları panel genişliğine göre bir veya iki sütun olur. Google ve müşteri yorumlarında dar alan yerleşimi düzeltildi.
+- Tip kontrolü geçti. Chrome’da örnek verilerle dört panelin 320, 768 ve 1280 px genişliklerde açıldığı ve alanların kutuya sığdığı doğrulandı.

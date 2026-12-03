@@ -1,6 +1,7 @@
 /* Entegrasyonlar bağlantı merkezi: eşit kartlar + açılır ayar paneli */
 .igh {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 
@@ -73,6 +74,8 @@
 }
 .igh-tile {
   position: relative;
+  display: flex;
+  min-width: 0;
   min-height: 190px;
   padding: 0;
   overflow: hidden;
@@ -119,8 +122,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  height: 100%;
-  min-height: 190px;
+  width: 100%;
+  min-width: 0;
   padding: 18px;
 }
 .igh-tile__top {
@@ -151,6 +154,7 @@
 }
 .igh-tile__blurb {
   flex: 1;
+  overflow-wrap: anywhere;
   color: var(--admin-text-muted);
   font-size: 13px;
   line-height: 1.45;
@@ -211,7 +215,7 @@
 }
 
 /* ayar paneli: telefonda alttan sayfa, geniş ekranda sağdan çekmece */
-.igh-overlay {
+.admin-overlay.igh-overlay {
   align-items: flex-end;
   padding: 0;
 }
@@ -264,13 +268,20 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* panel içindeki kanal kartı düzleşir; kaydet çubuğu altta yapışık kalır */
-.igh-sheet .ig-card {
-  padding: 4px 0 0;
+.igh-sheet .ig-card,
+.igh-dock .ig-card,
+:is(.igh-sheet, .igh-dock) .ig-card.is-on {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding: 0;
   overflow: visible;
   background: transparent;
   border: 0;
+  border-radius: 0;
   box-shadow: none;
+}
+:is(.igh-sheet, .igh-dock) .ig-save:not(.is-show) {
+  display: none;
 }
 .igh-sheet .ig-save {
   position: sticky;
@@ -284,7 +295,7 @@
 }
 
 @media (min-width: 900px) {
-  .igh-overlay {
+  .admin-overlay.igh-overlay {
     align-items: stretch;
     justify-content: flex-end;
     padding: 12px;
@@ -387,28 +398,9 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
-/* kanal kartı düzleşir; içerik iki sütuna yayılır, başlık ve kaydet çubuğu tam genişlik kalır */
-.igh-dock .ig-card {
-  display: block;
-  padding: 0;
-  overflow: visible;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  column-count: 2;
-  column-gap: 40px;
-}
-.igh-dock .ig-card > * {
-  margin: 0 0 16px;
-  break-inside: avoid;
-}
-.igh-dock .ig-card > .ig-card__head,
-.igh-dock .ig-card > .ig-status,
-.igh-dock .ig-card > .ig-save {
-  column-span: all;
-}
 .igh-dock .ig-card__head {
-  padding-right: 56px;
+  gap: 12px;
+  padding-inline-end: 52px;
 }
 .igh-dock .ig-save {
   position: static;
@@ -429,11 +421,4 @@
   .igh-dock {
     animation: none;
   }
-}
-
-.igh-dock .ig-card > .rvi-manual {
-  column-span: all;
-}
-.igh-dock .ig-card__head {
-  gap: 12px;
 }

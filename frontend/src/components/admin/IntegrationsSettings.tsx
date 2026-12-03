@@ -405,63 +405,69 @@ export default function IntegrationsSettings({ onToast, adminEmail }: { onToast:
         onSave={() => void saveSmtp()}
         onReset={() => hydrate(loaded)}
       >
-        <Wire state={smtpWire} from="Menu QR" to={smtp.host || 'Posta sunucusu'} />
-        <div className="ig-presets" role="group" aria-label="Hazır ayarlar">
-          {PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={p.host ? smtp.host === p.host : !PRESETS.some((x) => x.host && x.host === smtp.host)}
-              onClick={() => setS({ host: p.host, port: p.port, encryption: p.encryption })}
-            >
-              <Server size={15} aria-hidden /> {p.name}
-            </button>
-          ))}
+        <div className="ig-channel-form">
+          <div className="ig-channel-form__column">
+            <Wire state={smtpWire} from="Menu QR" to={smtp.host || 'Posta sunucusu'} />
+            <div className="ig-presets" role="group" aria-label="Hazır ayarlar">
+              {PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={p.host ? smtp.host === p.host : !PRESETS.some((x) => x.host && x.host === smtp.host)}
+                  onClick={() => setS({ host: p.host, port: p.port, encryption: p.encryption })}
+                >
+                  <Server size={15} aria-hidden /> {p.name}
+                </button>
+              ))}
+            </div>
+            {preset?.note ? <p className="ig-tip">{preset.note}</p> : null}
+            <div className="ig-grid">
+              <Field label="Sunucu adresi" value={smtp.host} onChange={(v) => setS({ host: v.trim() })} placeholder="smtp.ornek.com" />
+              <Field label="Port" type="number" inputMode="numeric" value={smtp.port} onChange={(v) => setS({ port: Number(v) || 0 })} />
+            </div>
+            <div className="ig-row">
+              <span>Şifreleme</span>
+              <Seg
+                label="Şifreleme"
+                value={smtp.encryption}
+                onChange={(v) => setS({ encryption: v })}
+                options={[
+                  { id: 'starttls', label: 'STARTTLS' },
+                  { id: 'ssl', label: 'SSL/TLS' },
+                  { id: 'none', label: 'Yok' },
+                ]}
+              />
+            </div>
+          </div>
+          <div className="ig-channel-form__column">
+            <div className="ig-grid">
+              <Field label="Kullanıcı adı" value={smtp.user} onChange={(v) => setS({ user: v })} />
+              <Field label="Şifre" type="password" value={smtp.password} saved={smtp.passwordSet} onChange={(v) => setS({ password: v, clearPassword: false })} />
+            </div>
+            <div className="ig-grid">
+              <Field label="Gönderen adı" value={smtp.fromName} onChange={(v) => setS({ fromName: v })} maxLength={120} />
+              <Field label="Gönderen e-posta" type="email" inputMode="email" value={smtp.fromEmail} onChange={(v) => setS({ fromEmail: v.trim() })} />
+            </div>
+            {smtp.passwordSet ? (
+              <button type="button" className="ig-link" onClick={() => setS({ password: '', passwordSet: false, clearPassword: true })}>
+                Kayıtlı şifreyi sil
+              </button>
+            ) : null}
+            <TestPanel
+              channel="smtp"
+              inputLabel="Deneme e-postası gidecek adres"
+              inputMode="email"
+              defaultTo={adminEmail ?? ''}
+              steps={['Sunucuya bağlanılıyor', 'Kimlik doğrulanıyor', 'Mesaj gönderiliyor']}
+              disabledReason={smtpMissing}
+              onState={setSmtpWire}
+              run={async (to) => {
+                const res = await api<{ ms: number }>('/api/admin/settings/integrations/smtp/test', { method: 'POST', body: JSON.stringify({ to, config: smtp }) });
+                return res;
+              }}
+            />
+          </div>
         </div>
-        {preset?.note ? <p className="ig-tip">{preset.note}</p> : null}
-        <div className="ig-grid">
-          <Field label="Sunucu adresi" value={smtp.host} onChange={(v) => setS({ host: v.trim() })} placeholder="smtp.ornek.com" />
-          <Field label="Port" type="number" inputMode="numeric" value={smtp.port} onChange={(v) => setS({ port: Number(v) || 0 })} />
-        </div>
-        <div className="ig-row">
-          <span>Şifreleme</span>
-          <Seg
-            label="Şifreleme"
-            value={smtp.encryption}
-            onChange={(v) => setS({ encryption: v })}
-            options={[
-              { id: 'starttls', label: 'STARTTLS' },
-              { id: 'ssl', label: 'SSL/TLS' },
-              { id: 'none', label: 'Yok' },
-            ]}
-          />
-        </div>
-        <div className="ig-grid">
-          <Field label="Kullanıcı adı" value={smtp.user} onChange={(v) => setS({ user: v })} />
-          <Field label="Şifre" type="password" value={smtp.password} saved={smtp.passwordSet} onChange={(v) => setS({ password: v, clearPassword: false })} />
-        </div>
-        <div className="ig-grid">
-          <Field label="Gönderen adı" value={smtp.fromName} onChange={(v) => setS({ fromName: v })} maxLength={120} />
-          <Field label="Gönderen e-posta" type="email" inputMode="email" value={smtp.fromEmail} onChange={(v) => setS({ fromEmail: v.trim() })} />
-        </div>
-        {smtp.passwordSet ? (
-          <button type="button" className="ig-link" onClick={() => setS({ password: '', passwordSet: false, clearPassword: true })}>
-            Kayıtlı şifreyi sil
-          </button>
-        ) : null}
-        <TestPanel
-          channel="smtp"
-          inputLabel="Deneme e-postası gidecek adres"
-          inputMode="email"
-          defaultTo={adminEmail ?? ''}
-          steps={['Sunucuya bağlanılıyor', 'Kimlik doğrulanıyor', 'Mesaj gönderiliyor']}
-          disabledReason={smtpMissing}
-          onState={setSmtpWire}
-          run={async (to) => {
-            const res = await api<{ ms: number }>('/api/admin/settings/integrations/smtp/test', { method: 'POST', body: JSON.stringify({ to, config: smtp }) });
-            return res;
-          }}
-        />
       </Channel>
   );
   const smsPanel = (
@@ -477,45 +483,51 @@ export default function IntegrationsSettings({ onToast, adminEmail }: { onToast:
         onSave={() => void saveSms()}
         onReset={() => hydrate(loaded)}
       >
-        <Wire state={smsWire} from="Menu QR" to={SMS_INFO[prov].name} />
-        <div className="ig-presets" role="radiogroup" aria-label="SMS sağlayıcısı">
-          {(Object.keys(SMS_INFO) as SmsProvider[]).map((p) => (
-            <button key={p} type="button" role="radio" aria-checked={prov === p} onClick={() => setSms({ ...sms, provider: p })}>
-              {SMS_INFO[p].name}
-            </button>
-          ))}
+        <div className="ig-channel-form">
+          <div className="ig-channel-form__column">
+            <Wire state={smsWire} from="Menu QR" to={SMS_INFO[prov].name} />
+            <div className="ig-presets" role="radiogroup" aria-label="SMS sağlayıcısı">
+              {(Object.keys(SMS_INFO) as SmsProvider[]).map((p) => (
+                <button key={p} type="button" role="radio" aria-checked={prov === p} onClick={() => setSms({ ...sms, provider: p })}>
+                  {SMS_INFO[p].name}
+                </button>
+              ))}
+            </div>
+            <p className="ig-tip">{SMS_INFO[prov].hint}</p>
+            {prov === 'netgsm' ? (
+              <div className="ig-grid">
+                <Field label="Kullanıcı kodu" value={sms.netgsm.usercode} onChange={(v) => setSms({ ...sms, netgsm: { ...sms.netgsm, usercode: v } })} />
+                <Field label="API şifresi" type="password" value={sms.netgsm.password} saved={sms.netgsm.passwordSet} onChange={(v) => setSms({ ...sms, netgsm: { ...sms.netgsm, password: v } })} />
+                <Field label="Mesaj başlığı" value={sms.netgsm.header} maxLength={11} onChange={(v) => setSms({ ...sms, netgsm: { ...sms.netgsm, header: v } })} hint="En çok 11 karakter" />
+              </div>
+            ) : null}
+            {prov === 'twilio' ? (
+              <div className="ig-grid">
+                <Field label="Account SID" value={sms.twilio.accountSid} onChange={(v) => setSms({ ...sms, twilio: { ...sms.twilio, accountSid: v.trim() } })} />
+                <Field label="Auth Token" type="password" value={sms.twilio.authToken} saved={sms.twilio.authTokenSet} onChange={(v) => setSms({ ...sms, twilio: { ...sms.twilio, authToken: v } })} />
+                <Field label="Gönderen numara" value={sms.twilio.from} onChange={(v) => setSms({ ...sms, twilio: { ...sms.twilio, from: v } })} hint="Örn. +15551234567" />
+              </div>
+            ) : null}
+            {prov === 'webhook' ? (
+              <div className="ig-grid">
+                <Field label="HTTPS adresi" type="url" inputMode="url" value={sms.webhook.url} onChange={(v) => setSms({ ...sms, webhook: { ...sms.webhook, url: v.trim() } })} placeholder="https://…" />
+                <Field label="Erişim anahtarı (isteğe bağlı)" type="password" value={sms.webhook.token} saved={sms.webhook.tokenSet} onChange={(v) => setSms({ ...sms, webhook: { ...sms.webhook, token: v } })} />
+              </div>
+            ) : null}
+          </div>
+          <div className="ig-channel-form__column">
+            <TestPanel
+              channel="sms"
+              inputLabel="Deneme SMS'i gidecek numara"
+              inputMode="tel"
+              defaultTo=""
+              steps={['Sağlayıcıya bağlanılıyor', 'Hesap doğrulanıyor', 'SMS gönderiliyor']}
+              disabledReason={smsMissing ? 'Önce seçili sağlayıcının alanlarını doldurun.' : ''}
+              onState={setSmsWire}
+              run={async (to) => api<{ ms: number }>('/api/admin/settings/integrations/sms/test', { method: 'POST', body: JSON.stringify({ to, config: sms }) })}
+            />
+          </div>
         </div>
-        <p className="ig-tip">{SMS_INFO[prov].hint}</p>
-        {prov === 'netgsm' ? (
-          <div className="ig-grid">
-            <Field label="Kullanıcı kodu" value={sms.netgsm.usercode} onChange={(v) => setSms({ ...sms, netgsm: { ...sms.netgsm, usercode: v } })} />
-            <Field label="API şifresi" type="password" value={sms.netgsm.password} saved={sms.netgsm.passwordSet} onChange={(v) => setSms({ ...sms, netgsm: { ...sms.netgsm, password: v } })} />
-            <Field label="Mesaj başlığı" value={sms.netgsm.header} maxLength={11} onChange={(v) => setSms({ ...sms, netgsm: { ...sms.netgsm, header: v } })} hint="En çok 11 karakter" />
-          </div>
-        ) : null}
-        {prov === 'twilio' ? (
-          <div className="ig-grid">
-            <Field label="Account SID" value={sms.twilio.accountSid} onChange={(v) => setSms({ ...sms, twilio: { ...sms.twilio, accountSid: v.trim() } })} />
-            <Field label="Auth Token" type="password" value={sms.twilio.authToken} saved={sms.twilio.authTokenSet} onChange={(v) => setSms({ ...sms, twilio: { ...sms.twilio, authToken: v } })} />
-            <Field label="Gönderen numara" value={sms.twilio.from} onChange={(v) => setSms({ ...sms, twilio: { ...sms.twilio, from: v } })} hint="Örn. +15551234567" />
-          </div>
-        ) : null}
-        {prov === 'webhook' ? (
-          <div className="ig-grid">
-            <Field label="HTTPS adresi" type="url" inputMode="url" value={sms.webhook.url} onChange={(v) => setSms({ ...sms, webhook: { ...sms.webhook, url: v.trim() } })} placeholder="https://…" />
-            <Field label="Erişim anahtarı (isteğe bağlı)" type="password" value={sms.webhook.token} saved={sms.webhook.tokenSet} onChange={(v) => setSms({ ...sms, webhook: { ...sms.webhook, token: v } })} />
-          </div>
-        ) : null}
-        <TestPanel
-          channel="sms"
-          inputLabel="Deneme SMS'i gidecek numara"
-          inputMode="tel"
-          defaultTo=""
-          steps={['Sağlayıcıya bağlanılıyor', 'Hesap doğrulanıyor', 'SMS gönderiliyor']}
-          disabledReason={smsMissing ? 'Önce seçili sağlayıcının alanlarını doldurun.' : ''}
-          onState={setSmsWire}
-          run={async (to) => api<{ ms: number }>('/api/admin/settings/integrations/sms/test', { method: 'POST', body: JSON.stringify({ to, config: sms }) })}
-        />
       </Channel>
   );
 

@@ -25,6 +25,10 @@
   background: var(--admin-card);
   border-radius: 12px;
 }
+.rvi-place > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .rvi-place strong {
   display: block;
   color: var(--admin-text);
@@ -134,7 +138,7 @@
   list-style: none;
   scrollbar-width: thin;
 }
-@media (max-width: 899px) {
+@container (max-width: 720px) {
   .rvi-list {
     grid-template-columns: minmax(0, 1fr);
     max-height: 56vh;
@@ -159,6 +163,7 @@
   cursor: not-allowed;
 }
 .rvi-item {
+  min-width: 0;
   display: grid;
   gap: 8px;
   padding: 12px;
@@ -219,7 +224,7 @@
   border-radius: 12px;
   cursor: pointer;
 }
-@media (max-width: 520px) {
+@container (max-width: 640px) {
   .rvi-item__top {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -230,6 +235,13 @@
   .rvi-del {
     grid-column: 2;
     grid-row: 1 / span 2;
+  }
+  .rvi-place {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .rvi-place > :last-child {
+    grid-column: 2;
+    justify-self: start;
   }
   .rvi-search {
     grid-template-columns: minmax(0, 1fr);
