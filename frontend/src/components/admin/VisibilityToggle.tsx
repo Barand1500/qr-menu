@@ -12,6 +12,7 @@ export default function VisibilityToggle({
   offText = 'Gizle',
   disabled,
   className = '',
+  showBothLabels = false,
 }: {
   checked: boolean;
   onToggle: () => void;
@@ -21,6 +22,7 @@ export default function VisibilityToggle({
   offText?: string;
   disabled?: boolean;
   className?: string;
+  showBothLabels?: boolean;
 }) {
   return (
     <button
@@ -30,13 +32,16 @@ export default function VisibilityToggle({
       aria-label={label}
       title={checked ? 'Gizlemek için dokunun' : 'Göstermek için dokunun'}
       disabled={disabled}
-      className={`vt${checked ? ' is-on' : ''} ${className}`.trim()}
+      className={`vt${checked ? ' is-on' : ''}${showBothLabels ? ' vt--labeled' : ''} ${className}`.trim()}
       onClick={onToggle}
     >
+      {showBothLabels && <span aria-hidden="true" className="vt__side vt__side--off">{offText}</span>}
       <span className="vt__track" aria-hidden="true">
         <span className="vt__knob" />
       </span>
-      <span className="vt__text">{checked ? onText : offText}</span>
+      {showBothLabels
+        ? <span aria-hidden="true" className="vt__side vt__side--on">{onText}</span>
+        : <span className="vt__text">{checked ? onText : offText}</span>}
     </button>
   );
 }
