@@ -377,7 +377,7 @@
 .ap-product {
   position: relative;
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) 128px 184px 44px;
+  grid-template-columns: 68px minmax(0, 1fr) 128px max-content 44px;
   align-items: center;
   gap: 16px;
   padding: 22px 12px;

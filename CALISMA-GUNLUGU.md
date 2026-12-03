@@ -1268,3 +1268,5 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 
 - Ürün listesindeki stok düğmesi, Sınırsız etiketi, stok penceresi ve stok API ucu kaldırıldı. QR ve garson siparişlerinde stok kontrolü, stok düşme, iade ve günlük sıfırlama kaldırıldı. Eski stok değerleri menü görünürlüğünü ve varyant seçimini etkilemez. Eski veritabanı sütunları veri kaybı oluşturmamak için korundu.
 - Doğrulama: Ön yüz ve sunucu tip kontrolü, Şefim, garson, ürün ve menü testleri geçti. Chrome ürün satırı 320, 768 ve 1280 px kontrol edildi. Eski sıfır stoklu ürün ve varyant için regresyon kontrolleri geçti.
+
+- 2026-12-03: Ürün görünürlük düğmesinde iki etiket için alan açıldı. Chrome örneğinde her iki durumda etiketlerin sığdığı ve anahtarın ortada kaldığı ölçüldü.
