@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check, Hash, Plus, Trash2 } from 'lucide-react';
 import { formatMoney } from '@/lib/api';
 import {
   defaultSelections,
@@ -133,7 +133,9 @@ function OptionRows({
   basePrice,
   onPatch,
   onRemove,
+  qtyToggle = false,
 }: {
+  qtyToggle?: boolean;
   options: ProductOption[];
   namePlaceholder: string;
   pricing: 'replace' | 'add';
@@ -176,6 +178,18 @@ function OptionRows({
           )}
           {!readOnly ? (
             <div className="pv-levels__opt-actions">
+              {qtyToggle && (
+                <button
+                  type="button"
+                  className="pv-levels__default"
+                  aria-label="Adetli (miktarlı) seçim"
+                  aria-pressed={Boolean(o.quantitative)}
+                  title="Adetli: müşteri birden fazla ekleyebilir"
+                  onClick={() => onPatch(oi, { quantitative: !o.quantitative })}
+                >
+                  <Hash size={15} aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 className="pv-levels__default"
@@ -398,6 +412,18 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
     patchExtra(extraGi, { options: nextOpts });
   }
 
+  function addExtraGroup() {
+    const group = emptyGroup({ type: 'multi', name: '', pricing: 'add', required: false, options: [emptyOption({ name: '' })] });
+    commit(parts.level1, parts.level2, [...parts.extras, group]);
+    setExtraId(group.id);
+    setActive('options');
+  }
+
+  function removeExtraGroup(gi: number) {
+    commit(parts.level1, parts.level2, parts.extras.filter((_, i) => i !== gi));
+    setExtraId('');
+  }
+
   const level1 = parts.level1;
   const extraIndex = Math.max(0, parts.extras.findIndex((g) => g.id === extraId));
   const primaryExtra = parts.extras[extraIndex] || null;
@@ -411,9 +437,12 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
   };
 
   const stepMeta = STEPS.find((s) => s.key === active)!;
+  const previewParent = active === 'level2' && !readOnly ? currentParent?.id : undefined;
   const previewSelections = defaultSelections(groups.map((group) => ({
     ...group,
-    options: group.options.filter((option) => option.name.trim()),
+    options: group.options
+      .filter((option) => option.name.trim())
+      .map((option) => (previewParent && group.id === level1?.id ? { ...option, isDefault: option.id === previewParent } : option)),
   })));
 
   return (
@@ -521,23 +550,49 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
 
             {active === 'options' ? (
               <>
-                {parts.extras.length > 1 ? (
+                {(parts.extras.length > 1 || !readOnly) && (
+                  <div className="pv-levels__groups" role="group" aria-label="Seçenek grupları">
+                    {parts.extras.map((g, i) => (
+                      <button key={g.id} type="button" aria-pressed={i === extraIndex} onClick={() => setExtraId(g.id)}>
+                        {g.name.trim() || 'Adsız grup'}
+                      </button>
+                    ))}
+                    {!readOnly && (
+                      <button type="button" className="is-add" onClick={addExtraGroup}>
+                        <Plus size={15} aria-hidden="true" /> Grup
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className="pv-levels__group-fields">
                   <label className="pv-levels__field">
-                    <span>Seçenek grubu</span>
-                    <select value={primaryExtra?.id} onChange={(e) => setExtraId(e.target.value)}>
-                      {parts.extras.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                    </select>
+                    <span>Başlık</span>
+                    <input
+                      readOnly={readOnly}
+                      value={primaryExtra?.name ?? ''}
+                      onChange={(e) => patchExtra(extraIndex, { name: e.target.value })}
+                      placeholder="Örn. Aroma, Kuruyemiş"
+                    />
                   </label>
-                ) : null}
-                <label className="pv-levels__field">
-                  <span>Başlık</span>
-                  <input
-                    readOnly={readOnly}
-                    value={primaryExtra?.name ?? ''}
-                    onChange={(e) => patchExtra(extraIndex, { name: e.target.value })}
-                    placeholder="Seçenekler"
-                  />
-                </label>
+                  <label className="pv-levels__field pv-levels__max">
+                    <span>En fazla</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={99}
+                      inputMode="numeric"
+                      readOnly={readOnly}
+                      value={primaryExtra?.maxTotalQty || ''}
+                      placeholder="Sınırsız"
+                      onChange={(e) => patchExtra(extraIndex, { maxTotalQty: Math.max(0, Math.min(99, Math.floor(Number(e.target.value) || 0))) })}
+                    />
+                  </label>
+                  {!readOnly && primaryExtra && (
+                    <button type="button" className="pv-levels__opt-del pv-levels__group-del" aria-label="Bu grubu sil" title="Bu grubu sil" onClick={() => removeExtraGroup(extraIndex)}>
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
                 <OptionRows
                   readOnly={readOnly}
                   currency={currency}
@@ -545,6 +600,7 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
                   options={primaryExtra?.options || []}
                   namePlaceholder="Örn. Ekstra peynir"
                   pricing={primaryExtra?.pricing === 'replace' ? 'replace' : 'add'}
+                  qtyToggle
                   onPatch={(oi, patch) => patchOption('extra', oi, patch, extraIndex)}
                   onRemove={(oi) => removeOption('extra', oi, extraIndex)}
                 />
@@ -568,23 +624,19 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
                 [
                   { key: 'level1' as const, g: level1, fallback: '1. Seviye' },
                   { key: 'level2' as const, g: level2, fallback: '2. Seviye' },
-                  {
-                    key: 'options' as const,
-                    g: primaryExtra,
-                    fallback: 'Seçenekler',
-                  },
-                ] as const
+                  ...(parts.extras.length ? parts.extras : [null]).map((g) => ({ key: 'options' as const, g, fallback: 'Seçenekler' })),
+                ]
               ).map(({ key, g, fallback }) => {
                 const named = (g?.options || []).filter((o) => o.name.trim());
                 const selected = new Set(g ? previewSelections[g.id]?.map((pick) => pick.optionId) : []);
                 return (
                   <div
-                    key={key}
+                    key={g?.id ?? key}
                     className={`pv-levels__preview-block${
-                      active === key ? ' is-focus' : ''
+                      active === key && (key !== 'options' || !g || g === primaryExtra) ? ' is-focus' : ''
                     }`}
                   >
-                    <span>{g?.name?.trim() || fallback}</span>
+                    <span>{g?.name?.trim() || fallback}{key === 'options' && g?.maxTotalQty ? ` · en fazla ${g.maxTotalQty}` : ''}</span>
                     {named.length ? (
                       <div className="pv-levels__preview-chips">
                         {named.map((o) => (
@@ -597,7 +649,7 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
                             {readOnly
                               ? ' · ' + formatPriceDifference(o.price, g?.pricing ?? 'add', basePrice, currency)
                               : o.price ? ' · ' + formatPriceDifference(o.price, 'add', basePrice, currency) : ''}
-                            {readOnly && o.quantitative ? ' · Miktarlı' : ''}
+                            {o.quantitative ? ' · Adetli' : ''}
                             {readOnly && !o.isActive ? ' · Pasif' : ''}
                           </em>
                         ))}

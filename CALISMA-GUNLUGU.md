@@ -1351,3 +1351,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 ## 2026-12-04 — Göster/Gizle anahtarı her yerde aynı
 - Ürünlerdeki "Gizle [anahtar] Göster" görünümü `VisibilityToggle` için varsayılan yapıldı; Gruplar, Vitrin, İletişim Kartı ve Tema (Sofra) ayarları da aynı görünür. Yükseklik 44 px ortak CSS'e alındı, ürünlerdeki ayrı kural kaldırıldı.
 - Doğrulama: tsc temiz. Sayfalar ekranda tek tek açılıp bakılmadı.
+
+## 2026-12-04 — Varyant penceresi: önizleme ve birden çok seçenek grubu
+- Önizleme: 2. seviyede bir 1. seviye seçeneği (ör. 1.5 Tabak) düzenlenirken önizlemede o seçenek seçili sayılıyor, böylece onun varsayılanı görünüyor (önceden hep 1. seviyenin varsayılanına göre gösteriyordu).
+- Seçenekler sekmesi: Şefim'deki gibi birden çok grup (Aroma, Kuruyemiş…) eklenip silinebiliyor; her grupta başlık, "En fazla" (boş = sınırsız) ve seçenek başına "adetli" (#) düğmesi var. Önizleme tüm grupları gösteriyor. Veri modeli ve sunucu zaten `maxTotalQty`/`quantitative` destekliyordu; müşteri menüsü değişmedi.
+- Doğrulama: tsc temiz. Pencere ekranda açılıp denenmedi.

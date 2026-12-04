@@ -595,3 +595,51 @@
     min-height: 44px;
   }
 }
+
+/* Seçenek grupları (Aroma, Kuruyemiş…): her biri ayrı başlık, sınır ve adetli seçim */
+.pv-levels__groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pv-levels__groups button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--admin-text);
+  background: var(--admin-card);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.pv-levels__groups button[aria-pressed='true'] {
+  color: var(--admin-accent-text);
+  background: var(--admin-accent-soft);
+  border-color: var(--admin-accent);
+}
+.pv-levels__groups .is-add {
+  color: var(--admin-accent);
+  border-style: dashed;
+}
+.pv-levels__group-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+.pv-levels__group-del {
+  min-height: 2.65rem;
+}
+.pv-levels__editor.is-readonly .pv-levels__group-fields {
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
+}
+@media (pointer: coarse) {
+  .pv-levels__groups button {
+    min-height: 44px;
+  }
+}
