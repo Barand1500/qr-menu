@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Check, Layers3, Loader2, X } from 'lucide-react';
 import AdminOverlay from '@/components/admin/AdminOverlay';
-import { api, formatMoney } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { ProductOptionGroup } from '@/lib/productOptions';
 import ProductVariantsLevels from '@/pages/admin/ProductVariantsLevels';
 import type { Product } from './types';
@@ -107,38 +107,11 @@ export default function ProductVariantsModal({
           </button>
         </header>
         <div className="pv-modal__body" inert={saving}>
-          {readOnly ? (
-            <div className="pv-readonly">
-              <p className="pv-readonly__price">{formatMoney(product.price, product.currency)}</p>
-              {groups.length === 0 && <p>Bu üründe varyant veya ekstra yok.</p>}
-              {groups.map((group) => {
-                const parent = group.parentOptionId && groups
-                  .flatMap((item) => item.options)
-                  .find((option) => option.id === group.parentOptionId);
-                return (
-                  <section key={group.id}>
-                    <h3>{group.name}</h3>
-                    {parent && <p>{parent.name} seçildiğinde</p>}
-                    <ul>
-                      {group.options.map((option) => (
-                        <li key={option.id}>
-                          <span>{option.name}{option.quantitative ? ' · Miktarlı' : ''}{!option.isActive ? ' · Pasif' : ''}</span>
-                          <strong>
-                            {group.pricing === 'add' && option.price > 0 ? '+' : ''}
-                            {formatMoney(option.price, product.currency)}
-                          </strong>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
-          ) : <ProductVariantsLevels groups={groups} onUpdateGroups={(next) => {
+          <ProductVariantsLevels groups={groups} readOnly={readOnly} currency={readOnly ? product.currency : undefined} onUpdateGroups={(next) => {
             setGroups(next);
             setDirty(true);
             setError('');
-          }} />}
+          }} />
         </div>
         {!readOnly && <footer className="pv-modal__footer">
           {error ? <p className="pv-modal__error" role="alert">{error}</p> : null}

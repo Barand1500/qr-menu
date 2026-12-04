@@ -12,6 +12,8 @@ type LevelKey = 'level1' | 'level2' | 'options';
 
 type Props = {
   groups: ProductOptionGroup[];
+  readOnly?: boolean;
+  currency?: Parameters<typeof formatMoney>[1];
   onUpdateGroups: (next: ProductOptionGroup[]) => void;
 };
 
@@ -93,19 +95,23 @@ function OptionRows({
   options,
   namePlaceholder,
   pricing,
+  readOnly,
+  symbol,
   onPatch,
   onRemove,
 }: {
   options: ProductOption[];
   namePlaceholder: string;
   pricing: 'replace' | 'add';
+  readOnly: boolean;
+  symbol: string;
   onPatch: (oi: number, patch: Partial<ProductOption>) => void;
   onRemove: (oi: number) => void;
 }) {
   if (!options.length) {
     return (
       <div className="pv-levels__opt-empty">
-        Henüz seçenek yok. Aşağıdan ekleyebilirsin.
+        Henüz seçenek yok.{!readOnly && ' Aşağıdan ekleyebilirsin.'}
       </div>
     );
   }
@@ -115,11 +121,13 @@ function OptionRows({
       <div className="pv-levels__opt-head" aria-hidden>
         <span>Ad</span>
         <span>Fiyat</span>
-        <span />
+        {!readOnly && <span />}
       </div>
       {options.map((o, oi) => (
         <div key={o.id} className="pv-levels__opt">
           <input
+            aria-label="Seçenek adı"
+            readOnly={readOnly}
             value={o.name}
             onChange={(e) => onPatch(oi, { name: e.target.value })}
             placeholder={namePlaceholder}
@@ -136,27 +144,28 @@ function OptionRows({
             <input
               type="number"
               step="0.01"
+              readOnly={readOnly}
               value={o.price}
               onChange={(e) => onPatch(oi, { price: Number(e.target.value) || 0 })}
               aria-label="Fiyat"
             />
-            <em>₺</em>
+            <em>{symbol}</em>
           </label>
-          <button
+          {!readOnly && <button
             type="button"
             className="pv-levels__opt-del"
             onClick={() => onRemove(oi)}
             aria-label="Sil"
           >
             <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          </button>}
         </div>
       ))}
     </div>
   );
 }
 
-export default function ProductVariantsLevels({ groups, onUpdateGroups }: Props) {
+export default function ProductVariantsLevels({ groups, readOnly = false, currency, onUpdateGroups }: Props) {
   const [branchId, setBranchId] = useState('');
   const [extraId, setExtraId] = useState('');
   const [active, setActive] = useState<LevelKey>('level1');
@@ -164,12 +173,20 @@ export default function ProductVariantsLevels({ groups, onUpdateGroups }: Props)
   const parts = useMemo(() => partitionGroups(groups), [groups]);
 
   const parentOptions = parts.level1?.options.filter((o) => o.name.trim()) ?? [];
-  const branchChoices = [
+  const readOnlySecondLevels = readOnly
+    ? [parts.level2, ...parts.leftoverSingles, ...parts.branches].filter((group): group is ProductOptionGroup => group !== null)
+    : [];
+  const branchChoices = readOnly ? readOnlySecondLevels.map((group) => {
+    const parent = parentOptions.find((option) => option.id === group.parentOptionId);
+    return { id: group.id, name: parent ? parent.name + ' · ' + group.name : group.name };
+  }) : [
     ...(parts.level2 ? [{ id: '', name: parts.level2.name || 'Bağımsız seçim' }] : []),
     ...parentOptions,
   ];
   const currentParent = branchChoices.find((o) => o.id === branchId) ?? branchChoices[0];
-  const level2 = currentParent?.id
+  const level2 = readOnly
+    ? readOnlySecondLevels.find((group) => group.id === currentParent?.id) ?? null
+    : currentParent?.id
     ? parts.branches.find((g) => g.parentOptionId === currentParent.id) ?? null
     : parts.level2;
 
@@ -213,6 +230,7 @@ export default function ProductVariantsLevels({ groups, onUpdateGroups }: Props)
     nextExtras: ProductOptionGroup[],
     nextBranches = parts.branches
   ) {
+    if (readOnly) return;
     const mainGroups = [nextL1, nextL2, ...parts.leftoverSingles];
     const parentIds = new Set(mainGroups.flatMap((group) => group?.options.map((option) => option.id) ?? []));
     const linkedGroups = nextBranches.filter((group) => group.parentOptionId && parentIds.has(group.parentOptionId));
@@ -344,14 +362,16 @@ export default function ProductVariantsLevels({ groups, onUpdateGroups }: Props)
 
   const counts: Record<LevelKey, number> = {
     level1: countNamed(level1?.options),
-    level2: countNamed(parts.level2?.options) + parts.branches.reduce((n, g) => n + countNamed(g.options), 0),
+    level2: readOnly
+      ? readOnlySecondLevels.reduce((n, g) => n + countNamed(g.options), 0)
+      : countNamed(parts.level2?.options) + parts.branches.reduce((n, g) => n + countNamed(g.options), 0),
     options: parts.extras.reduce((n, g) => n + countNamed(g.options), 0),
   };
 
   const stepMeta = STEPS.find((s) => s.key === active)!;
 
   return (
-    <div className="pv-levels__editor">
+    <div className={`pv-levels__editor${readOnly ? ' is-readonly' : ''}`}>
         <nav className="pv-levels__tabs" aria-label="Seviyeler">
           {STEPS.map((s) => (
             <button
@@ -382,38 +402,41 @@ export default function ProductVariantsLevels({ groups, onUpdateGroups }: Props)
                 <label className="pv-levels__field">
                   <span>Başlık</span>
                   <input
+                    readOnly={readOnly}
                     value={level1?.name ?? ''}
                     onChange={(e) => patchLevel1({ name: e.target.value })}
                     placeholder="1. Seviye"
                   />
                 </label>
                 <OptionRows
+                  readOnly={readOnly}
+                  symbol={currency?.symbol ?? '₺'}
                   options={level1?.options || []}
                   namePlaceholder="Örn. Açık çay"
                   pricing={level1?.pricing === 'add' ? 'add' : 'replace'}
                   onPatch={(oi, patch) => patchOption('level1', oi, patch)}
                   onRemove={(oi) => removeOption('level1', oi)}
                 />
-                <button
+                {!readOnly && <button
                   type="button"
                   className="pv-levels__add"
                   onClick={() => addOption('level1')}
                 >
                   <Plus className="w-4 h-4" />
                   Ekle
-                </button>
+                </button>}
               </>
             ) : null}
 
             {active === 'level2' && !currentParent ? (
-              <p className="pv-levels__opt-empty">Önce 1. seviyeye bir seçenek ekleyin.</p>
+              <p className="pv-levels__opt-empty">{readOnly ? 'Henüz seçenek yok.' : 'Önce 1. seviyeye bir seçenek ekleyin.'}</p>
             ) : null}
 
             {active === 'level2' && currentParent ? (
               <>
                 {branchChoices.length ? (
                   <label className="pv-levels__field">
-                    <span>1. seviye seçeneği</span>
+                    <span>{readOnly ? 'Seçenek grubu' : '1. seviye seçeneği'}</span>
                     <select value={currentParent?.id ?? ''} onChange={(e) => setBranchId(e.target.value)}>
                       {branchChoices.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                     </select>
@@ -422,26 +445,29 @@ export default function ProductVariantsLevels({ groups, onUpdateGroups }: Props)
                 <label className="pv-levels__field">
                   <span>Başlık</span>
                   <input
+                    readOnly={readOnly}
                     value={level2?.name ?? ''}
                     onChange={(e) => patchLevel2({ name: e.target.value })}
                     placeholder="2. Seviye"
                   />
                 </label>
                 <OptionRows
+                  readOnly={readOnly}
+                  symbol={currency?.symbol ?? '₺'}
                   options={level2?.options || []}
                   namePlaceholder="Örn. Şekerli"
                   pricing={level2?.pricing === 'add' ? 'add' : 'replace'}
                   onPatch={(oi, patch) => patchOption('level2', oi, patch)}
                   onRemove={(oi) => removeOption('level2', oi)}
                 />
-                <button
+                {!readOnly && <button
                   type="button"
                   className="pv-levels__add"
                   onClick={() => addOption('level2')}
                 >
                   <Plus className="w-4 h-4" />
                   Ekle
-                </button>
+                </button>}
               </>
             ) : null}
 
@@ -458,26 +484,29 @@ export default function ProductVariantsLevels({ groups, onUpdateGroups }: Props)
                 <label className="pv-levels__field">
                   <span>Başlık</span>
                   <input
+                    readOnly={readOnly}
                     value={primaryExtra?.name ?? ''}
                     onChange={(e) => patchExtra(extraIndex, { name: e.target.value })}
                     placeholder="Seçenekler"
                   />
                 </label>
                 <OptionRows
+                  readOnly={readOnly}
+                  symbol={currency?.symbol ?? '₺'}
                   options={primaryExtra?.options || []}
                   namePlaceholder="Örn. Ekstra peynir"
                   pricing={primaryExtra?.pricing === 'replace' ? 'replace' : 'add'}
                   onPatch={(oi, patch) => patchOption('extra', oi, patch, extraIndex)}
                   onRemove={(oi) => removeOption('extra', oi, extraIndex)}
                 />
-                <button
+                {!readOnly && <button
                   type="button"
                   className="pv-levels__add"
                   onClick={() => addOption('extra', extraIndex)}
                 >
                   <Plus className="w-4 h-4" />
                   Ekle
-                </button>
+                </button>}
               </>
             ) : null}
           </section>
@@ -514,7 +543,9 @@ export default function ProductVariantsLevels({ groups, onUpdateGroups }: Props)
                             className={active === key && i === 0 ? 'is-on' : undefined}
                           >
                             {o.name}
-                            {o.price ? ` · ${formatMoney(o.price)}` : ''}
+                            {o.price ? ` · ${formatMoney(o.price, currency)}` : ''}
+                            {readOnly && o.quantitative ? ' · Miktarlı' : ''}
+                            {readOnly && !o.isActive ? ' · Pasif' : ''}
                           </em>
                         ))}
                       </div>
