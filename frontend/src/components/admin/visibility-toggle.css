@@ -76,6 +76,7 @@
   display: inline-grid;
   grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
   width: 112px;
+  min-height: 44px;
   gap: 3px;
   padding: 0 4px;
   font-size: 10px;

@@ -1347,3 +1347,7 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Amaç: Anahtarı olmayan işletme de fotoğraftan menü kurabilsin.
 - Değişiklik: `tesseract.js@5` eklendi (frontend). `src/lib/menuOcr.ts`: fotoğrafı tarayıcıda Türkçe yazı tanımayla okuyor, "Ad .... 123 TL" satırlarını ürüne, fiyatsız kısa satırları grup başlığına çeviriyor. Anahtar varsa OpenAI (sunucu) kullanılır, yoksa bu yol. Ayrıca "Fotoğrafsız, elle gir" seçeneği eklendi. Tesseract dil dosyasını ilk kullanımda CDN'den (jsdelivr) indiriyor; fotoğraf hiçbir yere gönderilmiyor.
 - Doğrulama: tsc/vite build temiz; test menü görselinde 8 ürün okundu, bazı fiyatlarda ₺ işareti "8" okunup "1238" çıktı (kontrol adımında düzeltilebiliyor). Gerçek menü fotoğrafıyla ve telefonda denenmedi.
+
+## 2026-12-04 — Göster/Gizle anahtarı her yerde aynı
+- Ürünlerdeki "Gizle [anahtar] Göster" görünümü `VisibilityToggle` için varsayılan yapıldı; Gruplar, Vitrin, İletişim Kartı ve Tema (Sofra) ayarları da aynı görünür. Yükseklik 44 px ortak CSS'e alındı, ürünlerdeki ayrı kural kaldırıldı.
+- Doğrulama: tsc temiz. Sayfalar ekranda tek tek açılıp bakılmadı.

@@ -483,10 +483,6 @@
   opacity: 0.55;
 }
 
-.ap-product__controls .vt {
-  min-height: 44px;
-}
-
 .ap-product.is-hidden .ap-product__photo {
   opacity: 0.6;
   filter: grayscale(0.6);

@@ -183,7 +183,6 @@ export default function ProductRow({
             Varyant
           </button>
           <VisibilityToggle
-            showBothLabels
             checked={p.isActive}
             label={`${p.name} menüde görünür`}
             disabled={busy}

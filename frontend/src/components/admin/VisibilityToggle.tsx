@@ -2,7 +2,7 @@ import './visibility-toggle.css';
 
 /**
  * "Menüde göster / gizle" anahtarı. Çerçeveli hap + kaydıraç: tıklanabilir olduğu açıkça belli olur.
- * Durum yalnızca renkle değil, metinle de söylenir.
+ * Durum yalnızca renkle değil, metinle de söylenir. Her yerde aynı görünüm: "Gizle [anahtar] Göster".
  */
 export default function VisibilityToggle({
   checked,
@@ -12,7 +12,7 @@ export default function VisibilityToggle({
   offText = 'Gizle',
   disabled,
   className = '',
-  showBothLabels = false,
+  showBothLabels = true,
 }: {
   checked: boolean;
   onToggle: () => void;
