@@ -27,11 +27,11 @@ export default function IngredientSuggestionsField({ suggestionsEnabled, value, 
   const end = nextComma < 0 ? value.length : nextComma;
   const query = nameKey(value.slice(start, caret));
   const existing = new Set(parseIngredientsList(value.slice(0, start) + value.slice(end)).map(nameKey));
-  const matches = open && suggestionsEnabled && query
+  const matches = open && suggestionsEnabled && query.length >= 2
     ? pool.filter(({ name }) => {
         const key = nameKey(name);
         return key !== query && !existing.has(key) && key.includes(query);
-      }).sort((a, b) => Number(nameKey(b.name).startsWith(query)) - Number(nameKey(a.name).startsWith(query))).slice(0, 5)
+      }).sort((a, b) => Number(nameKey(b.name).startsWith(query)) - Number(nameKey(a.name).startsWith(query))).slice(0, 3)
     : [];
   const activeIndex = Math.min(selected, matches.length - 1);
 
@@ -99,7 +99,7 @@ export default function IngredientSuggestionsField({ suggestionsEnabled, value, 
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => accept(item.name)}
             >
-              {item.name}
+              <span>{item.name}</span>
               {index === activeIndex && <kbd aria-hidden="true">Tab</kbd>}
             </button>
           ))}

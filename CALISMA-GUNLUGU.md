@@ -1285,3 +1285,5 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 
 - Ürün penceresindeki İçindekiler alanı yazarken havuzdan en fazla beş eşleşme gösterir. Tab veya tıklama yazılan parçayı tamamlar ve diğer malzemeleri korur. Ok tuşları öneri seçer, Escape listeyi kapatır.
 - Tip kontrolü ve Chrome örneğinde 320, 768, 1280 px genişliklerde Tab, tıklama ve yatay taşma kontrolleri geçti.
+
+- 2026-12-04: İçindekiler önerileri en az iki karakterle açılır. Liste ilk üç sonuçla sınırlandı ve daha kompakt hale getirildi. Tip kontrolü ve Chrome’da 320, 768, 1280 px genişliklerde eşik, sonuç sayısı ve Tab kontrolleri geçti.
