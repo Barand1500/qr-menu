@@ -99,12 +99,11 @@ export default function ProductRow({
       className={`ap-product${!p.isActive ? ' is-hidden' : ''}${field === 'name' ? ' is-renaming' : ''}`}
       data-product-row={p.id}
       onContextMenu={(e) => {
-        if (!p.sefimLocked && !(e.target as HTMLElement).closest('input')) onActions(p, e);
+        if (!(e.target as HTMLElement).closest('input')) onActions(p, e);
       }}
       onDoubleClick={(e) => {
         if ((e.target as HTMLElement).closest('button,input,form')) return;
-        if (p.sefimLocked) onVariants(p);
-        else onEdit(p);
+        onEdit(p);
       }}
     >
       <div className="ap-product__photo">
@@ -113,7 +112,7 @@ export default function ProductRow({
           cover={p.imageUrl}
           images={p.images}
           busy={imageBusy}
-          disabled={editDisabled}
+          disabled={busy}
           onUpload={onUpload}
           onOrder={onImageOrder}
           onRemove={onImageRemove}
@@ -129,16 +128,16 @@ export default function ProductRow({
             className="ap-product__name"
             disabled={busy}
             aria-haspopup={p.sefimLocked ? 'dialog' : undefined}
-            onClick={() => p.sefimLocked ? onVariants(p) : start('name')}
+            onClick={() => p.sefimLocked ? onEdit(p) : start('name')}
           >
             {p.name}
           </button>
         )}
         <div className="ap-product__notes">
           {p.sefimLocked && (
-            <span title="Eşitleme açıkken bu ürün Şefim’den düzenlenir">
+            <span title="Grup, ad, fiyat ve varyant Şefim’den yönetilir">
               <LockKeyhole size={12} aria-hidden="true" />
-              Şefim · Salt okunur
+              Şefim
             </span>
           )}
           {!p.isValid && <span className="is-warning">Kontrol gerekli</span>}
@@ -187,14 +186,14 @@ export default function ProductRow({
             showBothLabels
             checked={p.isActive}
             label={`${p.name} menüde görünür`}
-            disabled={editDisabled}
+            disabled={busy}
             onToggle={() => onToggle(p)}
           />
         </div>
       </div>
       <button
         className="ag-icon ap-product__more"
-        disabled={editDisabled}
+        disabled={busy}
         aria-label={`${p.name} işlemleri`}
         onClick={(e) => onActions(p, e)}
       >

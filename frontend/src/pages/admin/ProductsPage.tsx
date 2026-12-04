@@ -317,10 +317,6 @@ export default function ProductsPage() {
     initial: 'general' | 'image' = 'general',
   ) {
     if (lock.current) return;
-    if (product.sefimLocked) {
-      setNotice({ error: true, text: 'Eşitleme açıkken bu ürün Şefim’den düzenlenir.' });
-      return;
-    }
     setActions(null);
     setNotice(null);
     setEditing(product);
@@ -609,12 +605,14 @@ export default function ProductsPage() {
     if (!begin()) return;
     setFormError('');
     try {
-      const price = priceValue(form.price);
-      if (!form.translations.tr?.name.trim())
+      const sefimLocked = editing?.sefimLocked === true;
+      const { groupId, price: rawPrice, currencyId, isActive, ...localForm } = form;
+      const price = priceValue(rawPrice);
+      if (!sefimLocked && !form.translations.tr?.name.trim())
         throw new Error('Ürün adını yazın.');
-      if (!groups.some((g) => String(g.id) === form.groupId))
+      if (!sefimLocked && !groups.some((g) => String(g.id) === groupId))
         throw new Error('Bir grup seçin.');
-      if (!form.price.trim() || !Number.isFinite(price) || price < 0)
+      if (!sefimLocked && (!rawPrice.trim() || !Number.isFinite(price) || price < 0))
         throw new Error('Geçerli bir fiyat yazın.');
       for (const [label, value] of [
         ['Hazırlanma süresi', form.prepTimeMinutes],
@@ -631,17 +629,15 @@ export default function ProductsPage() {
       }
       validateFiles(pending.map((p) => p.file));
       const payload = {
-        ...form,
-        groupId: Number(form.groupId),
-        price,
-        currencyId: form.currencyId ? Number(form.currencyId) : null,
+        ...localForm,
+        ...(!sefimLocked && { groupId: Number(groupId), price, currencyId: currencyId ? Number(currencyId) : null, isActive }),
         prepTimeMinutes: form.prepTimeMinutes
           ? Number(form.prepTimeMinutes)
           : null,
         calories: form.calories ? Number(form.calories) : null,
         translations: languages.map((l) => ({
           languageId: l.id,
-          name: form.translations[l.code]?.name || '',
+          ...(!sefimLocked && { name: form.translations[l.code]?.name || '' }),
           description: form.translations[l.code]?.description || '',
           ingredients: form.translations[l.code]?.ingredients || '',
           allergens: form.translations[l.code]?.allergens || '',
@@ -815,7 +811,7 @@ export default function ProductsPage() {
   }
   function openActions(product: Product, e: MouseEvent<HTMLElement>) {
     e.preventDefault();
-    if (busy || product.sefimLocked) return;
+    if (busy) return;
     const box = e.currentTarget.getBoundingClientRect();
     setActions({
       product,
@@ -1195,17 +1191,19 @@ export default function ProductsPage() {
               )}
               Menüde {actions.product.isActive ? 'gizle' : 'göster'}
             </button>
-            <button
-              className="is-danger"
-              onClick={() => {
-                setDeleteTarget(actions.product);
-                setDeleteError('');
-                setActions(null);
-              }}
-            >
-              <Trash2 size={18} />
-              Ürünü sil
-            </button>
+            {!actions.product.sefimLocked && (
+              <button
+                className="is-danger"
+                onClick={() => {
+                  setDeleteTarget(actions.product);
+                  setDeleteError('');
+                  setActions(null);
+                }}
+              >
+                <Trash2 size={18} />
+                Ürünü sil
+              </button>
+            )}
           </div>
         )}
       </GroupsDialog>
@@ -1226,6 +1224,7 @@ export default function ProductsPage() {
       <ProductModal
         open={modalOpen}
         mode={editing ? 'edit' : 'create'}
+        sefimLocked={editing?.sefimLocked}
         initialTab={tab}
         error={formError}
         languages={languages}

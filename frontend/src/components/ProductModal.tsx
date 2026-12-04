@@ -226,6 +226,7 @@ function ProductFeaturesEditor({
 interface ProductModalProps {
   open: boolean;
   mode: 'create' | 'edit';
+  sefimLocked?: boolean;
   languages: Language[];
   currencies: {
     id: number;
@@ -258,6 +259,7 @@ interface ProductModalProps {
 export default function ProductModal({
   open,
   mode,
+  sefimLocked = false,
   languages,
   currencies,
   groups,
@@ -442,7 +444,7 @@ export default function ProductModal({
               <div className="flex items-start gap-3 min-w-0">
                 <div className="min-w-0">
                   <p className="pe-eyebrow">
-                    {mode === 'edit' ? 'MENÜNÜZDEN' : 'MENÜYE EKLE'}
+                    {sefimLocked ? 'ŞEFİM' : mode === 'edit' ? 'MENÜNÜZDEN' : 'MENÜYE EKLE'}
                   </p>
                   <h2 className="text-xl font-bold text-[var(--admin-text)]">
                     {mode === 'edit' ? 'Ürünü düzenle' : 'Yeni ürün'}
@@ -536,26 +538,31 @@ export default function ProductModal({
             <fieldset disabled={saving} className="min-w-0">
               {activeTab === 'general' && (
                 <div className="pe-form">
-                  <ProductNameField
-                    onResolvingChange={setRecipeLoading}
-                    value={trTranslation.name}
-                    productId={productId}
-                    disabled={saving}
-                    onChange={(name) => changeName(name)}
-                    onSelect={(suggestion) =>
-                      changeName(suggestion.name, suggestion)
-                    }
-                  />
+                  {sefimLocked ? (
+                    <Input label="Ürün adı" value={trTranslation.name} readOnly />
+                  ) : (
+                    <ProductNameField
+                      onResolvingChange={setRecipeLoading}
+                      value={trTranslation.name}
+                      productId={productId}
+                      disabled={saving}
+                      onChange={(name) => changeName(name)}
+                      onSelect={(suggestion) =>
+                        changeName(suggestion.name, suggestion)
+                      }
+                    />
+                  )}
                   <div className="pe-primary-grid">
                     <Select
                       label="Grubu"
+                      disabled={sefimLocked}
                       value={form.groupId}
                       options={groupOptions}
                       onChange={(event) =>
                         onFormChange({ ...form, groupId: event.target.value })
                       }
                     />
-                    <fieldset className="pe-price">
+                    <fieldset className="pe-price" disabled={sefimLocked}>
                       <legend>Fiyat</legend>
                       <input
                         aria-label="Fiyat"
@@ -778,14 +785,18 @@ export default function ProductModal({
                   />
                   {currentLang && (
                     <div className="space-y-4 float-field-stack">
-                      <TranslatableInput
-                        key={`name-${currentLang.code}`}
-                        label="Ürün adı"
-                        sourceText={trTranslation.name}
-                        targetLang={currentLang.code}
-                        value={currentTranslation.name}
-                        onChange={(val) => updateTranslation('name', val)}
-                      />
+                      {sefimLocked ? (
+                        <Input label="Ürün adı" value={currentTranslation.name} readOnly />
+                      ) : (
+                        <TranslatableInput
+                          key={`name-${currentLang.code}`}
+                          label="Ürün adı"
+                          sourceText={trTranslation.name}
+                          targetLang={currentLang.code}
+                          value={currentTranslation.name}
+                          onChange={(val) => updateTranslation('name', val)}
+                        />
+                      )}
                       <TranslatableTextarea
                         key={`desc-${currentLang.code}`}
                         label="Açıklama"

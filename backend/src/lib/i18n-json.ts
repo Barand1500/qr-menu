@@ -210,7 +210,7 @@ export function mergeProductI18n(
   existing: unknown,
   items: {
     languageId: number;
-    name: string;
+    name?: string;
     description?: string;
     ingredients?: string;
     allergens?: string;
@@ -223,7 +223,7 @@ export function mergeProductI18n(
     if (!code) continue;
     map[code] = {
       ...map[code],
-      name: item.name,
+      name: item.name ?? map[code]?.name,
       description: item.description ?? map[code]?.description,
       ingredients: item.ingredients ?? map[code]?.ingredients,
       allergens: item.allergens ?? map[code]?.allergens,

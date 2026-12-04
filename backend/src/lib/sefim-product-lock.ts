@@ -3,7 +3,7 @@ import { normalizeSettings } from './sefim-sync.js';
 
 export const SEFIM_PRODUCT_LOCKED = {
   code: 'SEFIM_PRODUCT_LOCKED',
-  message: 'Şefim eşitlemesi açıkken bağlı ürünler Şefim’den düzenlenir.',
+  message: 'Şefim eşitlemesi açıkken bağlı ürünün katalog alanları Şefim’den yönetilir.',
 };
 
 export async function lockedSefimProductIds(restaurantId: number, productIds?: number[]): Promise<Set<number>> {

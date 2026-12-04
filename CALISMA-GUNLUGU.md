@@ -1249,7 +1249,7 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 
 1. Uygulandı — Ürün görünürlüğü kutusunun boyutu sabit. Solda Gizle, ortada anahtar, sağda Göster.
 2. Uygulandı — Sınırsız etiketi dahil stok yönetimini kaldır.
-3. Bekliyor — Şefim ürünlerini standart tasarımla aç. Grup, ad, varyant ve fiyat salt okunur. Görsel ve hazırlanma gibi yerel alanlar düzenlenebilir.
+3. Uygulandı — Şefim ürünlerini standart tasarımla aç. Grup, ad, varyant ve fiyat salt okunur. Görsel ve hazırlanma gibi yerel alanlar düzenlenebilir.
 4. Uygulandı — İçindekiler alanı yazarken içerik havuzundan önerir. Tab öneriyi ekler.
 5. Uygulandı — Ürün penceresinde öne çıkarma, kapatma düğmesinin yanında açıklamalı yıldız.
 6. Bekliyor — Admin varyantlarında varsayılan seçim. Şefim varsayılanlarını aktar ve müşteri tarafında başlangıçta seç.
@@ -1287,3 +1287,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Tip kontrolü ve Chrome örneğinde 320, 768, 1280 px genişliklerde Tab, tıklama ve yatay taşma kontrolleri geçti.
 
 - 2026-12-04: İçindekiler önerileri en az iki karakterle açılır. Liste ilk üç sonuçla sınırlandı ve daha kompakt hale getirildi. Tip kontrolü ve Chrome’da 320, 768, 1280 px genişliklerde eşik, sonuç sayısı ve Tab kontrolleri geçti.
+
+## 2026-12-04 — Şefim ürünlerinde yerel düzenleme
+
+- Şefim ürünleri standart pencerede açılır. Ad, grup, fiyat, para birimi ve varyantlar korunur. Görsel, hazırlanma, açıklama ve görünürlük düzenlenebilir. Sunucu korumalı alan değişikliğini reddeder ve yerel kayıt sonrası Şefim kilit durumunu döner.
+- Kontroller: ürün API ve Şefim testleri, sunucu ve ön yüz tip kontrolü geçti. Chrome örneğinde 320, 768 ve 1280 px genişliklerde korunan alanlar, hazırlanma ve görsel erişimi doğrulandı. Canlı hesapta denenmedi.

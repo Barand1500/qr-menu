@@ -60,16 +60,24 @@ const router = Router();
 router.use(authRequired);
 router.use('/recipe-suggestions', recipeSuggestions);
 
-// All numeric product write routes share this check, including uploads before multer runs.
+// Reserve destructive and catalog-owned writes for unlocked products.
 router.use('/:id', async (req, res, next) => {
   const id = Number(req.params.id);
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) || !Number.isSafeInteger(id) || id <= 0) {
     return next();
   }
   const restaurantId = await getRestaurantId(req);
-  if ((await lockedSefimProductIds(restaurantId!, [id])).size) {
-    return res.status(409).json(SEFIM_PRODUCT_LOCKED);
-  }
+  const locked = (await lockedSefimProductIds(restaurantId!, [id])).has(id);
+  res.locals.sefimLocked = locked;
+  if (!locked) return next();
+
+  const path = req.path.toLowerCase().replace(/\/$/, '') || '/';
+  const allowed =
+    (req.method === 'PUT' && (path === '/' || path === '/images/reorder')) ||
+    (req.method === 'POST' && ['/image', '/images', '/images/replace'].includes(path)) ||
+    (req.method === 'DELETE' && path === '/images') ||
+    (req.method === 'PATCH' && path === '/toggle');
+  if (!allowed) return res.status(409).json(SEFIM_PRODUCT_LOCKED);
   next();
 });
 
@@ -795,6 +803,14 @@ router.put('/:id', async (req, res) => {
   const existing = await prisma.product.findFirst({ where: { id, restaurantId: restaurantId! } });
   if (!existing) return res.status(404).json({ message: 'Ürün bulunamadı' });
 
+  const sefimLocked = res.locals.sefimLocked === true;
+  if (sefimLocked && (
+    ['groupId', 'price', 'currencyId', 'sortOrder', 'optionGroups'].some((key) => Object.hasOwn(req.body, key)) ||
+    (Array.isArray(translations) && translations.some((row) => row && Object.hasOwn(row, 'name')))
+  )) {
+    return res.status(409).json(SEFIM_PRODUCT_LOCKED);
+  }
+
   if (currencyId !== undefined && currencyId != null && currencyId !== '') {
     const currency = await prisma.currency.findFirst({
       where: { id: Number(currencyId), isActive: true },
@@ -905,7 +921,7 @@ router.put('/:id', async (req, res) => {
   if (groupChanged) {
     await compactProductSortOrders(existing.groupId, restaurantId!);
     await compactProductSortOrders(nextGroupId, restaurantId!);
-  } else {
+  } else if (!sefimLocked) {
     await compactProductSortOrders(product.groupId, restaurantId!);
   }
 
@@ -914,7 +930,7 @@ router.put('/:id', async (req, res) => {
     include: { group: true, currency: true },
   });
 
-  res.json(await mapProduct(refreshed || product, restaurantId!, languages));
+  res.json(await mapProduct(refreshed || product, restaurantId!, languages, res.locals.sefimLocked === true));
 });
 
 router.patch('/:id/toggle', async (req, res) => {
@@ -931,7 +947,7 @@ router.patch('/:id/toggle', async (req, res) => {
     }),
     getLanguages(),
   ]);
-  res.json(await mapProduct(product, restaurantId!, languages));
+  res.json(await mapProduct(product, restaurantId!, languages, res.locals.sefimLocked === true));
 });
 
 router.put('/reorder/bulk', async (req, res) => {
@@ -969,7 +985,7 @@ router.post('/:id/image', upload.single('image'), async (req, res) => {
     }),
     getLanguages(),
   ]);
-  res.json(await mapProduct(product, restaurantId!, languages));
+  res.json(await mapProduct(product, restaurantId!, languages, res.locals.sefimLocked === true));
 });
 
 router.post('/:id/images', upload.array('images', 12), async (req, res) => {
@@ -989,7 +1005,7 @@ router.post('/:id/images', upload.array('images', 12), async (req, res) => {
     }),
     getLanguages(),
   ]);
-  res.json(await mapProduct(product, restaurantId!, languages));
+  res.json(await mapProduct(product, restaurantId!, languages, res.locals.sefimLocked === true));
 });
 
 // Replace one slot in one update; appending then deleting would change the cover/order on failures.
@@ -1013,7 +1029,7 @@ router.post('/:id/images/replace', upload.single('image'), async (req, res, next
     const languages = await getLanguages();
     const product = await prisma.product.update({ where: { id }, data: imagesPayload(current.map(image => image === url ? replacement : image)), include: { group: true, currency: true } });
     committed = true;
-    return res.json(await mapProduct(product, restaurantId!, languages));
+    return res.json(await mapProduct(product, restaurantId!, languages, res.locals.sefimLocked === true));
   } catch (error) {
     // A database failure leaves the original gallery intact.
     if (!committed) discardUpload();
@@ -1039,7 +1055,7 @@ router.delete('/:id/images', async (req, res) => {
     }),
     getLanguages(),
   ]);
-  res.json(await mapProduct(product, restaurantId!, languages));
+  res.json(await mapProduct(product, restaurantId!, languages, res.locals.sefimLocked === true));
 });
 
 router.put('/:id/images/reorder', async (req, res) => {
@@ -1064,7 +1080,7 @@ router.put('/:id/images/reorder', async (req, res) => {
     }),
     getLanguages(),
   ]);
-  res.json(await mapProduct(product, restaurantId!, languages));
+  res.json(await mapProduct(product, restaurantId!, languages, res.locals.sefimLocked === true));
 });
 
 router.delete('/:id', async (req, res) => {

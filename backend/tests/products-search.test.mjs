@@ -184,26 +184,40 @@ try {
   assert.equal((await write('/1', 'GET')).body.sefimLocked, true);
   assert.equal(lockedProducts.find((p) => p.id === 1).sefimLocked, true);
   assert.equal(lockedProducts.find((p) => p.id === 2).sefimLocked, false);
-  for (const [route, method] of [['/1','PUT'], ['/1','DELETE'], ['/1/toggle','PATCH'], ['/1/option-groups','PUT'], ['/1/images','DELETE']]) {
+  for (const [route, method] of [['/1','DELETE'], ['/1/option-groups','PUT']]) {
     const result = await write(route, method);
     assert.equal(result.status, 409, route);
     assert.equal(result.body.code, 'SEFIM_PRODUCT_LOCKED', route);
   }
+  for (const payload of [{ price: 5 }, { currencyId: null }, { groupId: 2 }, { sortOrder: 6 }, { optionGroups: [] }, { translations: [{ languageId: 1, name: 'Changed' }] }]) {
+    assert.equal((await write('/1', 'PUT', payload)).status, 409);
+  }
+  const originalName = rows[0].i18n.tr.name;
+  const edited = await write('/1', 'PUT', { prepTimeMinutes: 7, translations: [{ languageId: 1, description: 'Local' }] });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.body.sefimLocked, true);
+  assert.equal(rows[0].i18n.tr.name, originalName);
+  assert.equal(rows[0].i18n.tr.description, 'Local');
+  assert.equal(rows[0].prepTimeMinutes, 7);
+  assert.equal((await write('/1/toggle', 'PATCH')).body.sefimLocked, true);
+  assert.equal((await write('/1/toggle', 'PATCH')).status, 200);
   assert.equal((await write('/reorder/bulk', 'PUT', { items: [{ id: 1, sortOrder: 4 }] })).status, 409);
   assert.equal((await write('/move-to-group', 'POST', { groupId: 2, productIds: [1] })).status, 409);
   const preview = await write('/bulk-price/preview', 'POST', {scope: 'selected', productIds: [1, 2], direction: 'up', mode: 'percent', value: 10});
   assert.equal(preview.status, 200);
   assert.deepEqual(preview.body.lines.map((line) => line.id), [2]);
   const uploadedBefore = (await fs.readdir(process.env.UPLOAD_DIR)).length;
-  assert.equal((await replace('/uploads/test.jpg')).status, 409);
-  assert.equal((await fs.readdir(process.env.UPLOAD_DIR)).length, uploadedBefore);
+  const uploaded = await replace('/uploads/test.jpg');
+  assert.equal(uploaded.status, 200);
+  assert.equal(uploaded.body.sefimLocked, true);
+  assert.equal((await fs.readdir(process.env.UPLOAD_DIR)).length, uploadedBefore + 1);
   const manual = await write('/2/option-groups', 'PUT', { groups: [] });
   assert.equal(manual.status, 200);
   sefimSettings = { enabled: false };
   assert.equal((await get('limit=3')).body.data.find((p) => p.id === 1).sefimLocked, false);
   assert.equal((await write('/1/option-groups', 'PUT', { groups: [] })).status, 200);
   paired = false;
-  console.log('PASS linked products are read-only when sync is enabled and local edits still work.');
+  console.log('PASS linked products protect catalog fields while allowing local edits, visibility and images.');
 
   rows[0].images = ['/uploads/cover.jpg', '/uploads/extra.jpg'];
   rows[0].imageUrl = rows[0].images[0];
