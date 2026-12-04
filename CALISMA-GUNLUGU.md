@@ -1255,7 +1255,7 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 6. Uygulandı — Admin varyantlarında varsayılan seçim. Şefim varsayılanlarını aktar ve müşteri tarafında başlangıçta seç.
 7. Uygulandı — Başlangıç Ayarları sırası Tema, İletişim, Oyun.
 8. Uygulandı — Fiyat Geçmişi Raporlar altında sayfa. Toplu fiyat, İçerik Havuzu ve Saatlik Menü filtre yanında. Araçlar kaldırılırken Ürün Fiyat Grafikleri erişimi de ele alınacak.
-9. Bekliyor — İlk kurulum rehberinde isteğe bağlı menü fotoğrafından grup ve ürünleri çıkar, kullanıcı düzenleyip onaylayınca kaydet. Ayarlar’da geçici test düğmesi.
+9. Uygulandı — İlk kurulum rehberinde isteğe bağlı menü fotoğrafından grup ve ürünler okunur, kullanıcı düzenleyip onaylayınca kaydedilir. Ayarlar’da geçici test düğmesi var.
 10. Uygulandı — Entegrasyon kartlarında ve detaylarında taşma ve hizalamayı düzelt.
 11. Bekliyor — Eşleştirilmiş Runner çevrimdışıysa restoran panelinde uyarı penceresi ve küçük durum göstergesi.
 12. Uygulandı — Barkod Yazdır’da çerçeveler yatay satırı kullansın. Sağ üstte siyah ve özel renk seçici. Ortada Logo, Bağlantıyı Göster’in altında.
@@ -1318,3 +1318,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 
 - Eşleşmiş Runner kapandığında veya son sinyalin üzerinden üç dakika geçtiğinde restoran paneli uyarı açar. Kapatınca sol menüde ve mobil başlıkta bağlantı göstergesi kalır. Yeniden bağlanınca gösterge kalkar.
 - Durum, menü ve sipariş önizlemesini hesaplamayan ayrı bir API üzerinden 20 saniyede bir kontrol edilir. Şefim testleri, tip kontrolleri, Vite derlemesi ve örnek verilerle Chrome’da 320, 768 ve 1280 px bağlantı ve kapatma senaryoları geçti. Canlı Runner kontrolü deploy sonrasında yapılabilir.
+
+## 2026-12-04 — İlk kurulum rehberi
+
+- Yönetici panelde ilk kez rehberi açtığında fotoğraf yükleyebilir veya kurulumu geçebilir. Tamamlanma durumu restoran bazında Ayarlar tablosunda tutulur. Ayarlar başlığından rehber tekrar açılabilir.
+- En fazla dört fotoğraf mevcut restoran OpenAI anahtarıyla okunur. Düzenlenebilir önizlemede eksik fiyatlar boş kalır. Açık onaydan sonra TL fiyatlı ürün ve gruplar tek işlemde eklenir. Aynı grupta mevcut ürün korunur ve mükerrer kayıt atlanır.
+- Ön yüz ve sunucu tip kontrolleri ile Vite derlemesi geçti. Örnek verilerle HTTP ve 320, 768, 1280 px Chrome kontrolleri onay, tekrar açma ve düzenleme akışını doğruladı. Gerçek OpenAI isteği ve canlı veritabanı denenmedi.

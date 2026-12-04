@@ -11,6 +11,7 @@ import statsRouter from './routes/stats.js';
 import showcaseRouter from './routes/showcase.js';
 import usersRouter from './routes/users.js';
 import settingsRouter from './routes/settings.js';
+import menuSetupRouter from './routes/menu-setup.js';
 import publicMenuRouter from './routes/public-menu.js';
 import languagesRouter from './routes/languages.js';
 import translateRouter from './routes/translate.js';
@@ -68,6 +69,7 @@ export function createApp() {
   app.use('/api/admin/users', usersRouter);
   app.use('/api/admin/customers', customersRouter);
   app.use('/api/admin/settings', settingsRouter);
+  app.use('/api/admin/menu-setup', menuSetupRouter);
   app.use('/api/admin/theme-settings', themeSettingsRouter);
   app.use('/api/admin/languages', languagesRouter);
   app.use('/api/admin/translate', translateRouter);
