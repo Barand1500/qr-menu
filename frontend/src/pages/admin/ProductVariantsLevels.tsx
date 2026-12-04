@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { formatMoney } from '@/lib/api';
 import {
   emptyGroup,
@@ -98,6 +98,31 @@ function formatPriceDifference(price: number, pricing: ProductOptionGroup['prici
   return (difference > 0 ? '+' : difference < 0 ? '−' : '') + formatMoney(Math.abs(difference), currency);
 }
 
+function PriceDifferenceInput({ value, symbol, onChange }: { value: number; symbol: string; onChange: (value: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const display = (value > 0 ? '+' : '') + String(value).replace('.', ',');
+  return (
+    <label className="pv-levels__price">
+      <input
+        type="text"
+        inputMode="text"
+        aria-label="Fiyat farkı"
+        value={draft ?? display}
+        onFocus={(event) => event.currentTarget.select()}
+        onBlur={() => setDraft(null)}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (!/^[+-]?\d*(?:[.,]\d{0,2})?$/.test(next)) return;
+          setDraft(next);
+          const amount = Number(next.replace(',', '.'));
+          if (Number.isFinite(amount)) onChange(amount);
+        }}
+      />
+      <em>{symbol}</em>
+    </label>
+  );
+}
+
 function OptionRows({
   options,
   namePlaceholder,
@@ -129,7 +154,7 @@ function OptionRows({
     <div className="pv-levels__opts">
       <div className="pv-levels__opt-head" aria-hidden>
         <span>Ad</span>
-        <span>{readOnly ? 'Fiyat farkı' : 'Fiyat'}</span>
+        <span>Fiyat farkı</span>
         {!readOnly && <span />}
       </div>
       {options.map((o, oi) => (
@@ -146,24 +171,7 @@ function OptionRows({
               {formatPriceDifference(o.price, pricing, basePrice, currency)}
             </span>
           ) : (
-            <label
-              className="pv-levels__price"
-              title={pricing === 'replace' ? 'Fiyatı değiştir' : 'Fiyata ekle'}
-            >
-              {pricing === 'replace' ? (
-                <RefreshCw className="w-3 h-3 pv-money__mode" aria-hidden />
-              ) : (
-                <Plus className="w-3.5 h-3.5 pv-money__mode" aria-hidden />
-              )}
-            <input
-              type="number"
-              step="0.01"
-              value={o.price}
-              onChange={(e) => onPatch(oi, { price: Number(e.target.value) || 0 })}
-              aria-label="Fiyat"
-            />
-            <em>{currency?.symbol ?? '₺'}</em>
-          </label>
+            <PriceDifferenceInput value={o.price} symbol={currency?.symbol ?? '₺'} onChange={(price) => onPatch(oi, { price })} />
           )}
           {!readOnly && <button
             type="button"
@@ -209,7 +217,7 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
     return emptyGroup({
       type: 'single',
       name: '1. Seviye',
-      pricing: 'replace',
+      pricing: 'add',
       required: true,
       options: [],
     });
@@ -221,7 +229,7 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
       type: 'single',
       name: currentParent?.id ? currentParent.name : '2. Seviye',
       parentOptionId: currentParent?.id || undefined,
-      pricing: currentParent?.id ? 'add' : 'replace',
+      pricing: 'add',
       required: Boolean(currentParent?.id),
       options: [],
     });
@@ -562,7 +570,7 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
                             {o.name}
                             {readOnly
                               ? ' · ' + formatPriceDifference(o.price, g?.pricing ?? 'add', basePrice, currency)
-                              : o.price ? ' · ' + formatMoney(o.price, currency) : ''}
+                              : o.price ? ' · ' + formatPriceDifference(o.price, 'add', basePrice, currency) : ''}
                             {readOnly && o.quantitative ? ' · Miktarlı' : ''}
                             {readOnly && !o.isActive ? ' · Pasif' : ''}
                           </em>

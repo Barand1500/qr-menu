@@ -88,10 +88,6 @@
   min-width: 0;
 }
 
-.pv-money__mode {
-  flex-shrink: 0;
-  color: var(--admin-text-muted);
-}
 
 .pv-levels__tabs {
   display: grid;
@@ -278,7 +274,8 @@
 }
 
 .pv-levels__price input {
-  width: 4.25rem;
+  width: 100%;
+  min-width: 0;
   border: 0;
   outline: none;
   background: transparent;

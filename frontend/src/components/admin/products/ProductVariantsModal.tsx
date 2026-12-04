@@ -7,13 +7,15 @@ import ProductVariantsLevels from '@/pages/admin/ProductVariantsLevels';
 import type { Product } from './types';
 import '@/product-variants.css';
 
-function normalizeLoadedGroups(raw: ProductOptionGroup[] | undefined): ProductOptionGroup[] {
+function normalizeLoadedGroups(raw: ProductOptionGroup[] | undefined, basePrice: number, readOnly: boolean): ProductOptionGroup[] {
   return (raw || []).map((g, i) => ({
     ...g,
+    pricing: readOnly ? g.pricing : 'add',
     sortOrder: i,
     maxTotalQty: g.type !== 'single' ? Math.max(0, Number(g.maxTotalQty) || 0) : 0,
     options: (g.options || []).map((o, j) => ({
       ...o,
+      price: !readOnly && g.pricing === 'replace' ? Math.round((o.price - basePrice) * 100) / 100 : o.price,
       sortOrder: j,
       excludesOptionIds: Array.isArray(o.excludesOptionIds) ? o.excludesOptionIds : [],
       limitsMultiMaxTotalQty: Math.max(0, Number(o.limitsMultiMaxTotalQty) || 0),
@@ -31,7 +33,7 @@ export default function ProductVariantsModal({
   onSaved: (groups: ProductOptionGroup[]) => void;
 }) {
   const readOnly = Boolean(product.sefimLocked);
-  const [groups, setGroups] = useState(() => normalizeLoadedGroups(product.optionGroups));
+  const [groups, setGroups] = useState(() => normalizeLoadedGroups(product.optionGroups, product.price, readOnly));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -54,7 +56,7 @@ export default function ProductVariantsModal({
           .map((o, oi) => ({
             ...o,
             name: o.name.trim(),
-            price: g.pricing === 'replace' ? Math.max(0, Number(o.price) || 0) : Number(o.price) || 0,
+            price: Number(o.price) || 0,
             sortOrder: oi,
           }))
           .filter((o) => o.name),
@@ -107,7 +109,7 @@ export default function ProductVariantsModal({
           </button>
         </header>
         <div className="pv-modal__body" inert={saving}>
-          <ProductVariantsLevels groups={groups} readOnly={readOnly} basePrice={product.price} currency={readOnly ? product.currency : undefined} onUpdateGroups={(next) => {
+          <ProductVariantsLevels groups={groups} readOnly={readOnly} basePrice={product.price} currency={product.currency} onUpdateGroups={(next) => {
             setGroups(next);
             setDirty(true);
             setError('');

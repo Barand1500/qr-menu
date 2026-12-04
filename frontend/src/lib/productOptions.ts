@@ -39,7 +39,7 @@ export function emptyGroup(partial?: Partial<ProductOptionGroup>): ProductOption
     id: newOptionId('grp'),
     name: '',
     type,
-    pricing: partial?.pricing || (type === 'single' ? 'replace' : 'add'),
+    pricing: partial?.pricing || 'add',
     required: type === 'single',
     sortOrder: 0,
     maxTotalQty: 0,
