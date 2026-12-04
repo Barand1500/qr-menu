@@ -865,67 +865,65 @@ export default function ProductsPage() {
                 </div>
               )}
             </div>
-            <div className="ap-status-wrap" ref={statusRoot}>
-              <button
-                className={`ap-filter${query.status !== 'all' ? 'is-active' : ''}`}
-                aria-label="Ürün filtreleri"
-                aria-expanded={statusOpen}
-                onClick={() => {
-                  setCategoryOpen(false);
-                  setStatusOpen((v) => !v);
-                }}
-              >
-                <SlidersHorizontal size={18} />
-                {query.status !== 'all' && <i />}
-              </button>
-              {statusOpen && (
-                <div
-                  ref={statusPanel}
-                  className="ap-filter-panel"
-                  role="region"
-                  aria-label="Görünürlük filtresi"
-                >
-                  <header>
-                    <span>Menüde görünürlük</span>
-                    <button
-                      className="ag-icon"
-                      aria-label="Filtreleri kapat"
-                      onClick={() => setStatusOpen(false)}
-                    >
-                      <X size={16} />
-                    </button>
-                  </header>
-                  {(
-                    [
-                      ['all', 'Tümü'],
-                      ['active', 'Göster'],
-                      ['passive', 'Gizle'],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <button
-                      key={value}
-                      aria-pressed={query.status === value}
-                      onClick={() => filter({ status: value })}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
             <div className="ap-toolbar__actions">
-              <button type="button" disabled={busy} onClick={() => setBulkOpen(true)}>
+              <button type="button" aria-label="Toplu fiyat güncelle" title="Toplu fiyat güncelle" disabled={busy} onClick={() => setBulkOpen(true)}>
                 <Tags size={17} aria-hidden="true" />
-                <span>Toplu fiyat güncelle</span>
               </button>
-              <Link to={adminPath('icerik-havuzu')}>
+              <Link to={adminPath('icerik-havuzu')} aria-label="İçerik havuzu" title="İçerik havuzu">
                 <Package size={17} aria-hidden="true" />
-                <span>İçerik havuzu</span>
               </Link>
-              <Link to={adminPath('saatlik-menu')}>
+              <Link to={adminPath('saatlik-menu')} aria-label="Saatlik menü" title="Saatlik menü">
                 <Clock size={17} aria-hidden="true" />
-                <span>Saatlik menü</span>
               </Link>
+              <div className="ap-status-wrap" ref={statusRoot}>
+                <button
+                  className={`ap-filter${query.status !== 'all' ? 'is-active' : ''}`}
+                  aria-label="Ürün filtreleri"
+                  title="Filtreler"
+                  aria-expanded={statusOpen}
+                  onClick={() => {
+                    setCategoryOpen(false);
+                    setStatusOpen((v) => !v);
+                  }}
+                >
+                  <SlidersHorizontal size={18} />
+                  {query.status !== 'all' && <i />}
+                </button>
+                {statusOpen && (
+                  <div
+                    ref={statusPanel}
+                    className="ap-filter-panel"
+                    role="region"
+                    aria-label="Görünürlük filtresi"
+                  >
+                    <header>
+                      <span>Menüde görünürlük</span>
+                      <button
+                        className="ag-icon"
+                        aria-label="Filtreleri kapat"
+                        onClick={() => setStatusOpen(false)}
+                      >
+                        <X size={16} />
+                      </button>
+                    </header>
+                    {(
+                      [
+                        ['all', 'Tümü'],
+                        ['active', 'Göster'],
+                        ['passive', 'Gizle'],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={value}
+                        aria-pressed={query.status === value}
+                        onClick={() => filter({ status: value })}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
           <div className={`ap-section-head${query.search ? ' is-search' : ''}`}>

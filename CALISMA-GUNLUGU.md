@@ -1303,3 +1303,5 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Tip kontrolü, fiyat geçmişi testleri ve Chrome’da 320, 768, 1280 px kısayol, toplu fiyat penceresi, fiyat geri alma ve grafik görünümü kontrolleri geçti. Tarayıcı testinde örnek veriler kullanıldı.
 
 - 2026-12-04: Yerel varyantlar da imzalı fiyat farkı ile düzenlenir. Eski mutlak fiyatlar tabana göre farka döner ve varyant yeniden kaydedilince toplama modunda saklanır. Birden fazla eski mutlak seviye varsa kayıttan sonra farklar birlikte uygulanır. Tip kontrolü ve Chrome’da 320, 768, 1280 px negatif giriş ve kayıt doğrulaması geçti.
+
+- 2026-12-04: Ürünler araç çubuğunda Toplu Fiyat, İçerik Havuzu ve Saatlik Menü simgeye dönüştü. Filtre en sağa taşındı; grup seçici yazılı. Chrome’da 320, 768 ve 1280 px sıra, boyut, etiket ve filtre açılışı doğrulandı. Tip kontrolü geçti.
