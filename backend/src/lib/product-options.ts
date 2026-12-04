@@ -8,6 +8,7 @@ export type ProductOption = {
   name: string;
   price: number;
   quantitative?: boolean;
+  isDefault?: boolean;
   isActive: boolean;
   sortOrder: number;
   /** Bu seçenek seçilince gizlenecek / yasaklanacak diğer seçenek id’leri */
@@ -82,6 +83,7 @@ export function normalizeOptionGroups(raw: unknown): ProductOptionGroup[] {
             price: pricing === 'add' ? price : Math.max(0, price),
             quantitative: typeof o.quantitative === 'boolean' ? o.quantitative : undefined,
             isActive: o.isActive !== false,
+            isDefault: o.isDefault === true || undefined,
             sortOrder: Number.isFinite(Number(o.sortOrder)) ? Number(o.sortOrder) : oi,
             excludesOptionIds,
             limitsMultiMaxTotalQty,
@@ -98,6 +100,14 @@ export function normalizeOptionGroups(raw: unknown): ProductOptionGroup[] {
           ? Math.min(99, Math.floor(maxRaw))
           : 0;
 
+      options.sort((a, b) => a.sortOrder - b.sortOrder);
+      if (type === 'single') {
+        const selected = options.find((option) => option.isActive && option.isDefault);
+        for (const option of options) {
+          if (option !== selected) delete option.isDefault;
+        }
+      }
+
       return {
         id: String(r.id || newId('grp')).slice(0, 64),
         name,
@@ -108,7 +118,7 @@ export function normalizeOptionGroups(raw: unknown): ProductOptionGroup[] {
         sortOrder: Number.isFinite(Number(r.sortOrder)) ? Number(r.sortOrder) : gi,
         maxTotalQty,
         minTotalQty: Math.min(99, Math.max(0, Math.floor(Number(r.minTotalQty) || 0))) || undefined,
-        options: options.sort((a, b) => a.sortOrder - b.sortOrder),
+        options: options.map(({ isDefault, ...option }) => isDefault ? { ...option, isDefault } : option),
       } satisfies ProductOptionGroup;
     })
     .filter(Boolean)

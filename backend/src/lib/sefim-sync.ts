@@ -5,9 +5,9 @@
 import { normalizeOptionGroups, type ProductOptionGroup } from './product-options.js';
 
 // ───────────── Görüntü (Çırak'tan gelen veri) ─────────────
-export type SnapItem = { id: number; name: string; price: number; order: number };
+export type SnapItem = { id: number; name: string; price: number; order: number; isDefault?: boolean };
 export type SnapChoice = SnapItem & { subs: SnapItem[] };
-export type SnapOptionCat = { id: string; name: string; min: number; max: number; order: number; items: { id: string; name: string; price: number; order: number; quantitative?: boolean }[] };
+export type SnapOptionCat = { id: string; name: string; min: number; max: number; order: number; items: { id: string; name: string; price: number; order: number; quantitative?: boolean; isDefault?: boolean }[] };
 /** Şablon fiyatı: t = şablon, c1/c2 = porsiyon (0 = ürünün kendisi) */
 export type SnapTplPrice = { t: number; c1: number; c2: number; p: number };
 export type SnapProduct = {
@@ -55,7 +55,7 @@ function parseItem(raw: unknown): SnapItem | null {
   const r = obj(raw);
   const name = str(r.name, 80);
   if (!name) return null;
-  return { id: int(r.id), name, price: money(r.price, true), order: int(r.order) };
+  return { id: int(r.id), name, price: money(r.price, true), order: int(r.order), ...(r.isDefault === true && { isDefault: true }) };
 }
 
 /** Gelen görüntüyü doğrular ve sınırlar. Bozuk satırlar atlanır, hata fırlatılmaz. */
@@ -95,7 +95,7 @@ export function parseSnapshot(raw: unknown): Snapshot {
             .map((x) => {
               const i = obj(x);
               const n = str(i.name, 80);
-              return n ? { id: str(i.id, 40) || n, name: n, price: money(i.price, true), quantitative: i.quantitative === true || i.quantitative === 1, order: int(i.order) } : null;
+              return n ? { id: str(i.id, 40) || n, name: n, price: money(i.price, true), quantitative: i.quantitative === true || i.quantitative === 1, order: int(i.order), ...(i.isDefault === true && { isDefault: true }) } : null;
             })
             .filter(Boolean)
             .slice(0, 80) as SnapOptionCat['items'];
@@ -279,7 +279,7 @@ function tplPrice(p: SnapProduct, t: number | null, c1: number, c2: number, fall
   return hit ? hit.p : fallback;
 }
 
-function singleGroup(id: string, name: string, items: { id: string; name: string; price: number; order: number }[], sort: number): ProductOptionGroup {
+function singleGroup(id: string, name: string, items: { id: string; name: string; price: number; order: number; isDefault?: boolean }[], sort: number): ProductOptionGroup {
   return {
     id,
     name,
@@ -291,7 +291,11 @@ function singleGroup(id: string, name: string, items: { id: string; name: string
     options: items
       .slice()
       .sort((a, b) => a.order - b.order)
-      .map((i, n) => ({ id: i.id, name: i.name, price: i.price, isActive: true, sortOrder: n, excludesOptionIds: [], limitsMultiMaxTotalQty: 0 })),
+      .map((i, n, sorted) => ({
+        id: i.id, name: i.name, price: i.price, isActive: true, sortOrder: n,
+        excludesOptionIds: [], limitsMultiMaxTotalQty: 0,
+        ...(i.isDefault && sorted.findIndex((option) => option.isDefault) === n && { isDefault: true }),
+      })),
   };
 }
 
@@ -306,11 +310,11 @@ export function productShape(p: SnapProduct, settings: Pick<SefimSettings, 'pric
   const variants = p.choices.flatMap((c) => c.subs.length ? c.subs.map((sub) => subPrice(c, sub)) : [mainPrice(c)]);
   const price = base > 0 || !variants.length ? base : Math.max(0, Math.min(...variants));
   if (p.choices.length) {
-    const items = p.choices.map((c) => ({ id: `sf_c1_${c.id}`, name: nm(c.name), price: mainPrice(c) - price, order: c.order }));
+    const items = p.choices.map((c) => ({ id: `sf_c1_${c.id}`, name: nm(c.name), price: mainPrice(c) - price, order: c.order, isDefault: c.isDefault }));
     groups.push(singleGroup(`sf_p_${p.id}`, p.choices.some((c) => SIZE_RE.test(c.name)) ? 'Porsiyon' : 'Çeşit', items, 0));
   }
   for (const c of p.choices.filter((c) => c.subs.length)) {
-    const items = c.subs.map((s) => ({ id: `sf_c2_${s.id}`, name: nm(s.name), price: subPrice(c, s) - mainPrice(c), order: s.order }));
+    const items = c.subs.map((s) => ({ id: `sf_c2_${s.id}`, name: nm(s.name), price: subPrice(c, s) - mainPrice(c), order: s.order, isDefault: s.isDefault }));
     groups.push({ ...singleGroup(`sf_branch_${c.id}`, nm(c.name), items, groups.length), parentOptionId: `sf_c1_${c.id}` });
   }
   for (const cat of splitLooseOptions(p.options).sort((a, b) => a.order - b.order)) {
@@ -326,7 +330,7 @@ export function productShape(p: SnapProduct, settings: Pick<SefimSettings, 'pric
       options: cat.items
         .slice()
         .sort((a, b) => a.order - b.order)
-        .map((i, n) => ({ id: `sf_o_${i.id}`, name: nm(i.name), quantitative: Boolean(i.quantitative), price: i.price, isActive: true, sortOrder: n, excludesOptionIds: [], limitsMultiMaxTotalQty: 0 })),
+        .map((i, n) => ({ id: `sf_o_${i.id}`, name: nm(i.name), quantitative: Boolean(i.quantitative), ...(i.isDefault && { isDefault: true }), price: i.price, isActive: true, sortOrder: n, excludesOptionIds: [], limitsMultiMaxTotalQty: 0 })),
     });
   }
   return { price, optionGroups: groups };

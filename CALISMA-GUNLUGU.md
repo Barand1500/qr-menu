@@ -1252,7 +1252,7 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 3. Uygulandı — Şefim ürünlerini standart tasarımla aç. Grup, ad, varyant ve fiyat salt okunur. Görsel ve hazırlanma gibi yerel alanlar düzenlenebilir.
 4. Uygulandı — İçindekiler alanı yazarken içerik havuzundan önerir. Tab öneriyi ekler.
 5. Uygulandı — Ürün penceresinde öne çıkarma, kapatma düğmesinin yanında açıklamalı yıldız.
-6. Bekliyor — Admin varyantlarında varsayılan seçim. Şefim varsayılanlarını aktar ve müşteri tarafında başlangıçta seç.
+6. Uygulandı — Admin varyantlarında varsayılan seçim. Şefim varsayılanlarını aktar ve müşteri tarafında başlangıçta seç.
 7. Uygulandı — Başlangıç Ayarları sırası Tema, İletişim, Oyun.
 8. Uygulandı — Fiyat Geçmişi Raporlar altında sayfa. Toplu fiyat, İçerik Havuzu ve Saatlik Menü filtre yanında. Araçlar kaldırılırken Ürün Fiyat Grafikleri erişimi de ele alınacak.
 9. Bekliyor — İlk kurulum rehberinde isteğe bağlı menü fotoğrafından grup ve ürünleri çıkar, kullanıcı düzenleyip onaylayınca kaydet. Ayarlar’da geçici test düğmesi.
@@ -1305,3 +1305,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - 2026-12-04: Yerel varyantlar da imzalı fiyat farkı ile düzenlenir. Eski mutlak fiyatlar tabana göre farka döner ve varyant yeniden kaydedilince toplama modunda saklanır. Birden fazla eski mutlak seviye varsa kayıttan sonra farklar birlikte uygulanır. Tip kontrolü ve Chrome’da 320, 768, 1280 px negatif giriş ve kayıt doğrulaması geçti.
 
 - 2026-12-04: Ürünler araç çubuğunda Toplu Fiyat, İçerik Havuzu ve Saatlik Menü simgeye dönüştü. Filtre en sağa taşındı; grup seçici yazılı. Chrome’da 320, 768 ve 1280 px sıra, boyut, etiket ve filtre açılışı doğrulandı. Tip kontrolü geçti.
+
+## 2026-12-04 — Varyantlarda varsayılan seçim
+
+- Seçenek satırında tikle varsayılan seçilir. Tek seçimde bir, çoklu grupta birden fazla seçim kaydedilir. Müşteri ve garson ekranları ortak başlangıç seçimiyle fiyatı hesaplar. Mevcut seçim sınırları uygulanır.
+- Runner 1.3.9 tanıdığı Choice1, Choice2 ve Options varsayılan sütunlarını aktarır. Canlı Vega kurulumundaki gerçek sütun adları ve aktarım sahada doğrulanacak.
+- Tip kontrolleri, Vite ve Runner derlemeleri, Şefim testleri ve 320/768/1280 px Chrome tik kontrolleri geçti. Örnek varsayılanların müşteri ve sunucu fiyatları aynı hesaplandı.

@@ -32,6 +32,7 @@ import {
   effectiveMultiMaxTotalQty,
   groupSelectedQty,
   sanitizeSelections,
+  defaultSelections,
   visibleOptionGroups,
   type ProductOptionGroup,
 } from '@/lib/productOptions';
@@ -135,18 +136,6 @@ type CartLine = {
   /** groupId → seçimler */
   selections: Record<string, { optionId: string; qty: number }[]>;
 };
-
-function defaultSelections(groups: ProductOptionGroup[]): CartLine['selections'] {
-  const out: CartLine['selections'] = {};
-  for (const g of groups) {
-    if (g.parentOptionId) continue;
-    const first = g.options.find((o) => o.isActive !== false);
-    if (g.type === 'single' && first) {
-      out[g.id] = [{ optionId: first.id, qty: 1 }];
-    }
-  }
-  return sanitizeSelections(groups, out);
-}
 
 function withPrunedSelections(
   groups: ProductOptionGroup[],
@@ -1115,7 +1104,7 @@ export default function TableFloorPage() {
         }
         setEditSelections(withPrunedSelections(groups, map));
       } else {
-        setEditSelections(defaultSelections(groups));
+        setEditSelections(defaultSelections(groups, true));
       }
     } catch {
       /* ignore */
@@ -1289,7 +1278,7 @@ export default function TableFloorPage() {
     const groups = p.optionGroups || [];
     setRailProduct(p);
     setRailQty(1);
-    setRailSelections(defaultSelections(groups));
+    setRailSelections(defaultSelections(groups, true));
   }
 
   async function addRailProduct() {

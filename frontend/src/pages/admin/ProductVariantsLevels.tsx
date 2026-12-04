@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Check, Plus, Trash2 } from 'lucide-react';
 import { formatMoney } from '@/lib/api';
 import {
   emptyGroup,
@@ -173,14 +173,27 @@ function OptionRows({
           ) : (
             <PriceDifferenceInput value={o.price} symbol={currency?.symbol ?? '₺'} onChange={(price) => onPatch(oi, { price })} />
           )}
-          {!readOnly && <button
-            type="button"
-            className="pv-levels__opt-del"
-            onClick={() => onRemove(oi)}
-            aria-label="Sil"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>}
+          {!readOnly ? (
+            <div className="pv-levels__opt-actions">
+              <button
+                type="button"
+                className="pv-levels__default"
+                aria-label="Varsayılan seçim"
+                aria-pressed={Boolean(o.isDefault)}
+                title="Varsayılan seçim"
+                onClick={() => onPatch(oi, { isDefault: !o.isDefault })}
+              >
+                <Check size={15} aria-hidden="true" />
+              </button>
+              <button type="button" className="pv-levels__opt-del" onClick={() => onRemove(oi)} aria-label="Sil">
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : o.isDefault ? (
+            <span className="pv-levels__default-mark" title="Varsayılan seçim">
+              <Check size={15} aria-label="Varsayılan seçim" />
+            </span>
+          ) : null}
         </div>
       ))}
     </div>
@@ -303,17 +316,23 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
     patch: Partial<ProductOption>,
     extraGi = 0
   ) {
+    const update = (group: ProductOptionGroup) => group.options.map((option, index) => {
+      if (index === oi) return { ...option, ...patch };
+      return group.type === 'single' && patch.isDefault && option.isDefault
+        ? { ...option, isDefault: false }
+        : option;
+    });
     if (which === 'level1') {
       const g = ensureLevel1();
       patchLevel1({
-        options: g.options.map((o, i) => (i === oi ? { ...o, ...patch } : o)),
+        options: update(g),
       });
       return;
     }
     if (which === 'level2') {
       const g = ensureLevel2();
       patchLevel2({
-        options: g.options.map((o, i) => (i === oi ? { ...o, ...patch } : o)),
+        options: update(g),
       });
       return;
     }
@@ -321,7 +340,7 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
     const g = base[extraGi];
     if (!g) return;
     patchExtra(extraGi, {
-      options: g.options.map((o, i) => (i === oi ? { ...o, ...patch } : o)),
+      options: update(g),
     });
   }
 

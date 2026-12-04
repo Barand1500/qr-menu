@@ -76,6 +76,35 @@ assert.equal(pizza.price, 0);
 const optionOut = path.join(path.dirname(out), 'sefim-product-options.mjs');
 await build({ entryPoints: [path.join(root, 'backend/src/lib/product-options.ts')], outfile: optionOut, bundle: true, platform: 'node', format: 'esm', logLevel: 'error' });
 const { validateSelections, computeUnitPrice, normalizeOptionGroups } = await import(pathToFileURL(optionOut).href);
+const clientOut = path.join(path.dirname(out), 'client-product-options.mjs');
+await build({ entryPoints: [path.join(root, 'frontend/src/lib/productOptions.ts')], outfile: clientOut, bundle: true, platform: 'node', format: 'esm', logLevel: 'error' });
+const clientOptions = await import(pathToFileURL(clientOut).href);
+const importedDefaults = s.parseSnapshot({ products: [{
+  id: 9, name: 'Demo', group: 'Food', price: 50,
+  choices: [
+    { id: 1, name: 'First', price: 0 },
+    { id: 2, name: 'Second', price: 10, isDefault: true, subs: [
+      { id: 3, name: 'A', price: 0 }, { id: 4, name: 'B', price: 3, isDefault: true },
+    ] },
+  ],
+  options: [{ id: 'extras', name: 'Extras', max: 3, items: [
+    { id: 'one', name: 'One', price: 4, isDefault: true, quantitative: true },
+    { id: 'two', name: 'Two', price: -2, isDefault: true },
+  ] }],
+}] });
+const standard = s.productShape(importedDefaults.products[0], { price: 'base', tidyNames: false });
+const persisted = normalizeOptionGroups(standard.optionGroups);
+const picks = clientOptions.defaultSelections(persisted);
+assert.deepEqual(clientOptions.selectionsFlat(picks).map(p => p.optionId), ['sf_c1_2', 'sf_c2_4', 'sf_o_one', 'sf_o_two']);
+assert.equal(clientOptions.computePreviewUnitPrice(standard.price, persisted, picks), 65);
+const checked = validateSelections(persisted, clientOptions.selectionsFlat(picks));
+assert.equal(checked.ok, true);
+assert.equal(computeUnitPrice(standard.price, checked.picks), 65);
+const malformedSingle = normalizeOptionGroups([{ ...persisted[0], options: persisted[0].options.map(o => ({ ...o, isDefault: true })) }]);
+assert.equal(malformedSingle[0].options.filter(o => o.isDefault).length, 1);
+const optionalExtra = persisted.at(-1);
+const limited = clientOptions.defaultSelections([{ ...optionalExtra, maxTotalQty: 1 }]);
+assert.equal(clientOptions.groupSelectedQty(limited, optionalExtra.id), 1);
 const boy = { groupId: pizza.optionGroups[0].id, optionId: 'sf_c1_1044' };
 const orta = { groupId: pizza.optionGroups[1].id, optionId: 'sf_c2_3' };
 const karisik = { groupId: pizza.optionGroups[2].id, optionId: 'sf_c2_4' };

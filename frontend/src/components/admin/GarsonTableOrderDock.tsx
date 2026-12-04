@@ -14,6 +14,7 @@ import {
   blockedOptionIds,
   computePreviewUnitPrice,
   sanitizeSelections,
+  defaultSelections,
   visibleOptionGroups,
   type ProductOptionGroup,
   type SelectionMap,
@@ -55,18 +56,6 @@ type CatalogProduct = {
   groupName: string;
   optionGroups?: ProductOptionGroup[];
 };
-
-function defaultSelections(groups: ProductOptionGroup[]): SelectionMap {
-  const out: SelectionMap = {};
-  for (const g of groups) {
-    if (g.parentOptionId) continue;
-    const first = g.options.find((o) => o.isActive !== false);
-    if (g.type === 'single' && first) {
-      out[g.id] = [{ optionId: first.id, qty: 1 }];
-    }
-  }
-  return sanitizeSelections(groups, out);
-}
 
 function lineTotal(o: GarsonOrderLine) {
   return Math.round(o.price * o.qty * 100) / 100;
@@ -278,7 +267,7 @@ export default function GarsonTableOrderDock({
   function pickProduct(p: CatalogProduct) {
     setProduct(p);
     setQty(1);
-    setSelections(defaultSelections(p.optionGroups || []));
+    setSelections(defaultSelections(p.optionGroups || [], true));
     setError('');
   }
 

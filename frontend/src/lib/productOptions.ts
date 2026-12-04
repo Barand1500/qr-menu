@@ -6,6 +6,7 @@ export type ProductOption = {
   name: string;
   price: number;
   quantitative?: boolean;
+  isDefault?: boolean;
   isActive: boolean;
   sortOrder: number;
   excludesOptionIds: string[];
@@ -190,6 +191,26 @@ export function clampMultiSelectionsToMax(groups: ProductOptionGroup[], selectio
   return next;
 }
 
+/** Start with configured defaults, while keeping the existing required-single fallback. */
+export function defaultSelections(groups: ProductOptionGroup[], preferFirstSingle = false): SelectionMap {
+  const picks: SelectionMap = {};
+  const seed = (group: ProductOptionGroup) => {
+    const active = group.options.filter((option) => option.isActive !== false);
+    const marked = active.filter((option) => option.isDefault);
+    const defaults = group.type === 'single'
+      ? [marked[0] ?? ((group.required || group.pricing === 'replace' || (preferFirstSingle && !group.parentOptionId)) ? active[0] : undefined)]
+      : marked;
+    const selections = defaults
+      .filter((option): option is ProductOption => option !== undefined)
+      .map((option) => ({ optionId: option.id, qty: 1 }));
+    if (selections.length) picks[group.id] = selections;
+  };
+
+  groups.filter((group) => !group.parentOptionId).forEach(seed);
+  visibleOptionGroups(groups, picks).filter((group) => group.parentOptionId).forEach(seed);
+  return sanitizeSelections(groups, picks);
+}
+
 export function sanitizeSelections(groups: ProductOptionGroup[], selections: SelectionMap) {
   const visible = visibleOptionGroups(groups, selections);
   const current = Object.fromEntries(visible.filter((g) => selections[g.id]).map((g) => [g.id, selections[g.id]]));
@@ -199,7 +220,8 @@ export function sanitizeSelections(groups: ProductOptionGroup[], selections: Sel
   for (const group of remaining) {
     if (!group.parentOptionId || group.type !== 'single' || !group.required || next[group.id]?.length) continue;
     const blocked = blockedOptionIds(remaining, next);
-    const first = group.options.find((o) => o.isActive && !blocked.has(o.id));
+    const available = group.options.filter((o) => o.isActive && !blocked.has(o.id));
+    const first = available.find((o) => o.isDefault) ?? available[0];
     if (first) next[group.id] = [{ optionId: first.id, qty: 1 }];
   }
   const cleaned = pruneBlockedSelections(remaining, next);

@@ -4,6 +4,7 @@ import { formatMoney } from '@/lib/api';
 import {
   blockedOptionIds,
   computePreviewUnitPrice,
+  defaultSelections,
   effectiveMultiMaxTotalQty,
   groupSelectedQty,
   sanitizeSelections,
@@ -11,20 +12,6 @@ import {
   type ProductOptionGroup,
   type SelectionMap,
 } from '@/lib/productOptions';
-
-function defaultSelections(groups: ProductOptionGroup[]): SelectionMap {
-  const out: SelectionMap = {};
-  for (const g of groups) {
-    if (g.parentOptionId) continue;
-    const first = g.options.find((o) => o.isActive !== false);
-    if (g.type === 'single' && g.required && first) {
-      out[g.id] = [{ optionId: first.id, qty: 1 }];
-    } else if (g.type === 'single' && first && g.pricing === 'replace') {
-      out[g.id] = [{ optionId: first.id, qty: 1 }];
-    }
-  }
-  return sanitizeSelections(groups, out);
-}
 
 function optionPriceLabel(
   group: ProductOptionGroup,
