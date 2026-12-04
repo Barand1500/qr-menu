@@ -1,153 +1,4 @@
-/* Fiyat geçmişi: ürün bazlı gezgin, grafik ve modal yan paneli */
-
-/* ───────── modal: liste + yan grafik paneli ───────── */
-.ag-dialog__actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
-.aph-tool {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 14px;
-  color: var(--admin-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--admin-card);
-  border: 1.5px solid var(--admin-card-border);
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
-}
-.aph-tool[aria-pressed='true'] {
-  color: var(--admin-accent-text);
-  background: var(--admin-accent-soft);
-  border-color: var(--admin-accent);
-}
-.aph-tool:hover {
-  background: var(--admin-input-bg);
-}
-.aph-tool--icon {
-  width: 40px;
-  padding: 0;
-  justify-content: center;
-}
-
-.aph-split {
-  display: flex;
-  min-height: 0;
-}
-.aph-tabs {
-  display: none;
-}
-.aph-pane--chart {
-  display: none;
-}
-
-@media (min-width: 1100px) {
-  .ag-dialog.ap-history {
-    width: min(560px, calc(100vw - 40px));
-    transition: width 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .ag-dialog.ap-history.has-chart {
-    width: min(1240px, calc(100vw - 48px));
-  }
-  .ag-dialog.ap-history .ag-dialog__surface {
-    height: min(780px, calc(100dvh - 44px));
-  }
-  .ap-history .ag-dialog__body {
-    flex: 1;
-    min-height: 0;
-    padding: 0;
-    overflow: hidden;
-  }
-  .aph-split {
-    height: 100%;
-  }
-  .aph-pane--list {
-    flex: 1 1 560px;
-    min-width: 0;
-    padding: 18px 22px 22px;
-    overflow-y: auto;
-  }
-  .aph-pane--chart {
-    display: block;
-    flex: 0 0 0;
-    width: 0;
-    overflow: hidden;
-    opacity: 0;
-    border-left: 1px solid transparent;
-    background: var(--admin-input-bg);
-    transition: flex-basis 0.42s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s 0.1s, border-color 0.3s;
-  }
-  .has-chart .aph-pane--chart {
-    flex-basis: 680px;
-    width: 680px;
-    opacity: 1;
-    border-left-color: var(--admin-card-border);
-  }
-  .aph-pane--chart > .phx {
-    box-sizing: border-box;
-    width: 680px;
-    height: 100%;
-    padding: 18px 22px 22px;
-    overflow-y: auto;
-  }
-}
-@media (max-width: 1099px) {
-  .aph-tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px;
-    margin: 0 0 14px;
-    padding: 4px;
-    background: var(--admin-input-bg);
-    border: 1px solid var(--admin-card-border);
-    border-radius: 14px;
-  }
-  .aph-tabs button {
-    min-height: 40px;
-    color: var(--admin-text-muted);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 650;
-    background: none;
-    border: 0;
-    border-radius: 11px;
-    cursor: pointer;
-  }
-  .aph-tabs button[aria-selected='true'] {
-    color: var(--admin-accent-text);
-    background: var(--admin-card);
-    box-shadow: 0 1px 4px #0002;
-  }
-  .aph-split {
-    flex-direction: column;
-  }
-  .has-chart .aph-pane--list {
-    display: none;
-  }
-  .has-chart .aph-pane--chart {
-    display: block;
-  }
-  .aph-tool__label {
-    display: none;
-  }
-  .aph-tool {
-    width: 40px;
-    padding: 0;
-    justify-content: center;
-  }
-  .aph-tool--chart {
-    display: none;
-  }
-}
-
-/* ───────── gezgin ───────── */
+/* Fiyat geçmişi ve ürün grafikleri */
 .phx {
   display: grid;
   gap: 14px;
@@ -641,25 +492,7 @@
 }
 
 /* ───────── geri düğmesi ───────── */
-.aphp-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  justify-self: start;
-  min-height: 40px;
-  padding: 0 14px 0 10px;
-  color: var(--admin-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  background: var(--admin-card);
-  border: 1.5px solid var(--admin-card-border);
-  border-radius: 999px;
-  cursor: pointer;
-}
-.aphp-back:hover {
-  background: var(--admin-input-bg);
-}
+
 
 /* ───────── yeni fiyat geçmişi sayfası (pano) ───────── */
 .phx-spark {
@@ -874,7 +707,7 @@
   border-radius: 11px;
   cursor: pointer;
 }
-.phg-tabs button[aria-selected='true'] {
+.phg-tabs button:is([aria-selected='true'], [aria-pressed='true']) {
   color: var(--admin-accent-text);
   background: var(--admin-card);
   box-shadow: 0 1px 4px #0002;
@@ -1132,5 +965,202 @@
   }
   .phg-board {
     grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  }
+}
+
+.aph-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aph-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--admin-card);
+  border: 1.5px solid var(--admin-card-border);
+  border-radius: 18px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.aph-card.is-pending {
+  border-color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+}
+.aph-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.aph-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+  border-radius: 12px;
+}
+.aph-card.is-restore .aph-icon {
+  color: #b45309;
+  background: #f59e0b22;
+}
+.aph-main {
+  flex: 1;
+  min-width: 0;
+}
+.aph-main strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.aph-main small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--admin-text-muted);
+}
+.aph-badge {
+  flex: none;
+  padding: 3px 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--admin-accent-text);
+  background: var(--admin-accent-soft);
+  border-radius: 999px;
+}
+.aph-sample {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  background: var(--admin-input-bg);
+  border-radius: 12px;
+}
+.aph-sample li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.aph-sample li > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--admin-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aph-sample b {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--admin-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.aph-sample b svg {
+  color: var(--admin-text-subtle);
+}
+.aph-sample .aph-more {
+  justify-content: flex-start;
+  font-size: 11px;
+  color: var(--admin-text-subtle);
+}
+.aph-actions {
+  display: flex;
+  gap: 8px;
+}
+.aph-restore {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  color: var(--admin-accent-text);
+  background: var(--admin-accent-soft);
+  border: 0;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.aph-restore:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+.aph-delete {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  min-height: 46px;
+  color: #b91c1c;
+  background: transparent;
+  border: 1.5px solid var(--admin-card-border);
+  border-radius: 14px;
+}
+.aph-delete:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+[data-theme='dark'] .aph-delete {
+  color: #fca5a5;
+}
+[data-theme='dark'] .aph-delete:hover:not(:disabled) {
+  background: #7f1d1d44;
+}
+.aph-confirm {
+  display: grid;
+  gap: 10px;
+}
+.aph-confirm p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--admin-text);
+}
+.aph-confirm > div {
+  display: flex;
+  gap: 8px;
+}
+.aph-confirm > div > * {
+  flex: 1;
+  min-height: 46px;
+}
+.aph-confirm > div > button {
+  color: var(--admin-text);
+  background: var(--admin-card);
+  border: 1.5px solid var(--admin-card-border);
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.phg-views {
+  width: min(100%, 420px);
+}
+.aph-confirm > div > .aph-confirm-delete {
+  color: #b91c1c;
+}
+@media (max-width: 480px) {
+  .aph-sample li:not(.aph-more) {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .aph-sample li > span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .aph-sample b {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
   }
 }

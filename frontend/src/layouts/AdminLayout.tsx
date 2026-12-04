@@ -73,6 +73,7 @@ function buildNav(manager: boolean) {
       ] : []),
     ],
     reportNav: [
+      { to: adminPath('price-history'), label: 'Fiyat Geçmişi', tourId: 'nav-price-history' },
       { to: adminPath('stats'), label: 'İstatistikler', tourId: 'nav-stats' },
       { to: adminPath('suggestions'), label: 'Öneri Kutusu', tourId: 'nav-suggestions' },
       { to: adminPath('complaints'), label: 'Şikayet Kutusu', tourId: 'nav-complaints' },
@@ -194,6 +195,7 @@ export default function AdminLayout() {
     'nav-sofra-theme': Palette,
     'nav-contact-card': IdCard,
     'nav-stats': BarChart3,
+    'nav-price-history': BarChart3,
     'nav-suggestions': Lightbulb,
     'nav-complaints': MessageSquareWarning,
     'nav-manager-messages': Mail,
@@ -283,6 +285,7 @@ export default function AdminLayout() {
   }
 
   const reportsActive =
+    location.pathname.startsWith(adminPath('price-history')) ||
     location.pathname.startsWith(adminPath('stats')) ||
     location.pathname.startsWith(adminPath('suggestions')) ||
     location.pathname.startsWith(adminPath('complaints')) ||

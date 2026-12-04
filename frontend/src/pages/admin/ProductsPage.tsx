@@ -12,15 +12,11 @@ import {
   Clock,
   Eye,
   EyeOff,
-  ChartLine,
   FolderOpen,
-  History,
   Layers3,
-  MoreHorizontal,
   Package,
   Pencil,
   Plus,
-  RotateCcw,
   Search,
   SlidersHorizontal,
   Tags,
@@ -52,9 +48,7 @@ import type {
   Product,
   Group,
   Currency,
-  PriceChange,
 } from '@/components/admin/products/types';
-import PriceHistoryDialog from '@/components/admin/products/PriceHistoryDialog';
 import GroupTreePicker from '@/components/admin/products/GroupTreePicker';
 import {
   defaultPrefCatalog,
@@ -138,7 +132,6 @@ export default function ProductsPage() {
     request = useRef(0),
     handled = useRef('');
   const [categoryOpen, setCategoryOpen] = useState(false),
-    [toolsOpen, setToolsOpen] = useState(false),
     [statusOpen, setStatusOpen] = useState(false);
   const statusRoot = useRef<HTMLDivElement>(null),
     statusPanel = useRef<HTMLDivElement>(null),
@@ -175,12 +168,7 @@ export default function ProductsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null),
     [deleteError, setDeleteError] = useState('');
   const [prefs, setPrefs] = useState<PrefCatalog>(defaultPrefCatalog);
-  const [bulkOpen, setBulkOpen] = useState(false),
-    [restoreOpen, setRestoreOpen] = useState(false),
-    [restoreError, setRestoreError] = useState(''),
-    [historyOpen, setHistoryOpen] = useState(false),
-    [historyError, setHistoryError] = useState(''),
-    [history, setHistory] = useState<PriceChange[]>([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [priceTransitions, setPriceTransitions] = useState<
     Record<number, PriceTransition>
   >({});
@@ -192,14 +180,6 @@ export default function ProductsPage() {
       pendingRef.current.forEach((file) => URL.revokeObjectURL(file.url)),
     [],
   );
-  const refreshHistory = useCallback(async () => {
-    try {
-      const res = await api<{ changes: PriceChange[] }>('/api/admin/products/price-changes');
-      setHistory(res.changes);
-    } catch {
-      /* fiyat geçmişi araçları, başarılı bir yanıta kadar görünmez */
-    }
-  }, []);
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -236,11 +216,10 @@ export default function ProductsPage() {
         if (!cancelled) setMetaError(message(e));
       }
     })();
-    void refreshHistory();
     return () => {
       cancelled = true;
     };
-  }, [metaRetry, refreshHistory]);
+  }, [metaRetry]);
   const load = useCallback(
     async (signal?: AbortSignal) => {
       const id = ++request.current;
@@ -760,51 +739,10 @@ export default function ProductsPage() {
         }),
       );
       await load();
-      await refreshHistory();
       setNotice({
         error: false,
         text: `${result.updates.length} ürünün fiyatı güncellendi.${result.skipped.length ? ` ${result.skipped.length} ürün atlandı.` : ''}`,
       });
-    } finally {
-      end();
-    }
-  }
-  /** Bir fiyat değişikliğini geri alır (o işlemden önceki fiyatlara döner); geri alma da geçmişe eklenir. */
-  async function restoreChange(id: number) {
-    if (!begin()) return;
-    setRestoreError('');
-    setHistoryError('');
-    try {
-      setPriceTransitions({});
-      const res = await api<{ restored: number }>(`/api/admin/products/price-changes/${id}/restore`, {
-        method: 'POST',
-      });
-      setRestoreOpen(false);
-      setHistoryOpen(false);
-      await load();
-      await refreshHistory();
-      setNotice({
-        error: false,
-        text: `${res.restored} ürünün fiyatı geri alındı.`,
-      });
-    } catch (e) {
-      setRestoreError(message(e));
-      setHistoryError(message(e));
-    } finally {
-      end();
-    }
-  }
-  async function deleteChange(id: number) {
-    if (!begin()) return;
-    setHistoryError('');
-    try {
-      await api(`/api/admin/products/price-changes/${id}`, { method: 'DELETE' });
-      const remaining = history.filter((c) => c.id !== id);
-      setHistory(remaining);
-      if (!remaining.length) setHistoryOpen(false);
-      setNotice({ error: false, text: 'Kayıt fiyat geçmişinden silindi.' });
-    } catch (e) {
-      setHistoryError(message(e));
     } finally {
       end();
     }
@@ -853,15 +791,6 @@ export default function ProductsPage() {
       <header className="ap-head">
         <PageHeading title="Ürünler" subtitle={`${total} ürün`} />
         <div className="ap-head__actions">
-          <button
-            className="ap-tools"
-            disabled={busy}
-            onClick={() => setToolsOpen(true)}
-            aria-label="Ürün araçları"
-          >
-            <MoreHorizontal size={20} />
-            <span>Araçlar</span>
-          </button>
           <Button disabled={busy} onClick={() => openCreate()}>
             <Plus size={18} />
             Ürün ekle
@@ -984,6 +913,20 @@ export default function ProductsPage() {
                 </div>
               )}
             </div>
+            <div className="ap-toolbar__actions">
+              <button type="button" disabled={busy} onClick={() => setBulkOpen(true)}>
+                <Tags size={17} aria-hidden="true" />
+                <span>Toplu fiyat güncelle</span>
+              </button>
+              <Link to={adminPath('icerik-havuzu')}>
+                <Package size={17} aria-hidden="true" />
+                <span>İçerik havuzu</span>
+              </Link>
+              <Link to={adminPath('saatlik-menu')}>
+                <Clock size={17} aria-hidden="true" />
+                <span>Saatlik menü</span>
+              </Link>
+            </div>
           </div>
           <div className={`ap-section-head${query.search ? ' is-search' : ''}`}>
             <div>
@@ -1093,73 +1036,6 @@ export default function ProductsPage() {
           </p>
         </div>
       </div>
-      <GroupsDialog
-        open={toolsOpen}
-        title="Menü araçları"
-        subtitle="Günlük işlerin ötesinde, ihtiyacınız olduğunda."
-        onClose={() => setToolsOpen(false)}
-      >
-        <div className="ag-action-list">
-          <button
-            onClick={() => {
-              setToolsOpen(false);
-              setBulkOpen(true);
-            }}
-          >
-            <Tags size={20} />
-            <span>
-              Toplu fiyat güncelle
-              <small>Önizle, kontrol et, birlikte uygula</small>
-            </span>
-          </button>
-          {history.length === 1 && (
-            <button
-              onClick={() => {
-                setToolsOpen(false);
-                setRestoreError('');
-                setRestoreOpen(true);
-              }}
-            >
-              <RotateCcw size={19} />
-              <span>
-                Son fiyat değişikliğini geri al
-                <small>
-                  {history[0].itemCount} ürün · {history[0].summary}
-                </small>
-              </span>
-            </button>
-          )}
-          {history.length > 1 && (
-            <button
-              onClick={() => {
-                setToolsOpen(false);
-                setHistoryError('');
-                setHistoryOpen(true);
-              }}
-            >
-              <History size={19} />
-              <span>
-                Fiyat geçmişi
-                <small>
-                  {history.length} değişiklik · son: {history[0].summary}
-                </small>
-              </span>
-            </button>
-          )}
-          <Link to={adminPath('price-history')}>
-            <ChartLine size={20} />
-            <span>Ürün fiyat grafikleri</span>
-          </Link>
-          <Link to={adminPath('icerik-havuzu')}>
-            <Package size={20} />
-            <span>İçerik havuzu</span>
-          </Link>
-          <Link to={adminPath('saatlik-menu')}>
-            <Clock size={20} />
-            <span>Saatlik menü</span>
-          </Link>
-        </div>
-      </GroupsDialog>
       <GroupsDialog
         open={Boolean(actions)}
         title={actions?.product.name || 'Ürün'}
@@ -1283,37 +1159,6 @@ export default function ProductsPage() {
           {busy ? 'Siliniyor…' : 'Ürünü sil'}
         </Button>
       </GroupsDialog>
-      <GroupsDialog
-        open={restoreOpen && history.length > 0}
-        title="Son fiyatlara dön"
-        busy={busy}
-        onClose={() => setRestoreOpen(false)}
-      >
-        <p className="ag-delete-copy">
-          Son toplu işlemde değişen {history[0]?.itemCount ?? 0} ürünün eski fiyatı geri yüklenecek.
-        </p>
-        {restoreError && (
-          <p role="alert" className="ag-form-error">
-            {restoreError}
-          </p>
-        )}
-        <Button
-          className="w-full"
-          disabled={busy || !history[0]}
-          onClick={() => history[0] && void restoreChange(history[0].id)}
-        >
-          {busy ? 'Geri alınıyor…' : 'Eski fiyatları geri yükle'}
-        </Button>
-      </GroupsDialog>
-      <PriceHistoryDialog
-        open={historyOpen && history.length > 0}
-        changes={history}
-        busy={busy}
-        error={historyError}
-        onClose={() => setHistoryOpen(false)}
-        onRestore={(id) => void restoreChange(id)}
-        onDelete={(id) => void deleteChange(id)}
-      />
     </section>
   );
 }

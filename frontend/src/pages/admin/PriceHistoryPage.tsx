@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowLeft, ArrowRight, Flame, Loader2, Snowflake, TrendingDown, TrendingUp, X } from 'lucide-react';
+import { ArrowRight, Flame, Loader2, Snowflake, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { PageHeading } from '@/components/ui';
 import { ProductDetail, ProductList } from '@/components/admin/products/PriceHistoryExplorer';
 import { api, formatMoney } from '@/lib/api';
-import { adminPath } from '@/lib/adminPath';
+import PriceChanges from '@/components/admin/products/PriceChanges';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { KIND_LABEL, formatDelta, formatShortDate, formatWhen, type Overview } from '@/lib/priceHistory';
 import '@/components/admin/products/price-history.css';
@@ -119,7 +118,7 @@ function Feed({ items, onOpen }: { items: Overview['recent']; onOpen: (id: numbe
  * telefonda tek sütun (özet kart, sekmeler, ayrıntı alttan açılan tam sayfa).
  */
 export default function PriceHistoryPage() {
-  const navigate = useNavigate();
+  const [view, setView] = useState<'changes' | 'charts'>('changes');
   const wide = useMediaQuery('(min-width: 1000px)');
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState(false);
@@ -127,14 +126,16 @@ export default function PriceHistoryPage() {
   const [tab, setTab] = useState<'products' | 'feed'>('products');
 
   useEffect(() => {
+    if (view !== 'charts') return;
     let alive = true;
+    setError(false);
     api<Overview>('/api/admin/products/price-history/overview')
       .then((r) => alive && setData(r))
       .catch(() => alive && setError(true));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [view]);
 
   useEffect(() => {
     if (open == null) return;
@@ -156,12 +157,18 @@ export default function PriceHistoryPage() {
   return (
     <section className="phg" aria-label="Fiyat geçmişi">
       <header className="phg-head">
-        <button type="button" className="aphp-back" onClick={() => navigate(adminPath('products'))}>
-          <ArrowLeft size={18} aria-hidden="true" /> Ürünlere dön
-        </button>
         <PageHeading title="Fiyat geçmişi" subtitle="Menünün fiyatları zaman içinde nasıl değişti?" />
       </header>
-
+      <div className="phg-tabs phg-views" role="group" aria-label="Fiyat geçmişi görünümü">
+        <button type="button" aria-pressed={view === 'changes'} onClick={() => setView('changes')}>
+          Değişiklikler
+        </button>
+        <button type="button" aria-pressed={view === 'charts'} onClick={() => setView('charts')}>
+          Ürün fiyat grafikleri
+        </button>
+      </div>
+      {view === 'changes' ? <PriceChanges /> : (
+        <>
       {error ? <p className="phx-note">Fiyat geçmişi yüklenemedi. Sayfayı yenileyip tekrar deneyin.</p> : null}
       {!data && !error ? (
         <p className="phx-note">
@@ -285,6 +292,8 @@ export default function PriceHistoryPage() {
           </aside>
         </div>
       ) : null}
+        </>
+      )}
     </section>
   );
 }

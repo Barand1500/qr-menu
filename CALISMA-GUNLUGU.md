@@ -1254,7 +1254,7 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 5. Uygulandı — Ürün penceresinde öne çıkarma, kapatma düğmesinin yanında açıklamalı yıldız.
 6. Bekliyor — Admin varyantlarında varsayılan seçim. Şefim varsayılanlarını aktar ve müşteri tarafında başlangıçta seç.
 7. Uygulandı — Başlangıç Ayarları sırası Tema, İletişim, Oyun.
-8. Bekliyor — Fiyat Geçmişi Raporlar altında sayfa. Toplu fiyat, İçerik Havuzu ve Saatlik Menü filtre yanında. Araçlar kaldırılırken Ürün Fiyat Grafikleri erişimi de ele alınacak.
+8. Uygulandı — Fiyat Geçmişi Raporlar altında sayfa. Toplu fiyat, İçerik Havuzu ve Saatlik Menü filtre yanında. Araçlar kaldırılırken Ürün Fiyat Grafikleri erişimi de ele alınacak.
 9. Bekliyor — İlk kurulum rehberinde isteğe bağlı menü fotoğrafından grup ve ürünleri çıkar, kullanıcı düzenleyip onaylayınca kaydet. Ayarlar’da geçici test düğmesi.
 10. Uygulandı — Entegrasyon kartlarında ve detaylarında taşma ve hizalamayı düzelt.
 11. Bekliyor — Eşleştirilmiş Runner çevrimdışıysa restoran panelinde uyarı penceresi ve küçük durum göstergesi.
@@ -1296,3 +1296,10 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - 2026-12-04: Şefim varyantları standart seviyeli varyant penceresinde salt okunur gösterildi. Sekmeler, alt seviye ve ekstra grubu seçicileri ile önizleme kullanılabilir. Chrome’da 320, 768 ve 1280 px genişliklerde gezinme ve düzenleme kilidi doğrulandı.
 
 - 2026-12-04: Şefim varyantlarında fiyat değiştir simgesi yerine işaretli fiyat farkı gösterildi. Eski mutlak fiyatlar yalnızca görünümde taban fiyata göre fark olarak yazılır. Tip kontrolü ve Chrome’da 320, 768, 1280 px artı/eksi/sıfır kontrolleri geçti.
+
+## 2026-12-04 — Ürün araçları ve fiyat geçmişi
+
+- Toplu fiyat, İçerik Havuzu ve Saatlik Menü Ürünler filtrelerinin yanına taşındı. Araçlar penceresi kaldırıldı. Fiyat Geçmişi Raporlar altında, değişiklikler ve ürün fiyat grafikleriyle birlikte açılır. Kayıt silme ve geri alma aynı API uçlarını kullanır.
+- Tip kontrolü, fiyat geçmişi testleri ve Chrome’da 320, 768, 1280 px kısayol, toplu fiyat penceresi, fiyat geri alma ve grafik görünümü kontrolleri geçti. Tarayıcı testinde örnek veriler kullanıldı.
+
+- 2026-12-04: Yerel varyantlar da imzalı fiyat farkı ile düzenlenir. Eski mutlak fiyatlar tabana göre farka döner ve varyant yeniden kaydedilince toplama modunda saklanır. Birden fazla eski mutlak seviye varsa kayıttan sonra farklar birlikte uygulanır. Tip kontrolü ve Chrome’da 320, 768, 1280 px negatif giriş ve kayıt doğrulaması geçti.

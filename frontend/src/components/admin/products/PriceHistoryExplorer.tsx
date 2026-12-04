@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Loader2, Package, Search, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Package, Search, TrendingDown, TrendingUp } from 'lucide-react';
 import { api, formatMoney, imageUrl } from '@/lib/api';
 import {
   KIND_LABEL,
@@ -268,41 +268,6 @@ export function ProductDetail({ productId, compact, onBack }: { productId: numbe
           );
         })}
       </ol>
-    </div>
-  );
-}
-
-/** Fiyat geçmişi modalının yan paneli: önce en son değişen ürünün grafiği; geri okuyla ürün listesine dönülür. */
-export default function PriceHistoryExplorer({ onOpenFull }: { onOpenFull?: () => void }) {
-  const [selected, setSelected] = useState<number | null>(null);
-  const [showDetail, setShowDetail] = useState(false);
-  const picked = useRef(false);
-
-  return (
-    <div className="phx phx--side">
-      {selected == null || !showDetail ? (
-        <ProductList
-          compact
-          selectedId={selected}
-          onSelect={(it) => {
-            setSelected(it.productId);
-            setShowDetail(true);
-          }}
-          onLoaded={(first) => {
-            // Panel açılır açılmaz en son değişen ürünün grafiği görünsün (yalnızca ilk yüklemede).
-            if (picked.current || !first) return;
-            picked.current = true;
-            setSelected(first.productId);
-            setShowDetail(true);
-          }}
-        />
-      ) : null}
-      {selected != null && showDetail ? <ProductDetail productId={selected} compact onBack={() => setShowDetail(false)} /> : null}
-      {onOpenFull ? (
-        <button type="button" className="phx-full" onClick={onOpenFull}>
-          Tüm ürünlerin geçmişi <ArrowUpRight size={15} aria-hidden />
-        </button>
-      ) : null}
     </div>
   );
 }
