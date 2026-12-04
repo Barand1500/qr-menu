@@ -50,7 +50,7 @@ import { SHOW_LEGACY_THEME_SETTINGS, SHOW_EXTENSIONS_ENTRY } from '@/lib/adminTh
 import { moveSidebarNavIndicator, isSidebarNavIndicatorAnimating } from '@/lib/sidebarNavIndicator';
 import MobileNav, { type MobileNavSection, type MobileNavAction } from '@/components/admin/MobileNav';
 import { RunnerOfflineBadge, RunnerOfflineDialog, useRunnerOffline } from '@/components/admin/RunnerConnectionNotice';
-import { MenuSetupGuide, useMenuSetup, type MenuSetupOutlet } from '@/components/admin/MenuSetupGuide';
+import { MENU_SETUP_SEEN } from '@/pages/admin/MenuSetupPage';
 import AdminPageTransition from '@/components/admin/AdminPageTransition';
 import '@/admin-tour.css';
 import '@/admin-ai.css';
@@ -154,7 +154,6 @@ function NavItem({
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
-  const setup = useMenuSetup(user?.role === 'admin' ? user.restaurant?.id : undefined);
   const runnerOffline = useRunnerOffline(user?.restaurant?.id);
   const runnerPath = adminPath('runner');
   useAdminImageFit();
@@ -162,6 +161,16 @@ export default function AdminLayout() {
   const { isOwned } = useAddons();
   const navigate = useNavigate();
   const location = useLocation();
+  // Kurulumu bitmemiş işletmede oturum başına bir kez menü kurulumu sayfasına götür
+  const setupRestaurant = user?.role === 'admin' ? user.restaurant?.id : undefined;
+  useEffect(() => {
+    if (setupRestaurant === undefined || sessionStorage.getItem(MENU_SETUP_SEEN)) return;
+    const controller = new AbortController();
+    void api<{ finished: boolean }>('/api/admin/menu-setup', { signal: controller.signal }).then((s) => {
+      if (!s.finished && !sessionStorage.getItem(MENU_SETUP_SEEN)) navigate(adminPath('menu-setup'));
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [setupRestaurant, navigate]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [reportsOpen, setReportsOpen] = useState(false);
   const [managementOpen, setManagementOpen] = useState(false);
@@ -649,24 +658,13 @@ export default function AdminLayout() {
 
         <main className="flex-1 min-h-0 p-5 pb-28 sm:p-6 sm:pb-28 lg:p-8 overflow-y-auto admin-scroll">
           <AdminPageTransition>
-            <Outlet context={{
-              openMenuSetup: () => void setup.open().catch(() => setNotice({ error: true, text: 'Kurulum rehberi açılamadı.' })),
-            } satisfies MenuSetupOutlet} />
+            <Outlet />
           </AdminPageTransition>
         </main>
       </div>
 
       <MobileNav sections={mobileSections} actions={mobileActions} />
-      {setup.active && (
-        <MenuSetupGuide
-          key={setup.active.restaurantId}
-          manual={setup.active.manual}
-          canScan={setup.active.status.canScan}
-          onClose={setup.close}
-          onImport={(text) => { setup.close(); setNotice({ error: false, text }); }}
-        />
-      )}
-      {runnerOffline && !setup.active && <RunnerOfflineDialog key={user?.restaurant?.id} to={runnerPath} />}
+      {runnerOffline && !location.pathname.endsWith('/menu-setup') && <RunnerOfflineDialog key={user?.restaurant?.id} to={runnerPath} />}
 
       <AdminTour
         open={tourOpen}

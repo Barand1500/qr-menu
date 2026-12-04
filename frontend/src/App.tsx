@@ -27,6 +27,7 @@ import { SHOW_LEGACY_THEME_SETTINGS } from '@/lib/adminThemeSettings';
 import ExtensionsHubPage from '@/pages/admin/ExtensionsHubPage';
 import BulkTranslatePage from '@/pages/admin/BulkTranslatePage';
 import RunnerPage from '@/pages/admin/RunnerPage';
+import MenuSetupPage from '@/pages/admin/MenuSetupPage';
 import TableFloorPage from '@/pages/admin/TableFloorPage';
 import IngredientPoolPage from '@/pages/admin/IngredientPoolPage';
 import TimeMenuPage from '@/pages/admin/TimeMenuPage';
@@ -74,6 +75,7 @@ function AdminRoutes({ slug }: { slug: string }) {
         <Route path="barcode" element={<BarcodePage />} />
         <Route path="bulk-translate" element={<BulkTranslatePage />} />
         <Route path="runner" element={<RunnerPage />} />
+        <Route path="menu-setup" element={<MenuSetupPage />} />
         <Route path="startup/welcome" element={SHOW_LEGACY_THEME_SETTINGS ? <WelcomeThemePage /> : <Navigate to={`${base}/startup/theme`} replace />} />
         <Route path="startup/menu" element={SHOW_LEGACY_THEME_SETTINGS ? <MenuThemePage /> : <Navigate to={`${base}/startup/theme`} replace />} />
         <Route path="startup/games" element={<GamesScreenPage />} />

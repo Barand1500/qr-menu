@@ -1337,3 +1337,13 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Değişiklik: Fotoğraf göndermeden önce tarayıcıda küçültülüyor (en uzun kenar 2000 px, JPEG). Okumaya 75 sn süre sınırı; okuma sırasında X/Vazgeç isteği iptal ediyor. Kapatma artık ağı beklemiyor. Sunucuda fiyat ayıklama regex'i düzeltildi (`\d`), OpenAI süresi 50 sn.
 - Doğrulama: frontend/backend tsc temiz, sahte sunucuyla 1280/360 px akış denendi. Canlı sunucuda denenmedi; nginx `client_max_body_size` ve `proxy_read_timeout` değerleri bilinmiyor.
 - Ek: Rehber açıkken "Runner çevrimdışı" penceresi artık açılmıyor (iki pencere üst üste biniyordu); rehber penceresi en üst katmanda (z-index 120). tsc temiz; canlıda denenmedi.
+
+## 2026-12-04 — Menü kurulumu pencereden ayrı sayfaya taşındı
+- Amaç: Açılır pencere (modal) halindeki rehber canlıda takılıyor, başka pencerelerle üst üste biniyordu. Kullanıcı isteğiyle tamamen kaldırılıp baştan yazıldı.
+- Değişiklik: `components/admin/MenuSetupGuide.tsx` ve `menu-setup.css` silindi. Yeni sayfa `pages/admin/MenuSetupPage.tsx` + `menu-setup-page.css`, adres `/admin/menu-setup`. Kurulumu bitmemiş işletmede panel, oturum başına bir kez bu sayfaya yönlendiriyor (sessionStorage `menu_setup_seen`). Ayarlar'daki düğme "Menü kurulumu" adıyla bu sayfayı açıyor. Akış aynı: fotoğraf → okuma (iptal + 75 sn sınır, foto küçültme) → kontrol/düzenleme → emin misin → hazır. Sunucu tarafı değişmedi.
+- Doğrulama: tsc ve vite build temiz; sahte sunucuyla 1280/360 px başarı ve hata akışları denendi, taşma yok. Canlıda denenmedi.
+
+## 2026-12-04 — Menü kurulumu: OpenAI anahtarı yoksa tarayıcıda okuma
+- Amaç: Anahtarı olmayan işletme de fotoğraftan menü kurabilsin.
+- Değişiklik: `tesseract.js@5` eklendi (frontend). `src/lib/menuOcr.ts`: fotoğrafı tarayıcıda Türkçe yazı tanımayla okuyor, "Ad .... 123 TL" satırlarını ürüne, fiyatsız kısa satırları grup başlığına çeviriyor. Anahtar varsa OpenAI (sunucu) kullanılır, yoksa bu yol. Ayrıca "Fotoğrafsız, elle gir" seçeneği eklendi. Tesseract dil dosyasını ilk kullanımda CDN'den (jsdelivr) indiriyor; fotoğraf hiçbir yere gönderilmiyor.
+- Doğrulama: tsc/vite build temiz; test menü görselinde 8 ürün okundu, bazı fiyatlarda ₺ işareti "8" okunup "1238" çıktı (kontrol adımında düzeltilebiliyor). Gerçek menü fotoğrafıyla ve telefonda denenmedi.
