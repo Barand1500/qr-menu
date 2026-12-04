@@ -28,7 +28,7 @@ function parseRows(value: unknown, draft: boolean) {
     const group = (typeof row.group === 'string' ? row.group.trim() : '') || (draft ? 'Diğer' : '');
     const name = row.name.trim();
     let price = row.price;
-    if (draft && typeof price === 'string') price = Number(price.replace(/[^d,.]/g, '').replace(',', '.')) || null;
+    if (draft && typeof price === 'string') price = Number(price.replace(/[^\d,.]/g, '').replace(',', '.')) || null;
     const priceOk = (draft && price === null) || (typeof price === 'number' && Number.isFinite(price) && price >= 0 && price <= 99999999.99);
     if (!group || !name || !priceOk) { if (bad() === null) return null; continue; }
     rows.push({ group: group.slice(0, 120), name: name.slice(0, 180), price });
@@ -82,7 +82,7 @@ router.post('/scan', (req, res, next) => {
       response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${key.value.trim()}`, 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(50_000),
         body: JSON.stringify({
           model: 'gpt-4o-mini',
           response_format: { type: 'json_object' },
@@ -95,7 +95,7 @@ router.post('/scan', (req, res, next) => {
       });
     } catch (error) {
       const timeout = error instanceof Error && error.name === 'TimeoutError';
-      return res.status(504).json({ code: 'SCAN_TIMEOUT', message: timeout ? 'Fotoğraf okuma 60 saniyede bitmedi. Tek fotoğrafla tekrar deneyin.' : 'Sunucu OpenAI’ye bağlanamadı. Biraz sonra tekrar deneyin.' });
+      return res.status(504).json({ code: 'SCAN_TIMEOUT', message: timeout ? 'Fotoğraf okuma 50 saniyede bitmedi. Tek fotoğrafla tekrar deneyin.' : 'Sunucu OpenAI’ye bağlanamadı. Biraz sonra tekrar deneyin.' });
     }
     if (!response.ok) {
       // OpenAI'nin gerçek sebebini kullanıcıya anlaşılır söyle (anahtar asla yazılmaz)

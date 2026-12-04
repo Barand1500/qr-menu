@@ -1331,3 +1331,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Sunucu (`routes/menu-setup.ts`): OpenAI hata kodlarına göre Türkçe sebep; zaman aşımı ayrı mesaj; bozuk satırlar atlanır; başlıksız menülerde ürünler türüne göre gruplanır (Pizzalar, Tostlar…); görüntü yüksek ayrıntıyla okunur.
 - Doğrulama: ön yüz ve sunucu tip kontrolü, Vite derlemesi; sahte sunucuyla Chrome 1280 ve 360 px akış (seç, okunuyor, kontrol, emin misin, bitti, hata) — taşma ve konsol hatası yok. Gerçek OpenAI isteği denenmedi.
 - ChatGPT'nin 2026-12-01…04 arası 25 commit'i incelendi: tüm backend testleri, tip kontrolleri ve Vite derlemesi geçiyor. Dikkat: alt grup kaldırma betiği alt gruplardaki ürünleri siler; QR çağrıları Şefim veritabanına (TBLSYSCALONLINE) yazıyor.
+
+## 2026-12-04 — İlk kurulum rehberi takılma düzeltmesi
+- Sorun: Canlıda fotoğraf yüklenince pencere değişmiyor, X ile de kapanmıyordu (kapatma sunucu cevabını bekliyordu; okuma isteğinin istemci tarafında süre sınırı yoktu).
+- Değişiklik: Fotoğraf göndermeden önce tarayıcıda küçültülüyor (en uzun kenar 2000 px, JPEG). Okumaya 75 sn süre sınırı; okuma sırasında X/Vazgeç isteği iptal ediyor. Kapatma artık ağı beklemiyor. Sunucuda fiyat ayıklama regex'i düzeltildi (`\d`), OpenAI süresi 50 sn.
+- Doğrulama: frontend/backend tsc temiz, sahte sunucuyla 1280/360 px akış denendi. Canlı sunucuda denenmedi; nginx `client_max_body_size` ve `proxy_read_timeout` değerleri bilinmiyor.

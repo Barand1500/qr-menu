@@ -65,7 +65,25 @@ function scanError(err: unknown) {
   return 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.';
 }
 
-const parsePrice = (s: string) => (s.trim() ? Number(s.replace(/[^\d,.]/g, '').replace(',', '.')) : NaN);
+// Telefondaki büyük fotoğrafı göndermeden küçült: yükleme hızlanır, sunucu boyut sınırına takılmaz
+async function shrink(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size < 1.5 * 1024 * 1024) { bitmap.close(); return file; }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? new File([blob], 'menu.jpg', { type: 'image/jpeg' }) : file;
+  } catch {
+    return file;
+  }
+}
+
+const parsePrice =(s: string) => (s.trim() ? Number(s.replace(/[^\d,.]/g, '').replace(',', '.')) : NaN);
 const priceOk = (s: string) => { const n = parsePrice(s); return Number.isFinite(n) && n >= 0 && n <= 99999999.99; };
 
 export function MenuSetupGuide({ canScan, manual, onClose, onImport }: {
@@ -77,13 +95,15 @@ export function MenuSetupGuide({ canScan, manual, onClose, onImport }: {
   const [step, setStep] = useState<Step>('pick');
   const [files, setFiles] = useState<File[]>([]);
   const [rows, setRows] = useState<DraftRow[]>([]);
-  const [busy, setBusy] = useState<'scan' | 'save' | 'skip' | null>(null);
+  const [busy, setBusy] = useState<'scan' | 'save' | null>(null);
   const [error, setError] = useState('');
   const [stage, setStage] = useState(0);
   const [drag, setDrag] = useState(false);
   const [result, setResult] = useState<{ created: number; groupsCreated: number; skipped: number } | null>(null);
   const nextId = useRef(0);
   const input = useRef<HTMLInputElement>(null);
+  const scanCtl = useRef<AbortController | null>(null);
+  useEffect(() => () => scanCtl.current?.abort(), []);
 
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
@@ -103,18 +123,14 @@ export function MenuSetupGuide({ canScan, manual, onClose, onImport }: {
   }, [rows]);
   const invalid = rows.filter((r) => !r.group.trim() || !r.name.trim() || !priceOk(r.price));
 
-  async function skip() {
+  function skip() {
+    // Okuma sürerken X: isteği iptal et, fotoğraf adımına dön
+    if (busy === 'scan') { scanCtl.current?.abort(); return; }
     if (busy) return;
     if (step === 'done') { finish(); return; }
-    if (manual) { onClose(); return; }
-    setBusy('skip');
-    try {
-      await api(endpoint + '/skip', { method: 'POST' });
-      onClose();
-    } catch {
-      setError('Kurulum durumu kaydedilemedi. Tekrar deneyin.');
-      setBusy(null);
-    }
+    // Kapatma ağa bağlı olmasın; "geçildi" bilgisi arkada kaydedilir
+    if (!manual) void api(endpoint + '/skip', { method: 'POST' }).catch(() => {});
+    onClose();
   }
 
   function choose(list: File[]) {
@@ -130,19 +146,28 @@ export function MenuSetupGuide({ canScan, manual, onClose, onImport }: {
 
   async function scan(selected: File[]) {
     if (!selected.length || busy) return;
-    const body = new FormData();
-    for (const file of selected) body.append('photos', file);
     setBusy('scan');
     setStep('scan');
     setError('');
+    const ctl = new AbortController();
+    scanCtl.current = ctl;
+    let timedOut = false;
+    const timer = window.setTimeout(() => { timedOut = true; ctl.abort(); }, 75_000);
     try {
-      const r = await api<{ rows: ScanRow[] }>(endpoint + '/scan', { method: 'POST', body });
+      const body = new FormData();
+      for (const file of await Promise.all(selected.map(shrink))) body.append('photos', file);
+      const r = await api<{ rows: ScanRow[] }>(endpoint + '/scan', { method: 'POST', body, signal: ctl.signal });
       setRows(r.rows.map((row) => ({ id: nextId.current++, group: row.group, name: row.name, price: row.price === null ? '' : String(row.price).replace('.', ',') })));
       setStep('review');
     } catch (err) {
-      setError(scanError(err));
+      if (ctl.signal.aborted) setError(timedOut ? 'Okuma çok uzun sürdü. Tek ve daha net bir fotoğrafla tekrar deneyin.' : '');
+      else setError(scanError(err));
       setStep('pick');
-    } finally { setBusy(null); }
+    } finally {
+      window.clearTimeout(timer);
+      scanCtl.current = null;
+      setBusy(null);
+    }
   }
 
   async function save() {
@@ -172,7 +197,7 @@ export function MenuSetupGuide({ canScan, manual, onClose, onImport }: {
   const stepIndex = step === 'pick' || step === 'scan' ? 0 : step === 'done' ? 2 : 1;
 
   return (
-    <AdminOverlay label="İlk kurulum rehberi" busy={Boolean(busy)} onClose={() => void skip()}>
+    <AdminOverlay label="İlk kurulum rehberi" busy={busy === 'save'} onClose={skip}>
       <div className="ms">
         <header className="ms-head">
           <span className="ms-icon"><Sparkles size={20} aria-hidden /></span>
@@ -187,7 +212,7 @@ export function MenuSetupGuide({ canScan, manual, onClose, onImport }: {
               ))}
             </ol>
           </div>
-          <button type="button" aria-label="Kapat" disabled={Boolean(busy)} onClick={() => void skip()} className="ms-x"><X size={19} /></button>
+          <button type="button" aria-label={busy === 'scan' ? 'Okumayı iptal et' : 'Kapat'} disabled={busy === 'save'} onClick={skip} className="ms-x"><X size={19} /></button>
         </header>
 
         <div className="ms-body" key={step}>
@@ -226,7 +251,7 @@ export function MenuSetupGuide({ canScan, manual, onClose, onImport }: {
                 ))}
               </div>
               <p className="ms-stage"><LoaderCircle size={17} className="ms-spin" aria-hidden /> {SCAN_STAGES[stage]}…</p>
-              <p className="ms-fine">Genellikle 10–30 saniye sürer. Pencereyi kapatmayın.</p>
+              <p className="ms-fine">Genellikle 10–30 saniye sürer.</p>
             </div>
           )}
 
@@ -279,8 +304,8 @@ export function MenuSetupGuide({ canScan, manual, onClose, onImport }: {
         )}
 
         <footer className="ms-foot">
-          {step === 'pick' && <button type="button" disabled={Boolean(busy)} className="ms-btn" onClick={() => void skip()}>Şimdilik geç</button>}
-          {step === 'scan' && <span className="ms-fine">Okunuyor…</span>}
+          {step === 'pick' && <button type="button" disabled={Boolean(busy)} className="ms-btn" onClick={skip}>Şimdilik geç</button>}
+          {step === 'scan' && <button type="button" className="ms-btn" onClick={skip}>Vazgeç</button>}
           {step === 'review' && (
             <>
               <button type="button" className="ms-btn" onClick={() => { setStep('pick'); setRows([]); setFiles([]); setError(''); }}><ArrowLeft size={16} /> Başka fotoğraf</button>
