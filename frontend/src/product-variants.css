@@ -628,7 +628,7 @@
 }
 .pv-levels__group-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6.5rem auto;
+  grid-template-columns: minmax(0, 1fr) 5.5rem 5.5rem auto;
   align-items: end;
   gap: 0.5rem;
 }
@@ -636,10 +636,18 @@
   min-height: 2.65rem;
 }
 .pv-levels__editor.is-readonly .pv-levels__group-fields {
-  grid-template-columns: minmax(0, 1fr) 6.5rem;
+  grid-template-columns: minmax(0, 1fr) 5.5rem 5.5rem;
 }
 @media (pointer: coarse) {
   .pv-levels__groups button {
     min-height: 44px;
+  }
+}
+@media (max-width: 520px) {
+  .pv-levels__group-fields {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .pv-levels__group-fields > .pv-levels__field:first-child {
+    grid-column: 1 / -1;
   }
 }

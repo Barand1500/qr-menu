@@ -354,8 +354,10 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
     const base = parts.extras.length ? parts.extras : [ensurePrimaryExtra()];
     const g = base[extraGi];
     if (!g) return;
+    const options = update(g);
     patchExtra(extraGi, {
-      options: update(g),
+      options,
+      ...('quantitative' in patch && { type: options.some((o) => o.quantitative) ? 'multi' : 'choice' }),
     });
   }
 
@@ -413,7 +415,7 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
   }
 
   function addExtraGroup() {
-    const group = emptyGroup({ type: 'multi', name: '', pricing: 'add', required: false, options: [emptyOption({ name: '' })] });
+    const group = emptyGroup({ type: 'choice', name: '', pricing: 'add', required: false, options: [emptyOption({ name: '' })] });
     commit(parts.level1, parts.level2, [...parts.extras, group]);
     setExtraId(group.id);
     setActive('options');
@@ -575,6 +577,22 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
                     />
                   </label>
                   <label className="pv-levels__field pv-levels__max">
+                    <span>En az</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={99}
+                      inputMode="numeric"
+                      readOnly={readOnly}
+                      value={primaryExtra?.minTotalQty || ''}
+                      placeholder="Yok"
+                      onChange={(e) => {
+                        const min = Math.max(0, Math.min(99, Math.floor(Number(e.target.value) || 0)));
+                        patchExtra(extraIndex, { minTotalQty: min || undefined, required: min > 0 });
+                      }}
+                    />
+                  </label>
+                  <label className="pv-levels__field pv-levels__max">
                     <span>En fazla</span>
                     <input
                       type="number"
@@ -636,7 +654,7 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
                       active === key && (key !== 'options' || !g || g === primaryExtra) ? ' is-focus' : ''
                     }`}
                   >
-                    <span>{g?.name?.trim() || fallback}{key === 'options' && g?.maxTotalQty ? ` · en fazla ${g.maxTotalQty}` : ''}</span>
+                    <span>{g?.name?.trim() || fallback}{key === 'options' && g?.minTotalQty ? ` · en az ${g.minTotalQty}` : ''}{key === 'options' && g?.maxTotalQty ? ` · en fazla ${g.maxTotalQty}` : ''}</span>
                     {named.length ? (
                       <div className="pv-levels__preview-chips">
                         {named.map((o) => (
