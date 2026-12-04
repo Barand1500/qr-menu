@@ -666,7 +666,7 @@ export default function AdminLayout() {
           onImport={(text) => { setup.close(); setNotice({ error: false, text }); }}
         />
       )}
-      {runnerOffline && <RunnerOfflineDialog key={user?.restaurant?.id} to={runnerPath} />}
+      {runnerOffline && !setup.active && <RunnerOfflineDialog key={user?.restaurant?.id} to={runnerPath} />}
 
       <AdminTour
         open={tourOpen}

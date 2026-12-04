@@ -197,7 +197,7 @@ export function MenuSetupGuide({ canScan, manual, onClose, onImport }: {
   const stepIndex = step === 'pick' || step === 'scan' ? 0 : step === 'done' ? 2 : 1;
 
   return (
-    <AdminOverlay label="İlk kurulum rehberi" busy={busy === 'save'} onClose={skip}>
+    <AdminOverlay label="İlk kurulum rehberi" className="ms-overlay" busy={busy === 'save'} onClose={skip}>
       <div className="ms">
         <header className="ms-head">
           <span className="ms-icon"><Sparkles size={20} aria-hidden /></span>

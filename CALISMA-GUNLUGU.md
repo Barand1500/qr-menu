@@ -1336,3 +1336,4 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Sorun: Canlıda fotoğraf yüklenince pencere değişmiyor, X ile de kapanmıyordu (kapatma sunucu cevabını bekliyordu; okuma isteğinin istemci tarafında süre sınırı yoktu).
 - Değişiklik: Fotoğraf göndermeden önce tarayıcıda küçültülüyor (en uzun kenar 2000 px, JPEG). Okumaya 75 sn süre sınırı; okuma sırasında X/Vazgeç isteği iptal ediyor. Kapatma artık ağı beklemiyor. Sunucuda fiyat ayıklama regex'i düzeltildi (`\d`), OpenAI süresi 50 sn.
 - Doğrulama: frontend/backend tsc temiz, sahte sunucuyla 1280/360 px akış denendi. Canlı sunucuda denenmedi; nginx `client_max_body_size` ve `proxy_read_timeout` değerleri bilinmiyor.
+- Ek: Rehber açıkken "Runner çevrimdışı" penceresi artık açılmıyor (iki pencere üst üste biniyordu); rehber penceresi en üst katmanda (z-index 120). tsc temiz; canlıda denenmedi.

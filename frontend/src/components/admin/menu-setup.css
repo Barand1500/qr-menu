@@ -517,3 +517,8 @@
     gap: 0;
   }
 }
+
+/* Rehber her zaman en üstte; başka pencere arkasında kalmasın */
+.admin-overlay.ms-overlay {
+  z-index: 120;
+}
