@@ -153,18 +153,17 @@
   line-height: 1.6;
   color: var(--admin-text-muted);
 }
-.bq-design h2 {
+.bq-design__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 18px;
 }
 .bq-design__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 30px;
-}
-.bq-design__grid > .bq-field:nth-child(1),
-.bq-design__grid > .bq-field:nth-child(4),
-.bq-design__grid > .bq-apply {
-  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
 }
 
 /* Chips, tiles, group tools */
@@ -409,7 +408,9 @@
 }
 .bq-swatches {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  flex: none;
+  padding-inline: 4px;
   gap: 10px;
 }
 .bq-swatch {
@@ -453,6 +454,8 @@
   position: fixed;
   z-index: 100;
   width: 232px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   padding: 12px;
   border: 1px solid var(--bq-line);
   border-radius: 18px;
@@ -508,7 +511,7 @@
 }
 .bq-frames {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(72px, 100%), 1fr));
   gap: 8px;
 }
 .bq-frames button {
@@ -1213,7 +1216,7 @@
 .bq-dock__tabs {
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   min-width: 0;
 }
@@ -1703,9 +1706,6 @@
   .bq-field--inline {
     flex: 1 1 100%;
     justify-content: space-between;
-  }
-  .bq-design__grid {
-    grid-template-columns: minmax(0, 1fr);
   }
   .bq-overlay .bq-dialog {
     width: 100%;

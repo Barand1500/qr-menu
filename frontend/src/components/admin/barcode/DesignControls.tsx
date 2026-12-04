@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { HexColorInput, HexColorPicker } from 'react-colorful';
-import { Frame, LayoutTemplate, Palette, Printer, Type, X } from 'lucide-react';
+import { Frame, LayoutTemplate, Printer, Type, X } from 'lucide-react';
 import QrCard, { FrameThumb } from './QrCard';
 import {
-  QR_COLORS,
+  resolveColor,
   QR_FRAMES,
   TEMPLATES,
   normalizeHex,
@@ -45,8 +45,8 @@ export function ColorControl({
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const button = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
-  const custom = !QR_COLORS.some((c) => c.id === value);
-  const hex = normalizeHex(value) || draft;
+  const custom = value !== 'black';
+  const hex = custom ? resolveColor(value).fg : draft;
   useEffect(() => {
     const next = normalizeHex(value);
     if (next) setDraft(next);
@@ -65,9 +65,7 @@ export function ColorControl({
       );
       const above = r.top > 330;
       setPos({
-        top: above
-          ? r.top - 322
-          : Math.min(r.bottom + 8, window.innerHeight - 322),
+        top: Math.max(8, above ? r.top - 322 : Math.min(r.bottom + 8, window.innerHeight - 322)),
         left,
       });
     };
@@ -99,21 +97,18 @@ export function ColorControl({
   };
   return (
     <div className="bq-swatches" role="group" aria-label="Renk">
-      {QR_COLORS.map((c) => (
-        <button
-          type="button"
-          key={c.id}
-          className="bq-swatch"
-          style={{ '--sw': c.fg } as React.CSSProperties}
-          aria-pressed={value === c.id}
-          aria-label={c.label}
-          title={c.label}
-          onClick={() => {
-            setOpen(false);
-            onChange(c.id);
-          }}
-        />
-      ))}
+      <button
+        type="button"
+        className="bq-swatch"
+        style={{ '--sw': resolveColor('black').fg } as React.CSSProperties}
+        aria-pressed={!custom}
+        aria-label="Siyah"
+        title="Siyah"
+        onClick={() => {
+          setOpen(false);
+          onChange('black');
+        }}
+      />
       <button
         type="button"
         ref={button}
@@ -124,10 +119,7 @@ export function ColorControl({
         aria-haspopup="dialog"
         aria-label="Özel renk"
         title="Özel renk"
-        onClick={() => {
-          setOpen((v) => !v);
-          if (!open && !custom) apply(draft);
-        }}
+        onClick={() => setOpen((v) => !v)}
       />
       {open &&
         createPortal(
@@ -298,6 +290,7 @@ export function TextControls({
   onCta,
   showUrl,
   onShowUrl,
+  children,
 }: {
   titleLabel?: string;
   title?: string;
@@ -307,6 +300,7 @@ export function TextControls({
   onCta: (v: string) => void;
   showUrl: boolean;
   onShowUrl: (v: boolean) => void;
+  children?: ReactNode;
 }) {
   return (
     <div className="bq-texts">
@@ -339,13 +333,13 @@ export function TextControls({
         checked={showUrl}
         onChange={onShowUrl}
       />
+      {children}
     </div>
   );
 }
 
-type Tab = 'color' | 'frame' | 'template' | 'text';
-const TABS: { id: Tab; label: string; Icon: typeof Palette }[] = [
-  { id: 'color', label: 'Renk', Icon: Palette },
+type Tab = 'frame' | 'template' | 'text';
+const TABS: { id: Tab; label: string; Icon: typeof Frame }[] = [
   { id: 'frame', label: 'Çerçeve', Icon: Frame },
   { id: 'template', label: 'Şablon', Icon: LayoutTemplate },
   { id: 'text', label: 'Yazı', Icon: Type },

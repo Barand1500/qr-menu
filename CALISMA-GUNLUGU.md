@@ -1258,7 +1258,7 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 9. Bekliyor — İlk kurulum rehberinde isteğe bağlı menü fotoğrafından grup ve ürünleri çıkar, kullanıcı düzenleyip onaylayınca kaydet. Ayarlar’da geçici test düğmesi.
 10. Uygulandı — Entegrasyon kartlarında ve detaylarında taşma ve hizalamayı düzelt.
 11. Bekliyor — Eşleştirilmiş Runner çevrimdışıysa restoran panelinde uyarı penceresi ve küçük durum göstergesi.
-12. Bekliyor — Barkod Yazdır’da çerçeveler yatay satırı kullansın. Sağ üstte siyah ve özel renk seçici. Ortada Logo, Bağlantıyı Göster’in altında.
+12. Uygulandı — Barkod Yazdır’da çerçeveler yatay satırı kullansın. Sağ üstte siyah ve özel renk seçici. Ortada Logo, Bağlantıyı Göster’in altında.
 
 Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 ve 1280 px yerel Chrome örneğinde açma, açıklama ve yerleşim açısından doğrulandı. Başlangıç menüsü sırası ortak gezinme kaynağından kontrol edildi.
 
@@ -1275,3 +1275,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 
 - Ayarlar > Entegrasyonlar detaylarında iç kart çerçevesi ve gölgesi kaldırıldı. E-posta ve SMS alanları panel genişliğine göre bir veya iki sütun olur. Google ve müşteri yorumlarında dar alan yerleşimi düzeltildi.
 - Tip kontrolü geçti. Chrome’da örnek verilerle dört panelin 320, 768 ve 1280 px genişliklerde açıldığı ve alanların kutuya sığdığı doğrulandı.
+
+## 2026-12-04 — Barkod Yazdır tasarım kontrolleri
+
+- Siyah ve özel renk seçici sağ üste taşındı. Eski renkler açılışta korunur. Çerçeveler tam genişliği kullanır. Ortada Logo, Bağlantıyı Göster altına hem masaüstünde hem mobil Yazı tepsisinde taşındı.
+- Tip kontrolü ve yerel Chrome tasarım kontrolü geçti. 320, 768 ve 1280 px genişliklerde renk, çerçeve ve logo kontrolleri denendi. Fiziksel baskı denenmedi.

@@ -759,6 +759,9 @@ export default function BarcodePage() {
     onTemplate: (template: Design['template']) =>
       setDesign((d) => ({ ...d, template })),
   };
+  const colorControl = (
+    <ColorControl value={look.colorId} onChange={(colorId) => patchLook({ colorId })} />
+  );
   const panels = (
     <>
       <Field label="Şablon">
@@ -767,17 +770,6 @@ export default function BarcodePage() {
           fg={lookColor.fg}
           bg={lookColor.bg}
           onChange={shapeProps.onTemplate}
-        />
-      </Field>
-      <Field label="Renk">
-        <ColorControl
-          value={look.colorId}
-          onChange={(colorId) => patchLook({ colorId })}
-        />
-        <LogoControl
-          checked={look.withLogo}
-          hasLogo={Boolean(logoSrc)}
-          onChange={(withLogo) => patchLook({ withLogo })}
         />
       </Field>
       <Field label="Çerçeve">
@@ -827,28 +819,16 @@ export default function BarcodePage() {
         onCta={(cta) => setDesign((d) => ({ ...d, cta }))}
         showUrl={design.showUrl}
         onShowUrl={(showUrl) => setDesign((d) => ({ ...d, showUrl }))}
-      />
-    );
-  }
-  const trayPanels = {
-    color: (
-      <>
-        <ColorControl
-          value={look.colorId}
-          onChange={(colorId) => patchLook({ colorId })}
-        />
+      >
         <LogoControl
           checked={look.withLogo}
           hasLogo={Boolean(logoSrc)}
           onChange={(withLogo) => patchLook({ withLogo })}
         />
-        {mode === 'tables' && activeGroup && tables.length > 1 && (
-          <button type="button" className="bq-apply" onClick={applyToAll}>
-            Tüm masalara uygula
-          </button>
-        )}
-      </>
-    ),
+      </TextControls>
+    );
+  }
+  const trayPanels = {
     frame: (
       <FrameControl
         value={look.frameId}
@@ -864,7 +844,16 @@ export default function BarcodePage() {
         onChange={shapeProps.onTemplate}
       />
     ),
-    text: textControls(),
+    text: (
+      <>
+        {textControls()}
+        {mode === 'tables' && activeGroup && tables.length > 1 && (
+          <button type="button" className="bq-apply" onClick={applyToAll}>
+            Tüm masalara uygula
+          </button>
+        )}
+      </>
+    ),
   };
   const printLabel = 'Yazdır';
   const allCount = mode === 'tables' && activeGroup ? tables.length : 0;
@@ -878,6 +867,7 @@ export default function BarcodePage() {
       />
       <header className="bq-head">
         <PageHeading title="Barkod Yazdır" subtitle="Menüye götüren QR kartını tasarla, yazdır." />
+        {narrow && spec && !locked && !lockedMode && colorControl}
         {!narrow && (
           <button
             type="button"
@@ -975,7 +965,10 @@ export default function BarcodePage() {
             )}
             {!narrow && spec && (
               <section className="bq-card-panel bq-design">
-                <h2>Tasarım</h2>
+                <div className="bq-design__head">
+                  <h2>Tasarım</h2>
+                  {!locked && colorControl}
+                </div>
                 {locked ? (
                   <Upsell what="Renk, çerçeve ve logo" />
                 ) : (
