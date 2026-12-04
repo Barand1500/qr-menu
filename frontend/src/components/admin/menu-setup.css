@@ -1,0 +1,519 @@
+/* İlk kurulum rehberi: fotoğraftan menü */
+.ms {
+  --ms-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 680px;
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+  color: var(--admin-text);
+  background: var(--admin-card);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.18);
+}
+
+.ms-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid var(--admin-card-border);
+}
+.ms-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+  border-radius: 14px;
+}
+.ms-title {
+  flex: 1;
+  min-width: 0;
+}
+.ms-title h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.ms-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--admin-text-muted);
+}
+.ms-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.3s;
+}
+.ms-steps i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 700;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+.ms-steps .is-now {
+  color: var(--admin-text);
+  font-weight: 600;
+}
+.ms-steps .is-now i {
+  color: #fff;
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+}
+.ms-steps .is-done {
+  color: var(--admin-accent);
+}
+.ms-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--admin-text-muted);
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.ms-x:hover {
+  background: var(--admin-accent-soft);
+}
+
+.ms-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+}
+.ms-pane {
+  display: grid;
+  gap: 14px;
+  animation: ms-in 0.35s var(--ms-ease) both;
+}
+.ms-lead {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--admin-text-muted);
+}
+.ms-lead strong {
+  color: var(--admin-text);
+}
+.ms-fine {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--admin-text-muted);
+}
+.ms-note {
+  margin: 0;
+  padding: 14px;
+  font-size: 0.9rem;
+  background: var(--admin-bg);
+  border-radius: 14px;
+}
+
+/* Fotoğraf seçme alanı */
+.ms-drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 34px 16px;
+  color: var(--admin-text);
+  font: inherit;
+  text-align: center;
+  background: var(--admin-bg);
+  border: 2px dashed var(--admin-card-border);
+  border-radius: 20px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ms-ease);
+}
+.ms-drop:hover,
+.ms-drop.is-drag {
+  border-color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+}
+.ms-drop.is-drag {
+  transform: scale(1.015);
+}
+.ms-drop strong {
+  font-size: 1rem;
+}
+.ms-drop > span:last-child {
+  font-size: 0.82rem;
+  color: var(--admin-text-muted);
+}
+.ms-drop__art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  color: var(--admin-accent);
+  background: var(--admin-card);
+  border-radius: 20px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.08);
+  animation: ms-float 2.6s ease-in-out infinite;
+}
+
+/* Okunuyor: fotoğrafın üstünde gezen tarama ışığı */
+.ms-scan {
+  justify-items: center;
+  text-align: center;
+}
+.ms-photos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.ms-photo {
+  position: relative;
+  width: min(180px, 42vw);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
+  animation: ms-in 0.4s var(--ms-ease) both;
+  animation-delay: calc(var(--i) * 80ms);
+}
+.ms-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ms-beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--admin-accent) 45%, transparent) 48%, var(--admin-accent) 50%, transparent 52%);
+  background-size: 100% 220%;
+  animation: ms-beam 1.8s ease-in-out infinite;
+}
+.ms-stage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
+/* Kontrol listesi */
+.ms-groups {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ms-group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ms-group__name {
+  min-width: 0;
+  width: 100%;
+  padding: 6px 4px;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  background: none;
+  border: 0;
+  border-bottom: 1.5px dashed var(--admin-card-border);
+  border-radius: 0;
+  outline: 0;
+}
+.ms-group__name:focus {
+  border-bottom-color: var(--admin-accent);
+}
+.ms-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px 40px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  background: var(--admin-bg);
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  animation: ms-in 0.35s var(--ms-ease) both;
+  animation-delay: calc(min(var(--i), 12) * 30ms);
+  transition: border-color 0.2s;
+}
+.ms-row.is-bad {
+  border-color: color-mix(in srgb, #dc2626 55%, transparent);
+}
+.ms-row input {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 16px;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  outline: 0;
+}
+.ms-row input:focus {
+  background: var(--admin-card);
+  box-shadow: 0 0 0 2px var(--admin-accent);
+}
+.ms-row__price {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-weight: 600;
+}
+.ms-row__price input {
+  text-align: right;
+  padding-right: 4px;
+}
+.ms-row__price span {
+  padding-right: 6px;
+  color: var(--admin-text-muted);
+}
+.ms-del {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--admin-text-muted);
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.ms-del:hover {
+  color: #dc2626;
+  background: color-mix(in srgb, #dc2626 10%, transparent);
+}
+.ms-add {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--admin-accent);
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.ms-add:hover {
+  background: var(--admin-accent-soft);
+}
+
+/* Bitti */
+.ms-done {
+  justify-items: center;
+  padding: 18px 0;
+  text-align: center;
+}
+.ms-done h3 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.ms-done p {
+  margin: 0;
+}
+.ms-check {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  color: #fff;
+  background: var(--admin-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 10px var(--admin-accent-soft);
+  animation: ms-pop 0.6s var(--ms-ease) both;
+}
+
+.ms-error {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #b91c1c;
+  background: color-mix(in srgb, #dc2626 9%, transparent);
+  border-radius: 12px;
+  animation: ms-shake 0.4s ease both;
+}
+:root[data-theme='dark'] .ms-error {
+  color: #fca5a5;
+}
+
+/* Emin misin? */
+.ms-confirm {
+  display: grid;
+  gap: 4px;
+  margin: 0 18px;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  background: var(--admin-accent-soft);
+  border-radius: 14px;
+  animation: ms-up 0.3s var(--ms-ease) both;
+}
+.ms-confirm strong {
+  font-size: 0.98rem;
+}
+
+.ms-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 18px max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--admin-card-border);
+}
+.ms-foot:has(> .is-primary:only-child) {
+  justify-content: flex-end;
+}
+.ms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.ms-btn:hover:not(:disabled) {
+  background: var(--admin-accent-soft);
+}
+.ms-btn.is-primary {
+  color: #fff;
+  background: var(--admin-accent);
+}
+.ms-btn.is-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  background: var(--admin-accent);
+}
+.ms-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ms-spin {
+  animation: ms-rot 0.9s linear infinite;
+}
+
+@media (max-width: 520px) {
+  .ms {
+    max-height: calc(100dvh - 8px);
+    border-radius: 20px;
+  }
+  .ms-head,
+  .ms-body {
+    padding-inline: 14px;
+  }
+  .ms-confirm {
+    margin-inline: 14px;
+  }
+  .ms-foot {
+    padding-inline: 14px;
+  }
+  .ms-foot .ms-btn {
+    flex: 1 1 auto;
+  }
+  .ms-row {
+    grid-template-columns: minmax(0, 1fr) 96px 40px;
+  }
+}
+
+@keyframes ms-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes ms-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes ms-float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes ms-beam {
+  from {
+    background-position: 0 120%;
+  }
+  to {
+    background-position: 0 -20%;
+  }
+}
+@keyframes ms-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+}
+@keyframes ms-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+@keyframes ms-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms *,
+  .ms {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 400px) {
+  .ms-steps {
+    gap: 4px 10px;
+    font-size: 0.74rem;
+  }
+  .ms-steps li:not(.is-now) {
+    font-size: 0;
+    gap: 0;
+  }
+}

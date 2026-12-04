@@ -1324,3 +1324,10 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Yönetici panelde ilk kez rehberi açtığında fotoğraf yükleyebilir veya kurulumu geçebilir. Tamamlanma durumu restoran bazında Ayarlar tablosunda tutulur. Ayarlar başlığından rehber tekrar açılabilir.
 - En fazla dört fotoğraf mevcut restoran OpenAI anahtarıyla okunur. Düzenlenebilir önizlemede eksik fiyatlar boş kalır. Açık onaydan sonra TL fiyatlı ürün ve gruplar tek işlemde eklenir. Aynı grupta mevcut ürün korunur ve mükerrer kayıt atlanır.
 - Ön yüz ve sunucu tip kontrolleri ile Vite derlemesi geçti. Örnek verilerle HTTP ve 320, 768, 1280 px Chrome kontrolleri onay, tekrar açma ve düzenleme akışını doğruladı. Gerçek OpenAI isteği ve canlı veritabanı denenmedi.
+
+## 2026-12-04 — İlk kurulum rehberi yenilendi + ChatGPT işlerinin kontrolü
+- Sorun: fotoğraf seçilince ekranda bir şey değişmiyordu; sunucu OpenAI'nin gerçek hatasını (geçersiz anahtar, kredi bitti, yoğunluk) genel bir mesajla gizliyordu; tek bozuk satır bütün okumayı düşürüyordu.
+- Rehber baştan: Fotoğraf → Kontrol → Hazır adımları; sürükle-bırak; okunurken fotoğraf önizlemesi üstünde tarama ışığı ve ilerleyen aşama yazısı; gruplu, yerinde düzenlenen ad/fiyat listesi (grup adı da düzenlenir); eksik fiyatlı satır kırmızı ve buton "N satırı tamamla" der; "Emin misin?" onayı; bitti ekranı. Hareket azaltma tercihine uyar. Yeni stil: `components/admin/menu-setup.css`.
+- Sunucu (`routes/menu-setup.ts`): OpenAI hata kodlarına göre Türkçe sebep; zaman aşımı ayrı mesaj; bozuk satırlar atlanır; başlıksız menülerde ürünler türüne göre gruplanır (Pizzalar, Tostlar…); görüntü yüksek ayrıntıyla okunur.
+- Doğrulama: ön yüz ve sunucu tip kontrolü, Vite derlemesi; sahte sunucuyla Chrome 1280 ve 360 px akış (seç, okunuyor, kontrol, emin misin, bitti, hata) — taşma ve konsol hatası yok. Gerçek OpenAI isteği denenmedi.
+- ChatGPT'nin 2026-12-01…04 arası 25 commit'i incelendi: tüm backend testleri, tip kontrolleri ve Vite derlemesi geçiyor. Dikkat: alt grup kaldırma betiği alt gruplardaki ürünleri siler; QR çağrıları Şefim veritabanına (TBLSYSCALONLINE) yazıyor.
