@@ -1313,3 +1313,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Tip kontrolleri, Vite ve Runner derlemeleri, Şefim testleri ve 320/768/1280 px Chrome tik kontrolleri geçti. Örnek varsayılanların müşteri ve sunucu fiyatları aynı hesaplandı.
 
 - 2026-12-04: Varyant önizlemesi etkin sekmenin ilk seçeneği yerine müşteri tarafının başlangıç seçimlerini tikle vurgular. Tip kontrolü ve Chrome’da 320, 768, 1280 px tekli ve çoklu önizleme kontrolleri geçti.
+
+## 2026-12-04 — Runner çevrimdışı uyarısı
+
+- Eşleşmiş Runner kapandığında veya son sinyalin üzerinden üç dakika geçtiğinde restoran paneli uyarı açar. Kapatınca sol menüde ve mobil başlıkta bağlantı göstergesi kalır. Yeniden bağlanınca gösterge kalkar.
+- Durum, menü ve sipariş önizlemesini hesaplamayan ayrı bir API üzerinden 20 saniyede bir kontrol edilir. Şefim testleri, tip kontrolleri, Vite derlemesi ve örnek verilerle Chrome’da 320, 768 ve 1280 px bağlantı ve kapatma senaryoları geçti. Canlı Runner kontrolü deploy sonrasında yapılabilir.

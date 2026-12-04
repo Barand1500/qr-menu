@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
 import { allowCustomerEmailRequest as allow } from '../lib/customer-email.js';
-import { adminState, applyNow, applyOnly, createPairCode, itemAction, ItemError, linkFromToken, localProducts, pairWithCode, previewOps, receivePush, reviewData, saveSettings, unlink } from '../lib/sefim-link.js';
+import { adminConnectionState, adminState, applyNow, applyOnly, createPairCode, itemAction, ItemError, linkFromToken, localProducts, pairWithCode, previewOps, receivePush, reviewData, saveSettings, unlink } from '../lib/sefim-link.js';
 import { bridgeWaiterCalls } from '../lib/sefim-waiter-calls.js';
 import { bridgeOrders, orderAction, recentOrders, reportOrder } from '../lib/sefim-orders.js';
 
@@ -66,6 +66,11 @@ const rid = async (req: Request, res: Response) => {
 sefimAdminRouter.get('/', async (req, res) => {
   const id = await rid(req, res);
   if (id) res.json(await adminState(id));
+});
+
+sefimAdminRouter.get('/status', async (req, res) => {
+  const id = await rid(req, res);
+  if (id) res.set('Cache-Control', 'no-store').json(await adminConnectionState(id));
 });
 
 sefimAdminRouter.put('/settings', async (req, res) => {

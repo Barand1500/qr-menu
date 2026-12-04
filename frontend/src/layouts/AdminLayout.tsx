@@ -49,6 +49,7 @@ import { adminPath } from '@/lib/adminPath';
 import { SHOW_LEGACY_THEME_SETTINGS, SHOW_EXTENSIONS_ENTRY } from '@/lib/adminThemeSettings';
 import { moveSidebarNavIndicator, isSidebarNavIndicatorAnimating } from '@/lib/sidebarNavIndicator';
 import MobileNav, { type MobileNavSection, type MobileNavAction } from '@/components/admin/MobileNav';
+import { RunnerOfflineBadge, RunnerOfflineDialog, useRunnerOffline } from '@/components/admin/RunnerConnectionNotice';
 import AdminPageTransition from '@/components/admin/AdminPageTransition';
 import '@/admin-tour.css';
 import '@/admin-ai.css';
@@ -152,6 +153,8 @@ function NavItem({
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
+  const runnerOffline = useRunnerOffline(user?.restaurant?.id);
+  const runnerPath = adminPath('runner');
   useAdminImageFit();
   const { demoEnabled, toggleDemo } = useDemoData();
   const { isOwned } = useAddons();
@@ -410,6 +413,7 @@ export default function AdminLayout() {
         <p className="text-[11px] text-white/50 uppercase tracking-[0.15em] mt-1">
           Restoran Paneli
         </p>
+        {runnerOffline && <RunnerOfflineBadge to={runnerPath} />}
       </div>
 
       <div className="px-5 mb-5">
@@ -533,9 +537,12 @@ export default function AdminLayout() {
             borderBottom: '1px solid var(--admin-header-border)',
           }}
         >
-          <span className="lg:hidden text-base font-bold tracking-tight" style={{ color: 'var(--admin-text)' }}>
-            Menu QR
-          </span>
+          <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
+            <span className="text-base font-bold tracking-tight" style={{ color: 'var(--admin-text)' }}>
+              Menu QR
+            </span>
+            {runnerOffline && <RunnerOfflineBadge to={runnerPath} compact />}
+          </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
             <ThemeToggleButton />
@@ -646,6 +653,7 @@ export default function AdminLayout() {
       </div>
 
       <MobileNav sections={mobileSections} actions={mobileActions} />
+      {runnerOffline && <RunnerOfflineDialog key={user?.restaurant?.id} to={runnerPath} />}
 
       <AdminTour
         open={tourOpen}

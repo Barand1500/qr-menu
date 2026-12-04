@@ -301,6 +301,22 @@ export async function receivePush(link: LinkRow, body: unknown) {
   };
 }
 
+function connectionState(link: Pick<LinkRow, 'tokenHash' | 'bridgeNote' | 'lastSeenAt'> | null) {
+  const linked = Boolean(link?.tokenHash);
+  const closed = linked && link?.bridgeNote === CLOSED_NOTE;
+  const lastSeenAt = link?.lastSeenAt ?? null;
+  const online = Boolean(linked && !closed && lastSeenAt && Date.now() - lastSeenAt.getTime() < ONLINE_MS);
+  return { linked, closed, online, lastSeenAt };
+}
+
+export async function adminConnectionState(restaurantId: number) {
+  const link = await prisma.sefimLink.findUnique({
+    where: { restaurantId },
+    select: { tokenHash: true, bridgeNote: true, lastSeenAt: true },
+  });
+  return connectionState(link);
+}
+
 /** Panelin göreceği durum: bağlantı, ayarlar, Şefim grupları, önizleme özeti, geçmiş. */
 export async function adminState(restaurantId: number) {
   const link = await getLink(restaurantId);
@@ -309,14 +325,11 @@ export async function adminState(restaurantId: number) {
   const planned = snapshot ? await planFor(restaurantId, link) : null;
   const wanted = new Set(settings.groups ?? (snapshot?.groups || []).filter((g) => !isSystemGroup(g.name)).map((g) => g.name));
   return {
-    linked: Boolean(link.tokenHash),
+    ...connectionState(link),
     pairPending: Boolean(link.pairHash && link.pairExpiresAt && link.pairExpiresAt.getTime() > Date.now()),
     device: link.device,
     bridgeNote: link.bridgeNote === CLOSED_NOTE ? null : link.bridgeNote,
-    closed: Boolean(link.tokenHash && link.bridgeNote === CLOSED_NOTE),
     bridgeVersion: link.bridgeVersion,
-    online: Boolean(link.tokenHash && link.bridgeNote !== CLOSED_NOTE && link.lastSeenAt && Date.now() - link.lastSeenAt.getTime() < ONLINE_MS),
-    lastSeenAt: link.lastSeenAt,
     snapshotAt: link.snapshotAt,
     lastApplyAt: link.lastApplyAt,
     settings,
