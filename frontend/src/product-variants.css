@@ -536,3 +536,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.pv-levels__price-difference {
+  justify-content: flex-end;
+  min-height: 2.65rem;
+  padding-inline: 0.65rem;
+  color: var(--admin-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

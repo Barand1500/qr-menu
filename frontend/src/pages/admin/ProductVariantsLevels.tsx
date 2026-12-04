@@ -13,6 +13,7 @@ type LevelKey = 'level1' | 'level2' | 'options';
 type Props = {
   groups: ProductOptionGroup[];
   readOnly?: boolean;
+  basePrice?: number;
   currency?: Parameters<typeof formatMoney>[1];
   onUpdateGroups: (next: ProductOptionGroup[]) => void;
 };
@@ -91,12 +92,19 @@ function keepGroup(
   return null;
 }
 
+function formatPriceDifference(price: number, pricing: ProductOptionGroup['pricing'], basePrice: number, currency: Props['currency']) {
+  // Older imported rows can contain a replacement total. Show its effect without changing stored prices.
+  const difference = pricing === 'replace' ? Math.round((price - basePrice) * 100) / 100 : price;
+  return (difference > 0 ? '+' : difference < 0 ? '−' : '') + formatMoney(Math.abs(difference), currency);
+}
+
 function OptionRows({
   options,
   namePlaceholder,
   pricing,
   readOnly,
-  symbol,
+  currency,
+  basePrice,
   onPatch,
   onRemove,
 }: {
@@ -104,7 +112,8 @@ function OptionRows({
   namePlaceholder: string;
   pricing: 'replace' | 'add';
   readOnly: boolean;
-  symbol: string;
+  currency: Props['currency'];
+  basePrice: number;
   onPatch: (oi: number, patch: Partial<ProductOption>) => void;
   onRemove: (oi: number) => void;
 }) {
@@ -120,7 +129,7 @@ function OptionRows({
     <div className="pv-levels__opts">
       <div className="pv-levels__opt-head" aria-hidden>
         <span>Ad</span>
-        <span>Fiyat</span>
+        <span>{readOnly ? 'Fiyat farkı' : 'Fiyat'}</span>
         {!readOnly && <span />}
       </div>
       {options.map((o, oi) => (
@@ -132,25 +141,30 @@ function OptionRows({
             onChange={(e) => onPatch(oi, { name: e.target.value })}
             placeholder={namePlaceholder}
           />
-          <label
-            className="pv-levels__price"
-            title={pricing === 'replace' ? 'Fiyatı değiştir' : 'Fiyata ekle'}
-          >
-            {pricing === 'replace' ? (
-              <RefreshCw className="w-3 h-3 pv-money__mode" aria-hidden />
-            ) : (
-              <Plus className="w-3.5 h-3.5 pv-money__mode" aria-hidden />
-            )}
+          {readOnly ? (
+            <span className="pv-levels__price pv-levels__price-difference">
+              {formatPriceDifference(o.price, pricing, basePrice, currency)}
+            </span>
+          ) : (
+            <label
+              className="pv-levels__price"
+              title={pricing === 'replace' ? 'Fiyatı değiştir' : 'Fiyata ekle'}
+            >
+              {pricing === 'replace' ? (
+                <RefreshCw className="w-3 h-3 pv-money__mode" aria-hidden />
+              ) : (
+                <Plus className="w-3.5 h-3.5 pv-money__mode" aria-hidden />
+              )}
             <input
               type="number"
               step="0.01"
-              readOnly={readOnly}
               value={o.price}
               onChange={(e) => onPatch(oi, { price: Number(e.target.value) || 0 })}
               aria-label="Fiyat"
             />
-            <em>{symbol}</em>
+            <em>{currency?.symbol ?? '₺'}</em>
           </label>
+          )}
           {!readOnly && <button
             type="button"
             className="pv-levels__opt-del"
@@ -165,7 +179,7 @@ function OptionRows({
   );
 }
 
-export default function ProductVariantsLevels({ groups, readOnly = false, currency, onUpdateGroups }: Props) {
+export default function ProductVariantsLevels({ groups, readOnly = false, basePrice = 0, currency, onUpdateGroups }: Props) {
   const [branchId, setBranchId] = useState('');
   const [extraId, setExtraId] = useState('');
   const [active, setActive] = useState<LevelKey>('level1');
@@ -410,7 +424,8 @@ export default function ProductVariantsLevels({ groups, readOnly = false, curren
                 </label>
                 <OptionRows
                   readOnly={readOnly}
-                  symbol={currency?.symbol ?? '₺'}
+                  currency={currency}
+                  basePrice={basePrice}
                   options={level1?.options || []}
                   namePlaceholder="Örn. Açık çay"
                   pricing={level1?.pricing === 'add' ? 'add' : 'replace'}
@@ -453,7 +468,8 @@ export default function ProductVariantsLevels({ groups, readOnly = false, curren
                 </label>
                 <OptionRows
                   readOnly={readOnly}
-                  symbol={currency?.symbol ?? '₺'}
+                  currency={currency}
+                  basePrice={basePrice}
                   options={level2?.options || []}
                   namePlaceholder="Örn. Şekerli"
                   pricing={level2?.pricing === 'add' ? 'add' : 'replace'}
@@ -492,7 +508,8 @@ export default function ProductVariantsLevels({ groups, readOnly = false, curren
                 </label>
                 <OptionRows
                   readOnly={readOnly}
-                  symbol={currency?.symbol ?? '₺'}
+                  currency={currency}
+                  basePrice={basePrice}
                   options={primaryExtra?.options || []}
                   namePlaceholder="Örn. Ekstra peynir"
                   pricing={primaryExtra?.pricing === 'replace' ? 'replace' : 'add'}
@@ -543,7 +560,9 @@ export default function ProductVariantsLevels({ groups, readOnly = false, curren
                             className={active === key && i === 0 ? 'is-on' : undefined}
                           >
                             {o.name}
-                            {o.price ? ` · ${formatMoney(o.price, currency)}` : ''}
+                            {readOnly
+                              ? ' · ' + formatPriceDifference(o.price, g?.pricing ?? 'add', basePrice, currency)
+                              : o.price ? ' · ' + formatMoney(o.price, currency) : ''}
                             {readOnly && o.quantitative ? ' · Miktarlı' : ''}
                             {readOnly && !o.isActive ? ' · Pasif' : ''}
                           </em>

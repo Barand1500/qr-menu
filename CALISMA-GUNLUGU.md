@@ -1294,3 +1294,5 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Kontroller: ürün API ve Şefim testleri, sunucu ve ön yüz tip kontrolü geçti. Chrome örneğinde 320, 768 ve 1280 px genişliklerde korunan alanlar, hazırlanma ve görsel erişimi doğrulandı. Canlı hesapta denenmedi.
 
 - 2026-12-04: Şefim varyantları standart seviyeli varyant penceresinde salt okunur gösterildi. Sekmeler, alt seviye ve ekstra grubu seçicileri ile önizleme kullanılabilir. Chrome’da 320, 768 ve 1280 px genişliklerde gezinme ve düzenleme kilidi doğrulandı.
+
+- 2026-12-04: Şefim varyantlarında fiyat değiştir simgesi yerine işaretli fiyat farkı gösterildi. Eski mutlak fiyatlar yalnızca görünümde taban fiyata göre fark olarak yazılır. Tip kontrolü ve Chrome’da 320, 768, 1280 px artı/eksi/sıfır kontrolleri geçti.

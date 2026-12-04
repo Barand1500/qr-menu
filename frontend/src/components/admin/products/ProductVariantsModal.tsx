@@ -107,7 +107,7 @@ export default function ProductVariantsModal({
           </button>
         </header>
         <div className="pv-modal__body" inert={saving}>
-          <ProductVariantsLevels groups={groups} readOnly={readOnly} currency={readOnly ? product.currency : undefined} onUpdateGroups={(next) => {
+          <ProductVariantsLevels groups={groups} readOnly={readOnly} basePrice={product.price} currency={readOnly ? product.currency : undefined} onUpdateGroups={(next) => {
             setGroups(next);
             setDirty(true);
             setError('');
