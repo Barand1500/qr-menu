@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { formatMoney } from '@/lib/api';
 import {
+  defaultSelections,
   emptyGroup,
   emptyOption,
   type ProductOption,
@@ -410,6 +411,10 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
   };
 
   const stepMeta = STEPS.find((s) => s.key === active)!;
+  const previewSelections = defaultSelections(groups.map((group) => ({
+    ...group,
+    options: group.options.filter((option) => option.name.trim()),
+  })));
 
   return (
     <div className={`pv-levels__editor${readOnly ? ' is-readonly' : ''}`}>
@@ -571,6 +576,7 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
                 ] as const
               ).map(({ key, g, fallback }) => {
                 const named = (g?.options || []).filter((o) => o.name.trim());
+                const selected = new Set(g ? previewSelections[g.id]?.map((pick) => pick.optionId) : []);
                 return (
                   <div
                     key={key}
@@ -581,11 +587,12 @@ export default function ProductVariantsLevels({ groups, readOnly = false, basePr
                     <span>{g?.name?.trim() || fallback}</span>
                     {named.length ? (
                       <div className="pv-levels__preview-chips">
-                        {named.map((o, i) => (
+                        {named.map((o) => (
                           <em
                             key={o.id}
-                            className={active === key && i === 0 ? 'is-on' : undefined}
+                            className={selected.has(o.id) ? 'is-on' : undefined}
                           >
+                            {selected.has(o.id) && <Check size={12} aria-label="Seçili" />}
                             {o.name}
                             {readOnly
                               ? ' · ' + formatPriceDifference(o.price, g?.pricing ?? 'add', basePrice, currency)

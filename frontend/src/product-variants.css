@@ -399,6 +399,11 @@
 }
 
 .pv-levels__preview-chips em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-style: normal;
   font-size: 0.78rem;
   font-weight: 600;
@@ -407,6 +412,10 @@
   border: 1px solid var(--admin-card-border);
   background: var(--admin-card);
   color: var(--admin-text);
+}
+
+.pv-levels__preview-chips em > svg {
+  flex: none;
 }
 
 .pv-levels__preview-chips em.is-on {

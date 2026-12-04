@@ -1311,3 +1311,5 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Seçenek satırında tikle varsayılan seçilir. Tek seçimde bir, çoklu grupta birden fazla seçim kaydedilir. Müşteri ve garson ekranları ortak başlangıç seçimiyle fiyatı hesaplar. Mevcut seçim sınırları uygulanır.
 - Runner 1.3.9 tanıdığı Choice1, Choice2 ve Options varsayılan sütunlarını aktarır. Canlı Vega kurulumundaki gerçek sütun adları ve aktarım sahada doğrulanacak.
 - Tip kontrolleri, Vite ve Runner derlemeleri, Şefim testleri ve 320/768/1280 px Chrome tik kontrolleri geçti. Örnek varsayılanların müşteri ve sunucu fiyatları aynı hesaplandı.
+
+- 2026-12-04: Varyant önizlemesi etkin sekmenin ilk seçeneği yerine müşteri tarafının başlangıç seçimlerini tikle vurgular. Tip kontrolü ve Chrome’da 320, 768, 1280 px tekli ve çoklu önizleme kontrolleri geçti.
