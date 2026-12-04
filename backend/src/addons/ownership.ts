@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { prisma } from '../lib/prisma.js';
-import { DEFAULT_MENU_THEME, DEFAULT_WELCOME_THEME } from './themes.js';
 import { ADDON_PRODUCTS } from './catalog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -129,22 +128,10 @@ export async function unlockAddon(restaurantId: number, productId: string) {
   return owned;
 }
 
-/** Test için: tüm satın alınan eklentileri sil + temaları ücretsiz varsayılana çek */
+/** Test için: tüm satın alınan eklentileri sil */
 export async function resetOwnedAddons(restaurantId: number) {
   await writeIdList(restaurantId, OWNED_KEY, []);
   await writeIdList(restaurantId, DISABLED_KEY, []);
-
-  await prisma.setting.upsert({
-    where: { restaurantId_key: { restaurantId, key: 'theme_welcome' } },
-    update: { value: DEFAULT_WELCOME_THEME },
-    create: { restaurantId, key: 'theme_welcome', value: DEFAULT_WELCOME_THEME },
-  });
-
-  await prisma.setting.upsert({
-    where: { restaurantId_key: { restaurantId, key: 'theme_menu' } },
-    update: { value: DEFAULT_MENU_THEME },
-    create: { restaurantId, key: 'theme_menu', value: DEFAULT_MENU_THEME },
-  });
 
   return [] as string[];
 }

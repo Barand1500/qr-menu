@@ -17,6 +17,7 @@ import SiparisProductOptions from '@/components/public/siparis/SiparisProductOpt
 import { useSiparisCart } from '@/hooks/useSiparisCart';
 import type { MenuColorMode } from '@/lib/menuColorMode';
 import { selectionsFlat, type ProductOptionGroup, type SelectionMap } from '@/lib/productOptions';
+import { revealShortfall, shortfallText } from '@/components/public/siparis/optionGuard';
 import './siparis-product.css';
 
 type ProductDetail = {
@@ -129,7 +130,9 @@ function ClassicProductPage({
     };
   }, []);
 
+  const needText = hasOptions ? shortfallText(optionGroups, optionSelections, en) : '';
   function add() {
+    if (hasOptions && revealShortfall(optionGroups, optionSelections)) return;
     const name = optionLabel ? `${product.name} (${optionLabel})` : product.name;
     addItem(
       {
@@ -284,11 +287,11 @@ function ClassicProductPage({
               <button
                 ref={addBtnRef}
                 type="button"
-                className={`pd-bar__add${added ? ' is-added' : ''}`}
+                className={`pd-bar__add${added ? ' is-added' : ''}${needText ? ' is-needed' : ''}`}
                 onClick={add}
               >
                 {added ? <Check size={20} strokeWidth={2.6} /> : <Plus size={20} strokeWidth={2.4} />}
-                {added ? (en ? 'Added' : 'Eklendi') : en ? 'Add to cart' : 'Sepete ekle'}
+                {added ? (en ? 'Added' : 'Eklendi') : needText || (en ? 'Add to cart' : 'Sepete ekle')}
               </button>
             </div>
           ) : null}

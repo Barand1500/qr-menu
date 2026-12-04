@@ -7,6 +7,7 @@ import {
   defaultSelections,
   effectiveMultiMaxTotalQty,
   groupSelectedQty,
+  minSelectionQty,
   sanitizeSelections,
   visibleOptionGroups,
   type ProductOptionGroup,
@@ -92,6 +93,13 @@ export default function SiparisProductOptions({
             {g.required ? <small>Zorunlu</small> : null}
           </div>
         );
+        const minQty = g.type === 'single' ? 0 : minSelectionQty(g);
+        const limitHint = (maxQty: number, chosen: number) =>
+          minQty > 0 || maxQty > 0 ? (
+            <p className="pd-opts__hint">
+              {[minQty > 0 && `En az ${minQty}`, maxQty > 0 && `En fazla ${maxQty}`, chosen > 0 && `seçilen ${chosen}`].filter(Boolean).join(' · ')}
+            </p>
+          ) : null;
 
         if (g.type === 'single' || g.type === 'choice') {
           const single = g.type === 'single';
@@ -99,8 +107,9 @@ export default function SiparisProductOptions({
             single ? !blocked.has(o.id) || picks[0]?.optionId === o.id : !blocked.has(o.id),
           );
           return (
-            <div key={g.id} className="pd-opts__group">
+            <div key={g.id} className="pd-opts__group" data-opt-group={g.id}>
               {label}
+              {single ? null : limitHint(g.maxTotalQty, new Set(picks.map((x) => x.optionId)).size)}
               <div
                 className="pd-opts__chips"
                 role={single ? 'radiogroup' : 'group'}
@@ -169,16 +178,13 @@ export default function SiparisProductOptions({
         const groupQty = groupSelectedQty(selections, g.id);
         const maxQty = effectiveMultiMaxTotalQty(activeGroups, selections, g);
         const visible = g.options.filter((o) => !blocked.has(o.id));
+        // Grupta adetli (#) işaretli seçenek varsa yalnızca onlar sayaçlı; diğerleri tek dokunuşla seçilir
+        const anyQuantitative = g.options.some((o) => o.quantitative === true);
 
         return (
-          <div key={g.id} className="pd-opts__group">
+          <div key={g.id} className="pd-opts__group" data-opt-group={g.id}>
             {label}
-            {maxQty > 0 ? (
-              <p className="pd-opts__hint">
-                En fazla {maxQty}
-                {groupQty > 0 ? ` · seçilen ${groupQty}` : ''}
-              </p>
-            ) : null}
+            {limitHint(maxQty, groupQty)}
             <ul className="pd-opts__multi">
               {visible.map((o) => {
                 const cur = picks.find((x) => x.optionId === o.id);
@@ -196,6 +202,26 @@ export default function SiparisProductOptions({
                       </strong>
                       {priceText ? <span>{priceText}</span> : null}
                     </div>
+                    {!(anyQuantitative ? o.quantitative === true : o.quantitative !== false) ? (
+                      <button
+                        type="button"
+                        className={`pd-opts__tick${q > 0 ? ' is-on' : ''}`}
+                        aria-pressed={q > 0}
+                        aria-label={o.name}
+                        disabled={q === 0 && maxQty > 0 && groupQty >= maxQty}
+                        onClick={() => {
+                          const next = { ...selections };
+                          if (q > 0) {
+                            const rest = picks.filter((x) => x.optionId !== o.id);
+                            if (rest.length) next[g.id] = rest;
+                            else delete next[g.id];
+                          } else next[g.id] = [...picks, { optionId: o.id, qty: 1 }];
+                          patch(next);
+                        }}
+                      >
+                        <Check size={16} strokeWidth={3} />
+                      </button>
+                    ) : (
                     <div className="pd-opts__stepper">
                       <button
                         type="button"
@@ -237,6 +263,7 @@ export default function SiparisProductOptions({
                         <Plus size={16} />
                       </button>
                     </div>
+                    )}
                   </li>
                 );
               })}

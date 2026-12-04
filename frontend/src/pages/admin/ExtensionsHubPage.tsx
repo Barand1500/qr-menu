@@ -1,43 +1,19 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import {
-  Check,
-  KeyRound,
-  Lock,
-  ShoppingBag,
-  QrCode,
-  Settings2,
-  Sparkles,
-  Languages,
-} from 'lucide-react';
+import { Check, KeyRound, Lock, ShoppingBag, QrCode, Languages } from 'lucide-react';
 import { Button, Card, PageHeader, Spinner } from '@/components/ui';
 import UnlockAddonModal from '@/components/UnlockAddonModal';
 import SupportContactModal from '@/components/SupportContactModal';
-import LinearThemeSettingsModal from '@/components/LinearThemeSettingsModal';
-import AnimasyonThemeSettingsModal from '@/components/AnimasyonThemeSettingsModal';
-import SadeThemeSettingsModal from '@/components/SadeThemeSettingsModal';
-import AliveThemeSettingsModal from '@/components/AliveThemeSettingsModal';
-import LuxuryThemeSettingsModal from '@/components/LuxuryThemeSettingsModal';
-import SiparisThemeSettingsModal from '@/components/SiparisThemeSettingsModal';
 import { useAddons } from '@/hooks/useAddons';
-import { SHOW_LEGACY_THEME_SETTINGS } from '@/lib/adminThemeSettings';
 import MenuAssistantStylePicker from '@/components/MenuAssistantStylePicker';
 import type { AddonCategory, AddonProduct } from '@/addons';
 import type { MenuAssistantStyle } from '@/lib/menuAssistantStyle';
-import type { LinearThemeConfig } from '@/lib/menuLinearConfig';
-import type { AnimasyonThemeConfig } from '@/lib/menuAnimasyonConfig';
-import type { SadeThemeConfig } from '@/lib/menuSadeConfig';
-import type { AliveThemeConfig } from '@/lib/menuAliveConfig';
-import type { LuxuryThemeConfig } from '@/lib/menuLuxuryConfig';
-import type { SiparisThemeConfig } from '@/lib/menuSiparisConfig';
 import { adminPath } from '@/lib/adminPath';
 
-type TabId = 'all' | 'welcome' | 'menu' | 'qr' | 'lang' | 'feature';
+type TabId = 'all' | 'qr' | 'lang' | 'feature';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'all', label: 'Tümü' },
-  { id: 'welcome', label: 'Karşılama' },
-  { id: 'menu', label: 'Menü' },
   { id: 'qr', label: 'QR' },
   { id: 'lang', label: 'Dil' },
   { id: 'feature', label: 'Özellik' },
@@ -49,28 +25,13 @@ function matchesTab(product: AddonProduct, tab: TabId) {
 }
 
 function categoryBadge(category: AddonCategory) {
-  if (category === 'welcome') return 'Karşılama';
-  if (category === 'menu') return 'Menü';
   if (category === 'qr') return 'QR';
   if (category === 'feature') return 'Özellik';
   return 'Dil';
 }
 
 function parseTab(raw: string | null): TabId {
-  if (!SHOW_LEGACY_THEME_SETTINGS && ['startup', 'welcome', 'menu'].includes(raw || '')) return 'all';
-  if (
-    raw === 'welcome' ||
-    raw === 'menu' ||
-    raw === 'qr' ||
-    raw === 'lang' ||
-    raw === 'feature' ||
-    raw === 'all'
-  ) {
-    return raw;
-  }
-  // Eski “Başlangıç” linkleri → Karşılama
-  if (raw === 'startup') return 'welcome';
-  return 'all';
+  return raw === 'qr' || raw === 'lang' || raw === 'feature' ? raw : 'all';
 }
 
 export default function ExtensionsHubPage() {
@@ -81,18 +42,6 @@ export default function ExtensionsHubPage() {
     setEnabled,
     menuAssistantStyle,
     setAssistantStyle,
-    linearConfig,
-    setLinearThemeConfig,
-    animasyonConfig,
-    setAnimasyonThemeConfig,
-    sadeConfig,
-    setSadeThemeConfig,
-    aliveConfig,
-    setAliveThemeConfig,
-    luxuryConfig,
-    setLuxuryThemeConfig,
-    siparisConfig,
-    setSiparisThemeConfig,
   } = useAddons();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = parseTab(searchParams.get('tab'));
@@ -100,21 +49,9 @@ export default function ExtensionsHubPage() {
   const [unlocking, setUnlocking] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [savingStyle, setSavingStyle] = useState(false);
-  const [linearOpen, setLinearOpen] = useState(false);
-  const [animasyonOpen, setAnimasyonOpen] = useState(false);
-  const [sadeOpen, setSadeOpen] = useState(false);
-  const [aliveOpen, setAliveOpen] = useState(false);
-  const [luxuryOpen, setLuxuryOpen] = useState(false);
-  const [siparisOpen, setSiparisOpen] = useState(false);
-  const [savingLinear, setSavingLinear] = useState(false);
-  const [savingAnimasyon, setSavingAnimasyon] = useState(false);
-  const [savingSade, setSavingSade] = useState(false);
-  const [savingAlive, setSavingAlive] = useState(false);
-  const [savingLuxury, setSavingLuxury] = useState(false);
-  const [savingSiparis, setSavingSiparis] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
-  const visibleProducts = useMemo(() => products.filter(p => SHOW_LEGACY_THEME_SETTINGS || (p.category !== 'welcome' && p.category !== 'menu')), [products]);
+  const visibleProducts = products;
   const list = useMemo(() => visibleProducts.filter(p => matchesTab(p, tab)), [visibleProducts, tab]);
 
   function setTab(next: TabId) {
@@ -153,66 +90,6 @@ export default function ExtensionsHubPage() {
     }
   }
 
-  async function handleLinearSave(config: LinearThemeConfig) {
-    setSavingLinear(true);
-    try {
-      await setLinearThemeConfig(config);
-      setLinearOpen(false);
-    } finally {
-      setSavingLinear(false);
-    }
-  }
-
-  async function handleAnimasyonSave(config: AnimasyonThemeConfig) {
-    setSavingAnimasyon(true);
-    try {
-      await setAnimasyonThemeConfig(config);
-      setAnimasyonOpen(false);
-    } finally {
-      setSavingAnimasyon(false);
-    }
-  }
-
-  async function handleSadeSave(config: SadeThemeConfig) {
-    setSavingSade(true);
-    try {
-      await setSadeThemeConfig(config);
-      setSadeOpen(false);
-    } finally {
-      setSavingSade(false);
-    }
-  }
-
-  async function handleAliveSave(config: AliveThemeConfig) {
-    setSavingAlive(true);
-    try {
-      await setAliveThemeConfig(config);
-      setAliveOpen(false);
-    } finally {
-      setSavingAlive(false);
-    }
-  }
-
-  async function handleLuxurySave(config: LuxuryThemeConfig) {
-    setSavingLuxury(true);
-    try {
-      await setLuxuryThemeConfig(config);
-      setLuxuryOpen(false);
-    } finally {
-      setSavingLuxury(false);
-    }
-  }
-
-  async function handleSiparisSave(config: SiparisThemeConfig) {
-    setSavingSiparis(true);
-    try {
-      await setSiparisThemeConfig(config);
-      setSiparisOpen(false);
-    } finally {
-      setSavingSiparis(false);
-    }
-  }
-
   function ownedAction(product: AddonProduct) {
     if (product.id === 'menu-assistant' && product.owned) {
       const on = Boolean(product.enabled);
@@ -235,127 +112,6 @@ export default function ExtensionsHubPage() {
             saving={savingStyle}
             onChange={(style) => void handleAssistantStyle(style)}
           />
-        </div>
-      );
-    }
-    if (product.id === 'menu-linear' && product.owned) {
-      return (
-        <div className="flex flex-col gap-2 w-full">
-          <Button type="button" variant="secondary" className="w-full" onClick={() => setLinearOpen(true)}>
-            <Settings2 className="w-4 h-4" />
-            Tema ayarları
-          </Button>
-          <Link to={adminPath('startup', 'menu')} className="w-full">
-            <Button type="button" className="w-full">
-              <Sparkles className="w-4 h-4" />
-              Temalarda kullan
-            </Button>
-          </Link>
-        </div>
-      );
-    }
-    if (product.id === 'menu-animasyon' && product.owned) {
-      return (
-        <div className="flex flex-col gap-2 w-full">
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full"
-            onClick={() => setAnimasyonOpen(true)}
-          >
-            <Settings2 className="w-4 h-4" />
-            Tema ayarları
-          </Button>
-          <Link to={adminPath('startup', 'menu')} className="w-full">
-            <Button type="button" className="w-full">
-              <Sparkles className="w-4 h-4" />
-              Temalarda kullan
-            </Button>
-          </Link>
-        </div>
-      );
-    }
-    if (product.id === 'menu-sade' && product.owned) {
-      return (
-        <div className="flex flex-col gap-2 w-full">
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full"
-            onClick={() => setSadeOpen(true)}
-          >
-            <Settings2 className="w-4 h-4" />
-            Tema ayarları
-          </Button>
-          <Link to={adminPath('startup', 'menu')} className="w-full">
-            <Button type="button" className="w-full">
-              <Sparkles className="w-4 h-4" />
-              Temalarda kullan
-            </Button>
-          </Link>
-        </div>
-      );
-    }
-    if (product.id === 'menu-siparis' && product.owned) {
-      return (
-        <div className="flex flex-col gap-2 w-full">
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full"
-            onClick={() => setSiparisOpen(true)}
-          >
-            <Settings2 className="w-4 h-4" />
-            Tema ayarları
-          </Button>
-          <Link to={adminPath('startup', 'menu')} className="w-full">
-            <Button type="button" className="w-full">
-              <Sparkles className="w-4 h-4" />
-              Temalarda kullan
-            </Button>
-          </Link>
-        </div>
-      );
-    }
-    if (product.id === 'menu-alive' && product.owned) {
-      return (
-        <div className="flex flex-col gap-2 w-full">
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full"
-            onClick={() => setAliveOpen(true)}
-          >
-            <Settings2 className="w-4 h-4" />
-            Tema ayarları
-          </Button>
-          <Link to={adminPath('startup', 'menu')} className="w-full">
-            <Button type="button" className="w-full">
-              <Sparkles className="w-4 h-4" />
-              Temalarda kullan
-            </Button>
-          </Link>
-        </div>
-      );
-    }
-    if (product.id === 'menu-luxury' && product.owned) {
-      return (
-        <div className="flex flex-col gap-2 w-full">
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full"
-            onClick={() => setLuxuryOpen(true)}
-          >
-            <Settings2 className="w-4 h-4" />
-            Tema ayarları
-          </Button>
-          <Link to={adminPath('startup', 'menu')} className="w-full">
-            <Button type="button" className="w-full">
-              <Sparkles className="w-4 h-4" />
-              Temalarda kullan
-            </Button>
-          </Link>
         </div>
       );
     }
@@ -396,21 +152,7 @@ export default function ExtensionsHubPage() {
         </Link>
       );
     }
-    return (
-      <Link
-        to={
-          product.category === 'welcome'
-            ? adminPath('startup', 'welcome')
-            : adminPath('startup', 'menu')
-        }
-        className="w-full"
-      >
-        <Button type="button" className="w-full">
-          <Sparkles className="w-4 h-4" />
-          Temalarda kullan
-        </Button>
-      </Link>
-    );
+    return null;
   }
 
   if (loading) return <Spinner />;
@@ -432,7 +174,7 @@ export default function ExtensionsHubPage() {
       </p>
 
       <div className="flex flex-wrap gap-1.5 mb-6">
-          {TABS.filter(item => SHOW_LEGACY_THEME_SETTINGS || (item.id !== 'welcome' && item.id !== 'menu')).map((item) => {
+          {TABS.map((item) => {
           const active = tab === item.id;
           const count =
             item.id === 'all'
@@ -531,48 +273,6 @@ export default function ExtensionsHubPage() {
         unlocking={unlocking}
         onClose={() => setSelected(null)}
         onUnlock={handleUnlock}
-      />
-      <LinearThemeSettingsModal
-        open={linearOpen}
-        initial={linearConfig}
-        saving={savingLinear}
-        onClose={() => setLinearOpen(false)}
-        onSave={handleLinearSave}
-      />
-      <AnimasyonThemeSettingsModal
-        open={animasyonOpen}
-        initial={animasyonConfig}
-        saving={savingAnimasyon}
-        onClose={() => setAnimasyonOpen(false)}
-        onSave={handleAnimasyonSave}
-      />
-      <SadeThemeSettingsModal
-        open={sadeOpen}
-        initial={sadeConfig}
-        saving={savingSade}
-        onClose={() => setSadeOpen(false)}
-        onSave={handleSadeSave}
-      />
-      <AliveThemeSettingsModal
-        open={aliveOpen}
-        initial={aliveConfig}
-        saving={savingAlive}
-        onClose={() => setAliveOpen(false)}
-        onSave={handleAliveSave}
-      />
-      <LuxuryThemeSettingsModal
-        open={luxuryOpen}
-        initial={luxuryConfig}
-        saving={savingLuxury}
-        onClose={() => setLuxuryOpen(false)}
-        onSave={handleLuxurySave}
-      />
-      <SiparisThemeSettingsModal
-        open={siparisOpen}
-        initial={siparisConfig}
-        saving={savingSiparis}
-        onClose={() => setSiparisOpen(false)}
-        onSave={handleSiparisSave}
       />
       <SupportContactModal open={supportOpen} onClose={() => setSupportOpen(false)} />
     </div>

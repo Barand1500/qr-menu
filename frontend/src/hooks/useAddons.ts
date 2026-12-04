@@ -5,53 +5,10 @@ import {
   parseMenuAssistantStyle,
   type MenuAssistantStyle,
 } from '@/lib/menuAssistantStyle';
-import {
-  DEFAULT_LINEAR_CONFIG,
-  type LinearThemeConfig,
-} from '@/lib/menuLinearConfig';
-import {
-  DEFAULT_ANIMASYON_CONFIG,
-  type AnimasyonThemeConfig,
-} from '@/lib/menuAnimasyonConfig';
-import {
-  DEFAULT_SADE_CONFIG,
-  type SadeThemeConfig,
-} from '@/lib/menuSadeConfig';
-import {
-  DEFAULT_ALIVE_CONFIG,
-  type AliveThemeConfig,
-} from '@/lib/menuAliveConfig';
-import {
-  DEFAULT_LUXURY_CONFIG,
-  type LuxuryThemeConfig,
-} from '@/lib/menuLuxuryConfig';
-import {
-  DEFAULT_SIPARIS_CONFIG,
-  type SiparisThemeConfig,
-} from '@/lib/menuSiparisConfig';
-import {
-  DEFAULT_WELCOME_BASKETBALL_CONFIG,
-  parseWelcomeBasketballConfig,
-  type WelcomeBasketballConfig,
-} from '@/lib/welcomeBasketballConfig';
-import {
-  DEFAULT_WELCOME_CUPS_CONFIG,
-  parseWelcomeCupsConfig,
-  type WelcomeCupsConfig,
-} from '@/lib/welcomeCupsConfig';
-
 interface AddonsResponse {
   owned: string[];
   disabled?: string[];
   menuAssistantStyle?: string;
-  linearConfig?: LinearThemeConfig;
-  animasyonConfig?: AnimasyonThemeConfig;
-  sadeConfig?: SadeThemeConfig;
-  aliveConfig?: AliveThemeConfig;
-  luxuryConfig?: LuxuryThemeConfig;
-  siparisConfig?: SiparisThemeConfig;
-  basketballConfig?: WelcomeBasketballConfig;
-  cupsConfig?: WelcomeCupsConfig;
   products: AddonProduct[];
 }
 
@@ -59,17 +16,6 @@ export function useAddons() {
   const [owned, setOwned] = useState<string[]>([]);
   const [disabled, setDisabled] = useState<string[]>([]);
   const [menuAssistantStyle, setMenuAssistantStyle] = useState<MenuAssistantStyle>('sunset');
-  const [linearConfig, setLinearConfig] = useState<LinearThemeConfig>(DEFAULT_LINEAR_CONFIG);
-  const [animasyonConfig, setAnimasyonConfig] =
-    useState<AnimasyonThemeConfig>(DEFAULT_ANIMASYON_CONFIG);
-  const [sadeConfig, setSadeConfig] = useState<SadeThemeConfig>(DEFAULT_SADE_CONFIG);
-  const [aliveConfig, setAliveConfig] = useState<AliveThemeConfig>(DEFAULT_ALIVE_CONFIG);
-  const [luxuryConfig, setLuxuryConfig] = useState<LuxuryThemeConfig>(DEFAULT_LUXURY_CONFIG);
-  const [siparisConfig, setSiparisConfig] = useState<SiparisThemeConfig>(DEFAULT_SIPARIS_CONFIG);
-  const [basketballConfig, setBasketballConfig] = useState<WelcomeBasketballConfig>(
-    DEFAULT_WELCOME_BASKETBALL_CONFIG
-  );
-  const [cupsConfig, setCupsConfig] = useState<WelcomeCupsConfig>(DEFAULT_WELCOME_CUPS_CONFIG);
   const [products, setProducts] = useState<AddonProduct[]>(ADDON_CATALOG);
   const [loading, setLoading] = useState(true);
 
@@ -79,18 +25,6 @@ export function useAddons() {
     setOwned(ownedIds);
     setDisabled(disabledIds);
     setMenuAssistantStyle(parseMenuAssistantStyle(res.menuAssistantStyle));
-    if (res.linearConfig) setLinearConfig(res.linearConfig);
-    if (res.animasyonConfig) setAnimasyonConfig(res.animasyonConfig);
-    if (res.sadeConfig) setSadeConfig(res.sadeConfig);
-    if (res.aliveConfig) setAliveConfig(res.aliveConfig);
-    if (res.luxuryConfig) setLuxuryConfig(res.luxuryConfig);
-    if (res.siparisConfig) setSiparisConfig(res.siparisConfig);
-    if (res.basketballConfig) {
-      setBasketballConfig(parseWelcomeBasketballConfig(res.basketballConfig));
-    }
-    if (res.cupsConfig) {
-      setCupsConfig(parseWelcomeCupsConfig(res.cupsConfig));
-    }
     setProducts(
       ADDON_CATALOG.map((p) => {
         const fromApi = res.products.find((x) => x.id === p.id);
@@ -191,97 +125,11 @@ export function useAddons() {
     return res;
   }
 
-  async function setLinearThemeConfig(config: LinearThemeConfig) {
-    const res = await api<{ config: LinearThemeConfig }>('/api/admin/addons/menu-linear/config', {
-      method: 'PATCH',
-      body: JSON.stringify(config),
-    });
-    setLinearConfig(res.config);
-    return res;
-  }
-
-  async function setAnimasyonThemeConfig(config: AnimasyonThemeConfig) {
-    const res = await api<{ config: AnimasyonThemeConfig }>(
-      '/api/admin/addons/menu-animasyon/config',
-      {
-        method: 'PATCH',
-        body: JSON.stringify(config),
-      }
-    );
-    setAnimasyonConfig(res.config);
-    return res;
-  }
-
-  async function setSadeThemeConfig(config: SadeThemeConfig) {
-    const res = await api<{ config: SadeThemeConfig }>('/api/admin/addons/menu-sade/config', {
-      method: 'PATCH',
-      body: JSON.stringify(config),
-    });
-    setSadeConfig(res.config);
-    return res;
-  }
-
-  async function setAliveThemeConfig(config: AliveThemeConfig) {
-    const res = await api<{ config: AliveThemeConfig }>('/api/admin/addons/menu-alive/config', {
-      method: 'PATCH',
-      body: JSON.stringify(config),
-    });
-    setAliveConfig(res.config);
-    return res;
-  }
-
-  async function setLuxuryThemeConfig(config: LuxuryThemeConfig) {
-    const res = await api<{ config: LuxuryThemeConfig }>('/api/admin/addons/menu-luxury/config', {
-      method: 'PATCH',
-      body: JSON.stringify(config),
-    });
-    setLuxuryConfig(res.config);
-    return res;
-  }
-
-  async function setSiparisThemeConfig(config: SiparisThemeConfig) {
-    const res = await api<{ config: SiparisThemeConfig }>('/api/admin/addons/menu-siparis/config', {
-      method: 'PATCH',
-      body: JSON.stringify(config),
-    });
-    setSiparisConfig(res.config);
-    return res;
-  }
-
-  async function setBasketballThemeConfig(config: WelcomeBasketballConfig) {
-    const res = await api<{ config: WelcomeBasketballConfig }>(
-      '/api/admin/addons/welcome-basketball/config',
-      {
-        method: 'PATCH',
-        body: JSON.stringify(config),
-      }
-    );
-    setBasketballConfig(parseWelcomeBasketballConfig(res.config));
-    return res;
-  }
-
-  async function setCupsThemeConfig(config: WelcomeCupsConfig) {
-    const res = await api<{ config: WelcomeCupsConfig }>('/api/admin/addons/welcome-cups/config', {
-      method: 'PATCH',
-      body: JSON.stringify(config),
-    });
-    setCupsConfig(parseWelcomeCupsConfig(res.config));
-    return res;
-  }
-
   return {
     owned,
     disabled,
     products,
     menuAssistantStyle,
-    linearConfig,
-    animasyonConfig,
-    sadeConfig,
-    aliveConfig,
-    luxuryConfig,
-    siparisConfig,
-    basketballConfig,
-    cupsConfig,
     loading,
     reload,
     isOwned,
@@ -289,13 +137,5 @@ export function useAddons() {
     unlock,
     setEnabled,
     setAssistantStyle,
-    setLinearThemeConfig,
-    setAnimasyonThemeConfig,
-    setSadeThemeConfig,
-    setAliveThemeConfig,
-    setLuxuryThemeConfig,
-    setSiparisThemeConfig,
-    setBasketballThemeConfig,
-    setCupsThemeConfig,
   };
 }

@@ -1,4 +1,4 @@
-export type AddonCategory = 'welcome' | 'menu' | 'qr' | 'lang' | 'feature';
+export type AddonCategory = 'qr' | 'lang' | 'feature';
 
 export interface AddonProduct {
   id: string;

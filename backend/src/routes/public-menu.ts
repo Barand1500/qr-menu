@@ -18,34 +18,6 @@ import {
 import { parseSocialLinks, publicSocialLinks } from '../lib/social.js';
 import { isAddonActive } from '../addons/ownership.js';
 import { parseMenuAssistantStyle, MENU_ASSISTANT_STYLE_KEY } from '../lib/menu-assistant-style.js';
-import {
-  MENU_LINEAR_CONFIG_KEY,
-  parseLinearThemeConfig,
-} from '../lib/menu-linear-config.js';
-import {
-  MENU_ANIMASYON_CONFIG_KEY,
-  parseAnimasyonThemeConfig,
-} from '../lib/menu-animasyon-config.js';
-import {
-  MENU_SADE_CONFIG_KEY,
-  parseSadeThemeConfig,
-} from '../lib/menu-sade-config.js';
-import {
-  MENU_STANDART_CONFIG_KEY,
-  parseStandartThemeConfig,
-} from '../lib/menu-standart-config.js';
-import {
-  MENU_ALIVE_CONFIG_KEY,
-  parseAliveThemeConfig,
-} from '../lib/menu-alive-config.js';
-import {
-  MENU_LUXURY_CONFIG_KEY,
-  parseLuxuryThemeConfig,
-} from '../lib/menu-luxury-config.js';
-import {
-  MENU_SIPARIS_CONFIG_KEY,
-  parseSiparisThemeConfig,
-} from '../lib/menu-siparis-config.js';
 import { loadTableServiceState } from '../lib/table-service.js';
 import { isMenuGamesEnabled, MENU_GAMES_CONFIG_KEY, MENU_GAMES_KEY, parseMenuGamesConfig, publicMenuGamesPayload } from '../lib/menu-games.js';
 import {
@@ -89,14 +61,6 @@ import { REVIEWS_KEY, parseReviews } from '../lib/reviews-config.js';
 import { loadDict, translateStoryName, translateAbout, translateCampaignName, translateContact, translateOptionGroups } from '../lib/translatable.js';
 import { buildPublicReviews } from '../lib/reviews-public.js';
 import { CONTACT_CARD_KEY, contactCardHasContent, parseContactCard } from '../lib/contact-card.js';
-import {
-  WELCOME_BASKETBALL_CONFIG_KEY,
-  parseWelcomeBasketballConfig,
-} from '../lib/welcome-basketball-config.js';
-import {
-  WELCOME_CUPS_CONFIG_KEY,
-  parseWelcomeCupsConfig,
-} from '../lib/welcome-cups-config.js';
 import { activeOptionGroups, computeUnitPrice, validateSelections, type OptionSelectionInput } from '../lib/product-options.js';
 import { queueSefimOrder } from '../lib/sefim-orders.js';
 
@@ -298,8 +262,6 @@ router.get('/:slug/welcome', async (req, res) => {
     socialSetting,
     campaign,
     prefCatalog,
-    basketballSetting,
-    cupsSetting,
   ] = await Promise.all([
     prisma.language.findMany({ where: { isActive: true }, orderBy: { id: 'asc' } }),
     prisma.setting.findUnique({
@@ -314,22 +276,6 @@ router.get('/:slug/welcome', async (req, res) => {
     }),
     loadCampaignContext(restaurant.id, campaignSlug),
     loadPrefCatalog(restaurant.id),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: {
-          restaurantId: restaurant.id,
-          key: WELCOME_BASKETBALL_CONFIG_KEY,
-        },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: {
-          restaurantId: restaurant.id,
-          key: WELCOME_CUPS_CONFIG_KEY,
-        },
-      },
-    }),
   ]);
 
   const welcomeI18n = (restaurant.welcomeI18n as Record<string, { message?: string }>) || {};
@@ -352,8 +298,6 @@ router.get('/:slug/welcome', async (req, res) => {
     campaign: campaignMeta(campaign, await loadDict(restaurant.id), getLangCode(req).toLowerCase().split('-')[0]),
     socialLinks: publicSocialLinks(parseSocialLinks(socialSetting?.value), 'welcome'),
     prefCatalog,
-    basketballConfig: parseWelcomeBasketballConfig(basketballSetting?.value),
-    cupsConfig: parseWelcomeCupsConfig(cupsSetting?.value),
   });
 });
 
@@ -420,7 +364,7 @@ router.get('/:slug/products/:productId', async (req, res) => {
       )
     : null;
   const prefCatalog = await loadPrefCatalog(restaurant.id);
-  const [tableServiceSetting, gamesConfigSetting, gamesLegacySetting, animasyonConfigSetting, sadeConfigSetting, standartConfigSetting, aliveConfigSetting, luxuryConfigSetting, linearConfigSetting, siparisConfigSetting] =
+  const [tableServiceSetting, gamesConfigSetting, gamesLegacySetting] =
     await Promise.all([
     loadTableServiceState(restaurant.id),
     prisma.setting.findFirst({
@@ -429,50 +373,8 @@ router.get('/:slug/products/:productId', async (req, res) => {
     prisma.setting.findFirst({
       where: { restaurantId: restaurant.id, key: MENU_GAMES_KEY },
     }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_ANIMASYON_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_SADE_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_STANDART_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_ALIVE_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_LUXURY_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_LINEAR_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_SIPARIS_CONFIG_KEY },
-      },
-    }),
   ]);
 
-  const sadeCfg = parseSadeThemeConfig(sadeConfigSetting?.value);
-  const standartCfg = parseStandartThemeConfig(standartConfigSetting?.value);
-  const aliveCfg = parseAliveThemeConfig(aliveConfigSetting?.value);
-  const animasyonCfg = parseAnimasyonThemeConfig(animasyonConfigSetting?.value);
-  const luxuryCfg = parseLuxuryThemeConfig(luxuryConfigSetting?.value);
-  const linearCfg = parseLinearThemeConfig(linearConfigSetting?.value);
-  const siparisCfg = parseSiparisThemeConfig(siparisConfigSetting?.value);
   const plateSetting = await prisma.setting.findUnique({
     where: { restaurantId_key: { restaurantId: restaurant.id, key: 'product_plate_view' } },
   });
@@ -513,20 +415,6 @@ router.get('/:slug/products/:productId', async (req, res) => {
     menuFeatures: {
       tableService: tableServiceSetting.enabled,
       menuGames: publicMenuGamesPayload(gamesCfg),
-      animasyonCart: animasyonCfg.cartEnabled,
-      animasyonVariants: animasyonCfg.variantsEnabled,
-      standartCart: standartCfg.cartEnabled,
-      standartVariants: standartCfg.variantsEnabled,
-      sadeCart: sadeCfg.cartEnabled,
-      sadeVariants: sadeCfg.variantsEnabled,
-      aliveCart: aliveCfg.cartEnabled,
-      aliveVariants: aliveCfg.variantsEnabled,
-      luxuryCart: luxuryCfg.cartEnabled,
-      luxuryVariants: luxuryCfg.variantsEnabled,
-      linearCart: linearCfg.cartEnabled,
-      linearVariants: linearCfg.variantsEnabled,
-      siparisCart: siparisCfg.cartEnabled,
-      siparisVariants: siparisCfg.variantsEnabled,
       plateView: plateSetting?.value === 'true',
     },
     optionGroups: translateOptionGroups(activeOptionGroups(product.optionGroups), product.id, dict, activeLang),
@@ -565,13 +453,6 @@ router.get('/:slug', async (req, res) => {
     tableServiceSetting,
     gamesConfigSetting,
     gamesLegacySetting,
-    linearConfigSetting,
-    animasyonConfigSetting,
-    sadeConfigSetting,
-    standartConfigSetting,
-    aliveConfigSetting,
-    luxuryConfigSetting,
-    siparisConfigSetting,
   ] = await Promise.all([
     prisma.group.findMany({
       where: { restaurantId: restaurant.id, isActive: true },
@@ -639,41 +520,6 @@ router.get('/:slug', async (req, res) => {
     prisma.setting.findUnique({
       where: {
         restaurantId_key: { restaurantId: restaurant.id, key: MENU_GAMES_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_LINEAR_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_ANIMASYON_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_SADE_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_STANDART_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_ALIVE_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_LUXURY_CONFIG_KEY },
-      },
-    }),
-    prisma.setting.findUnique({
-      where: {
-        restaurantId_key: { restaurantId: restaurant.id, key: MENU_SIPARIS_CONFIG_KEY },
       },
     }),
   ]);
@@ -780,13 +626,6 @@ router.get('/:slug', async (req, res) => {
       menuGames: publicMenuGamesPayload(
         parseMenuGamesConfig(gamesConfigSetting?.value, gamesLegacySetting?.value)
       ),
-      linear: parseLinearThemeConfig(linearConfigSetting?.value),
-      animasyon: parseAnimasyonThemeConfig(animasyonConfigSetting?.value),
-      standart: parseStandartThemeConfig(standartConfigSetting?.value),
-      sade: parseSadeThemeConfig(sadeConfigSetting?.value),
-      alive: parseAliveThemeConfig(aliveConfigSetting?.value),
-      luxury: parseLuxuryThemeConfig(luxuryConfigSetting?.value),
-      siparis: parseSiparisThemeConfig(siparisConfigSetting?.value),
     },
     socialLinks: publicSocialLinks(parseSocialLinks(socialSetting?.value), 'menu'),
     showcase: bannerShowcase.map((s) => {

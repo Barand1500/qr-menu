@@ -19,6 +19,7 @@ import { ingredientEmoji, parseIngredients } from '@/lib/ingredientChips';
 import { prefersReducedMotion } from '@/lib/gsapSetup';
 import type { MenuColorMode } from '@/lib/menuColorMode';
 import { selectionsFlat, type ProductOptionGroup, type SelectionMap } from '@/lib/productOptions';
+import { revealShortfall, shortfallText } from '@/components/public/siparis/optionGuard';
 import Plate, { type PlateHandle } from './Plate';
 import RollingPrice from './RollingPrice';
 import { analyzeDiet, dominantColor, isFlagged, sizeScale } from './plateData';
@@ -296,7 +297,9 @@ export default function PlateProductPage({
   const price = hasOptions ? unitPrice : product.price;
   const fmt = useCallback((n: number) => formatMoney(n, product.currency), [product.currency]);
 
+  const needText = hasOptions ? shortfallText(optionGroups, optionSelections, en) : '';
   function add() {
+    if (hasOptions && revealShortfall(optionGroups, optionSelections)) return;
     const name = optionLabel ? `${product.name} (${optionLabel})` : product.name;
     plateRef.current?.pulse();
     addItem(
@@ -481,9 +484,9 @@ export default function PlateProductPage({
                   <RollingPrice value={price} format={fmt} />
                 </strong>
               </div>
-              <button ref={addBtnRef} type="button" className={`pd-bar__add${added ? ' is-added' : ''}`} onClick={add}>
+              <button ref={addBtnRef} type="button" className={`pd-bar__add${added ? ' is-added' : ''}${needText ? ' is-needed' : ''}`} onClick={add}>
                 {added ? <Check size={20} strokeWidth={2.6} /> : <Plus size={20} strokeWidth={2.4} />}
-                {added ? (en ? 'Added' : 'Eklendi') : en ? 'Add to cart' : 'Sepete ekle'}
+                {added ? (en ? 'Added' : 'Eklendi') : needText || (en ? 'Add to cart' : 'Sepete ekle')}
               </button>
             </div>
           ) : null}

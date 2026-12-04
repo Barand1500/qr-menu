@@ -7,14 +7,7 @@ import { authRequired, getRestaurantId } from '../lib/auth.js';
 import { config } from '../config.js';
 import { getLanguages, mergeWelcomeI18n, clearLanguageCache } from '../lib/i18n-json.js';
 import { listCurrencies } from '../lib/currencies.js';
-import {
-  DEFAULT_MENU_THEME,
-  DEFAULT_WELCOME_THEME,
-  FREE_MENU_THEMES,
-  FREE_WELCOME_THEMES,
-  ownsAddon,
-  themeIdToAddon,
-} from '../addons/index.js';
+import { ownsAddon } from '../addons/index.js';
 import { parseSocialLinks, serializeSocialLinks, type SocialLinkConfig } from '../lib/social.js';
 import { IMAGE_BACKGROUND_MODE_KEY, parseImageBackgroundMode } from '../lib/image-background.js';
 import {
@@ -835,65 +828,6 @@ router.post('/social-icon', upload.single('icon'), async (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'İkon gerekli' });
   const iconUrl = `/uploads/${req.file.filename}`;
   res.json({ iconUrl });
-});
-
-router.put('/themes', async (req, res) => {
-  const restaurantId = await getRestaurantId(req);
-  const { welcome, menu } = req.body as { welcome?: string; menu?: string };
-
-  if (welcome !== undefined) {
-    if (!FREE_WELCOME_THEMES.has(welcome)) {
-      const addonId = themeIdToAddon('welcome', welcome);
-      const allowed = addonId ? await ownsAddon(restaurantId!, addonId) : false;
-      if (!allowed) {
-        return res.status(403).json({
-          message: 'Bu karşılama teması kilitli. Eklentiler’den kod ile açın.',
-        });
-      }
-    }
-    await prisma.setting.upsert({
-      where: { restaurantId_key: { restaurantId: restaurantId!, key: 'theme_welcome' } },
-      update: { value: welcome || DEFAULT_WELCOME_THEME },
-      create: {
-        restaurantId: restaurantId!,
-        key: 'theme_welcome',
-        value: welcome || DEFAULT_WELCOME_THEME,
-      },
-    });
-  }
-
-  if (menu !== undefined) {
-    if (!FREE_MENU_THEMES.has(menu)) {
-      const addonId = themeIdToAddon('menu', menu);
-      const allowed = addonId ? await ownsAddon(restaurantId!, addonId) : false;
-      if (!allowed) {
-        return res.status(403).json({
-          message: 'Bu menü teması kilitli. Eklentiler’den kod ile açın.',
-        });
-      }
-    }
-    await prisma.setting.upsert({
-      where: { restaurantId_key: { restaurantId: restaurantId!, key: 'theme_menu' } },
-      update: { value: menu || DEFAULT_MENU_THEME },
-      create: {
-        restaurantId: restaurantId!,
-        key: 'theme_menu',
-        value: menu || DEFAULT_MENU_THEME,
-      },
-    });
-  }
-
-  const rows = await prisma.setting.findMany({
-    where: {
-      restaurantId: restaurantId!,
-      key: { in: ['theme_welcome', 'theme_menu'] },
-    },
-  });
-  const map = Object.fromEntries(rows.map((s) => [s.key, s.value]));
-  res.json({
-    welcome: map.theme_welcome || DEFAULT_WELCOME_THEME,
-    menu: map.theme_menu || DEFAULT_MENU_THEME,
-  });
 });
 
 router.get('/pref-catalog', async (req, res) => {

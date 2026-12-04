@@ -1,37 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import {
-  LogOut,
-  Mail,
-  ExternalLink,
-  ChevronDown,
-  RotateCcw,
-  Puzzle,
-  Armchair,
-  Construction,
-  LayoutDashboard,
-  UtensilsCrossed,
-  Layers,
-  Package,
-  Images,
-  ScanBarcode,
-  Languages,
-  Cable,
-  Palette,
-  Gamepad2,
-  PartyPopper,
-  LayoutTemplate,
-  BarChart3,
-  Lightbulb,
-  MessageSquareWarning,
-  UsersRound,
-  UserCog,
-  Settings,
-  IdCard,
-  ConciergeBell,
-  Sparkles,
-  CircleHelp,
-} from 'lucide-react';
+import { LogOut, Mail, ExternalLink, ChevronDown, RotateCcw, Puzzle, Armchair, Construction, LayoutDashboard, UtensilsCrossed, Layers, Package, Images, ScanBarcode, Languages, Cable, Palette, Gamepad2, BarChart3, Lightbulb, MessageSquareWarning, UsersRound, UserCog, Settings, IdCard, ConciergeBell, Sparkles, CircleHelp } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDemoData } from '@/contexts/DemoDataContext';
 import { api } from '@/lib/api';
@@ -46,7 +15,7 @@ import AdminAIChat, { AdminAIButton } from '@/components/admin/AdminAIChat';
 import type { TourOpenGroup } from '@/lib/adminTourSteps';
 import { adminPreviewMenuUrl } from '@/lib/tableContext';
 import { adminPath } from '@/lib/adminPath';
-import { SHOW_LEGACY_THEME_SETTINGS, SHOW_EXTENSIONS_ENTRY } from '@/lib/adminThemeSettings';
+import { SHOW_EXTENSIONS_ENTRY } from '@/lib/adminThemeSettings';
 import { moveSidebarNavIndicator, isSidebarNavIndicatorAnimating } from '@/lib/sidebarNavIndicator';
 import MobileNav, { type MobileNavSection, type MobileNavAction } from '@/components/admin/MobileNav';
 import { RunnerOfflineBadge, RunnerOfflineDialog, useRunnerOffline } from '@/components/admin/RunnerConnectionNotice';
@@ -69,10 +38,6 @@ function buildNav(manager: boolean) {
       { to: adminPath('startup', 'theme'), label: 'Tema Ayarları', tourId: 'nav-sofra-theme' },
       { to: adminPath('contact-card'), label: 'İletişim Kartı', tourId: 'nav-contact-card' },
       { to: adminPath('startup', 'games'), label: 'Oyun Ekranı', tourId: 'nav-games-screen' },
-      ...(SHOW_LEGACY_THEME_SETTINGS ? [
-        { to: adminPath('startup', 'welcome'), label: 'Karşılama Ekranı', tourId: 'nav-welcome-theme' },
-        { to: adminPath('startup', 'menu'), label: 'Menü Ekranı', tourId: 'nav-menu-theme' },
-      ] : []),
     ],
     reportNav: [
       { to: adminPath('price-history'), label: 'Fiyat Geçmişi', tourId: 'nav-price-history' },
@@ -203,8 +168,6 @@ export default function AdminLayout() {
     'nav-barcode': ScanBarcode,
     'nav-bulk': Languages,
     'nav-runner': Cable,
-    'nav-welcome-theme': PartyPopper,
-    'nav-menu-theme': LayoutTemplate,
     'nav-games-screen': Gamepad2,
     'nav-sofra-theme': Palette,
     'nav-contact-card': IdCard,

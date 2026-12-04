@@ -229,3 +229,22 @@ export function sanitizeSelections(groups: ProductOptionGroup[], selections: Sel
   const finalSelections = Object.fromEntries(finalGroups.filter((g) => cleaned[g.id]).map((g) => [g.id, cleaned[g.id]]));
   return clampMultiSelectionsToMax(finalGroups, finalSelections);
 }
+
+/** Grubun istediği en az seçim (zorunlu = en az 1; Şefim'den gelen min) */
+export function minSelectionQty(group: ProductOptionGroup) {
+  return Math.max(group.required ? 1 : 0, Math.floor(Number(group.minTotalQty) || 0));
+}
+
+/** Sepete eklemeden önce: en az sınırına ulaşmamış ilk görünür grup (sunucudaki kontrolle aynı kural) */
+export function selectionShortfall(groups: ProductOptionGroup[], selections: SelectionMap) {
+  for (const group of visibleOptionGroups(groups, selections)) {
+    const min = minSelectionQty(group);
+    if (!min) continue;
+    const picks = selections[group.id] || [];
+    const have = group.type === 'multi'
+      ? picks.reduce((n, p) => n + Math.max(0, p.qty || 0), 0)
+      : new Set(picks.map((p) => p.optionId)).size;
+    if (have < min) return { group, min: group.type === 'single' ? 1 : min, have };
+  }
+  return null;
+}

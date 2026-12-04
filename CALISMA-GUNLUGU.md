@@ -1358,3 +1358,19 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Doğrulama: tsc temiz. Pencere ekranda açılıp denenmedi.
 - Ek (Şefim uyumu kontrolü): Şefim `OptionCats` → grup eşlemesi doğru (min→`minTotalQty`+zorunlu, max 99→sınırsız, adetli madde varsa `multi` yoksa `choice`); sunucu siparişte en az/en fazla kontrol ediyor. Panele grup başına "En az" alanı eklendi; adetli (#) düğmesi grup türünü Şefim kuralıyla `multi`/`choice` yapıyor; yeni grup `choice` açılıyor.
 - Kalan iş: Müşteri menüsü temaları "en az" sınırını sepete eklemeden önce kontrol etmiyor; eksik seçimde hata ancak sipariş gönderilince sunucudan geliyor. Tüm temalara ortak kontrol eklenmeli.
+
+## 2026-12-04 — Müşteri menüsünde "en az" kontrolü
+- Ürün sayfasında (Sofra ve tabak görünümü) zorunlu/en az sınırı karşılanmamışsa sepete eklenmiyor: düğme "Aroma seç" / "X: en az N seç" yazıyor, eksik gruba kaydırıp kırmızı vurguluyor. Grup altında "En az · En fazla · seçilen" ipucu var. Ortak kod: `lib/productOptions.ts` (`selectionShortfall`), `components/public/siparis/optionGuard.ts`.
+- Doğrulama: tsc/build temiz; sahte API ile 390/1280 px ekran görüntüsünde düğme ve vurgu görüldü. Telefonda denenmedi.
+
+## 2026-12-04 — Eski temalar tamamen kaldırıldı (yalnızca Sofra)
+- Amaç: Müşteri menüsü zaten hep Sofra; kullanılmayan karşılama/menü temaları (Standart, Sade, Sipariş, Canlı, Animasyon, Lüks, Linear, Basketbol, Bardaklar, Board…) kod kalabalığı yapıyordu.
+- Frontend: tema bileşenleri, ayar pencereleri, tema seçici/karşılama/menü tema sayfaları, ilgili hook/lib ve CSS dosyaları silindi; `index.css` ~12.800 → ~4.800 satır. Eklentiler sayfasında yalnızca QR, Dil ve Menü Asistanı kaldı. Eski `startup/welcome` ve `startup/menu` adresleri `startup/theme`e yönleniyor.
+- Backend: `menu-*-config` ve `welcome-{basketball,cups}-config` kütüphaneleri, `addons/themes.ts`, eklenti kataloğundaki tema kayıtları, `/addons/menu-*/config` ve `/addons/welcome-*/config` uçları, `PUT /settings/themes` ve public-menu yanıtlarındaki eski tema alanları kaldırıldı. `theme-settings`/`sofra-config` duruyor.
+- Doğrulama: frontend/backend tsc temiz, vite build geçti, backend testleri (sofra, sofra-config, sefim, reviews, contact-card, image-fit) geçti. Eski/yeni derleme sahte API ile karşılaştırıldı: karşılama, ana sayfa, grup sayfası piksel piksel aynı; ürün sayfası yalnızca yeni "en az" ipucu kadar farklı.
+- Sınırlama: CSS temizliği sonrası admin sayfaları tek tek ekranda gezilmedi. Veritabanındaki eski tema ayar satırları (`theme_menu`, `menu_*_config` vb.) silinmedi; artık okunmuyor, zararsız.
+
+## 2026-12-04 — Müşteri menüsü: adetli olmayan seçenek sayaçsız
+- Sorun: Grupta tek bir adetli (#) seçenek varsa grup `multi` oluyor ve tüm seçenekler +/− sayaçla görünüyordu (ör. Mantı'da Kıyma).
+- Değişiklik: `SiparisProductOptions.tsx` — grupta adetli işaretli seçenek varsa yalnızca onlar sayaçlı; diğerleri tek dokunuşla seçilen yuvarlak tik düğmesi. Hiç işaretli yoksa (eski veri) davranış aynı. Sunucu adetli olmayanı zaten 1 adet sayıyordu.
+- Doğrulama: tsc/build temiz. Ekranda denenmedi.

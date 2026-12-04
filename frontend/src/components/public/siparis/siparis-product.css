@@ -535,6 +535,28 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+.pd-opts__tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: transparent;
+  background: transparent;
+  border: 2px solid color-mix(in srgb, var(--pd-text) 30%, transparent);
+  border-radius: 50%;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.pd-opts__tick.is-on {
+  color: var(--pd-on);
+  background: var(--pd-accent);
+  border-color: var(--pd-accent);
+}
+.pd-opts__tick:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .pd-opts__stepper em {
   min-width: 26px;
   font-style: normal;
@@ -945,4 +967,20 @@
     min-height: 40px;
     font-size: 0.94rem;
   }
+}
+
+/* Eksik zorunlu seçim: gruba kaydırılınca kısa vurgu */
+.pd-opts__group.is-missing {
+  animation: pd-missing 1.4s ease;
+  border-radius: 16px;
+}
+@keyframes pd-missing {
+  0%, 60% { box-shadow: 0 0 0 2px #e5484d; background: color-mix(in srgb, #e5484d 8%, transparent); }
+  100% { box-shadow: 0 0 0 2px transparent; }
+}
+.pd-bar__add.is-needed {
+  filter: saturate(0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-opts__group.is-missing { animation: none; box-shadow: 0 0 0 2px #e5484d; }
 }

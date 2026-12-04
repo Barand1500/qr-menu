@@ -17,13 +17,10 @@ import CustomersPage from '@/pages/admin/CustomersPage';
 import ComplaintsPage from '@/pages/admin/ComplaintsPage';
 import SuggestionsPage from '@/pages/admin/SuggestionsPage';
 import SettingsPage from '@/pages/admin/SettingsPage';
-import WelcomeThemePage from '@/pages/admin/WelcomeThemePage';
-import MenuThemePage from '@/pages/admin/MenuThemePage';
 import GamesScreenPage from '@/pages/admin/GamesScreenPage';
 import SofraThemePage from '@/pages/admin/SofraThemePage';
 import ContactCardAdminPage from '@/pages/admin/ContactCardAdminPage';
 import GarsonBoardPage from '@/pages/GarsonBoardPage';
-import { SHOW_LEGACY_THEME_SETTINGS } from '@/lib/adminThemeSettings';
 import ExtensionsHubPage from '@/pages/admin/ExtensionsHubPage';
 import BulkTranslatePage from '@/pages/admin/BulkTranslatePage';
 import RunnerPage from '@/pages/admin/RunnerPage';
@@ -76,8 +73,8 @@ function AdminRoutes({ slug }: { slug: string }) {
         <Route path="bulk-translate" element={<BulkTranslatePage />} />
         <Route path="runner" element={<RunnerPage />} />
         <Route path="menu-setup" element={<MenuSetupPage />} />
-        <Route path="startup/welcome" element={SHOW_LEGACY_THEME_SETTINGS ? <WelcomeThemePage /> : <Navigate to={`${base}/startup/theme`} replace />} />
-        <Route path="startup/menu" element={SHOW_LEGACY_THEME_SETTINGS ? <MenuThemePage /> : <Navigate to={`${base}/startup/theme`} replace />} />
+        <Route path="startup/welcome" element={<Navigate to={`${base}/startup/theme`} replace />} />
+        <Route path="startup/menu" element={<Navigate to={`${base}/startup/theme`} replace />} />
         <Route path="startup/games" element={<GamesScreenPage />} />
         <Route path="startup/theme" element={<SofraThemePage />} />
         <Route path="contact-card" element={<ContactCardAdminPage />} />

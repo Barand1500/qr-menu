@@ -1,17 +1,12 @@
 import { useManagerContact } from '@/lib/managerContact';
 import { SahneLanguage, SahneNavProvider } from '@/components/public/sahne/shared';
 import SahneDock from '@/components/public/sahne/SahneDock';
-import { useEffect, useState, type ReactNode, type ComponentProps } from 'react';
-import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, UserRound, X } from 'lucide-react';
-import { api, formatMoney, getSessionId, imageUrl } from '@/lib/api';
-import PublicMenuHeader from '@/components/public/PublicMenuHeader';
-import PublicMobileNav from '@/components/public/PublicMobileNav';
+import { useEffect, useState, type ComponentProps } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, UserRound } from 'lucide-react';
+import { api, getSessionId } from '@/lib/api';
 import PublicSideMenu, { type PublicTab } from '@/components/public/PublicSideMenu';
 import MobileStoriesStrip, { type MenuStory } from '@/components/public/MobileStoriesStrip';
-import PopularSearchProducts, {
-  type PopularProduct,
-} from '@/components/public/PopularSearchProducts';
 import { useDemoData } from '@/contexts/DemoDataContext';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
 import MenuCustomerAuthModal from '@/components/public/MenuCustomerAuthModal';
@@ -35,7 +30,6 @@ import type { GeoCoords } from '@/lib/geoLock';
 import { useMenuSlug } from '@/hooks/useMenuSlug';
 import { useMenuImageEntries, usePublicImageFit } from '@/hooks/useImageFit';
 import { setMenuBrand } from '@/lib/menuBrand';
-import { useMenuColorMode } from '@/hooks/useMenuColorMode';
 import { usePublicRtl } from '@/hooks/usePublicRtl';
 import {
   enteredKey,
@@ -44,8 +38,6 @@ import {
   menuProductPath,
   menuWelcomePath,
 } from '@/lib/menuPaths';
-import PublicSocialLinks from '@/components/public/PublicSocialLinks';
-import AboutPageView from '@/components/public/AboutPageView';
 import SahneAboutPage from '@/components/public/sahne/SahneAboutPage';
 import { useReviews } from '@/lib/reviews';
 import ContactCardPage from '@/components/contact-card/ContactCardPage';
@@ -53,30 +45,13 @@ import type { ContactCardConfig } from '@/lib/contactCard';
 import SahneSocialLinks from '@/components/public/sahne/SahneSocialLinks';
 import { parseAboutPage, type AboutPageConfig } from '@/lib/aboutPage';
 import '@/about-page.css';
-import MenuMediaPlaceholder from '@/components/public/MenuMediaPlaceholder';
 import MenuAssistantModal from '@/components/public/MenuAssistantModal';
 import { Sparkles } from 'lucide-react';
 import TableServiceButtons from '@/components/public/TableServiceButtons';
 import { parseMenuAssistantStyle } from '@/lib/menuAssistantStyle';
-import { sideMenuUi } from '@/lib/menuChromeUi';
 import { customerProfileUi } from '@/lib/customerProfileUi';
 import type { PublicSocialLink } from '@/lib/socialCatalog';
-import StandartHome from '@/components/public/standart/StandartHome';
-import StandartProductList from '@/components/public/standart/StandartProductList';
-import SadeHome from '@/components/public/sade/SadeHome';
-import SadeProductList from '@/components/public/sade/SadeProductList';
-import AliveHome from '@/components/public/alive/AliveHome';
-import AliveProductList from '@/components/public/alive/AliveProductList';
-import AnimasyonHome from '@/components/public/animasyon/AnimasyonHome';
-import LinearHome from '@/components/public/linear/LinearHome';
-import LuxuryProductList from '@/components/public/luxury/LuxuryProductList';
-import SiparisHome from '@/components/public/siparis/SiparisHome';
-import SiparisProductList from '@/components/public/siparis/SiparisProductList';
-import SiparisCartButton from '@/components/public/siparis/SiparisCartButton';
 import SiparisCartSheet from '@/components/public/siparis/SiparisCartSheet';
-import AnimasyonCartSheet from '@/components/public/animasyon/AnimasyonCartSheet';
-import SiparisMobileNav from '@/components/public/siparis/SiparisMobileNav';
-import StandartMobileNav from '@/components/public/standart/StandartMobileNav';
 import { SiparisCartProvider } from '@/hooks/useSiparisCart';
 import { useSiparisCart } from '@/hooks/useSiparisCart';
 import { SofraMenuView, type SofraProduct } from '@/components/public/sofra/SofraCanvas';
@@ -92,6 +67,23 @@ import {
   saveDietaryPrefs,
   type DietaryPrefs,
 } from '@/lib/dietAllergens';
+
+interface PopularProduct {
+  id: number;
+  name: string;
+  price: number;
+  currency?: { code?: string; symbol?: string } | null;
+  imageUrl?: string | null;
+  calories?: number | null;
+  groupId: number;
+  groupName: string;
+  allergens?: string | null;
+  allergenTags?: string[];
+  isVegan?: boolean;
+  isVegetarian?: boolean;
+  isGlutenFree?: boolean;
+  isDiabetic?: boolean;
+}
 
 interface ShowcaseItem {
   id: number;
@@ -124,20 +116,6 @@ interface MenuData {
     menuAssistantStyle?: 'sunset' | 'berry' | 'dark';
     tableService?: boolean;
     menuGames?: PublicMenuGames | boolean;
-    animasyon?: { cartEnabled?: boolean; variantsEnabled?: boolean; userProfileEnabled?: boolean };
-    standart?: { cartEnabled?: boolean; variantsEnabled?: boolean; userProfileEnabled?: boolean };
-    sade?: { cartEnabled?: boolean; variantsEnabled?: boolean; userProfileEnabled?: boolean };
-    alive?: { cartEnabled?: boolean; variantsEnabled?: boolean; userProfileEnabled?: boolean };
-    luxury?: { cartEnabled?: boolean; variantsEnabled?: boolean; userProfileEnabled?: boolean };
-    siparis?: { cartEnabled?: boolean; variantsEnabled?: boolean; userProfileEnabled?: boolean };
-    linear?: {
-      headline: string;
-      subhead: string;
-      features: { icon: string; text: string }[];
-      cartEnabled?: boolean;
-      variantsEnabled?: boolean;
-      userProfileEnabled?: boolean;
-    };
   };
 }
 
@@ -257,8 +235,7 @@ function PublicMenuPageInner({
   );
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
   const reviews = useReviews(slug, lang);
-  const managerContact = useManagerContact(menu?.theme === 'sofra' ? slug : null, menu?.sofra?.managerContact);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const managerContact = useManagerContact(menu ? slug : null, menu?.sofra?.managerContact);
   const [popularProducts, setPopularProducts] = useState<PopularProduct[]>([]);
   const [popularLoading, setPopularLoading] = useState(false);
   const [popularError, setPopularError] = useState<string | null>(null);
@@ -275,8 +252,6 @@ function PublicMenuPageInner({
     refresh: refreshCustomer,
   } = useCustomerAuth();
   const sessionId = getSessionId();
-  const menuThemeForMode = menu?.theme || 'standart';
-  const { colorMode, toggleColorMode } = useMenuColorMode(menuThemeForMode);
 
   usePublicRtl(lang);
 
@@ -409,7 +384,7 @@ function PublicMenuPageInner({
 
   // Opened without the welcome screen and without an earlier choice: follow the browser language.
   useEffect(() => {
-    if (menu?.theme !== 'sofra' || localStorage.getItem('menu_lang')) return;
+    if (!menu || localStorage.getItem('menu_lang')) return;
     const next = pickMenuLang(menu.languages);
     localStorage.setItem('menu_lang', next);
     if (next !== lang) setLang(next);
@@ -424,14 +399,6 @@ function PublicMenuPageInner({
   function changeDietaryPrefs(prefs: DietaryPrefs) {
     setDietaryPrefs(prefs);
     saveDietaryPrefs(prefs);
-  }
-
-  function toggleSearch() {
-    setSearchOpen((v) => !v);
-  }
-
-  function closeSearch() {
-    setSearchOpen(false);
   }
 
   if (menuLoading && !menu) {
@@ -497,25 +464,7 @@ function PublicMenuPageInner({
   ].slice(0, 3);
 
   const allergyCopy = preferenceUi(lang);
-  const menuTheme = menu.theme || 'standart';
-  const isSofra = menuTheme === 'sofra';
-  const isStandart = menuTheme === 'standart';
-  const isSade = menuTheme === 'sade';
-  const isAlive = menuTheme === 'alive';
-  const isLuxury = menuTheme === 'luxury';
-  const isLinear = menuTheme === 'linear';
-  const isAnimasyon = menuTheme === 'animasyon';
-  const isSiparis = menuTheme === 'siparis';
-
-  const profileEnabled =
-    isSofra ||
-    (isStandart && menu.features?.standart?.userProfileEnabled === true) ||
-    (isSade && menu.features?.sade?.userProfileEnabled === true) ||
-    (isAlive && menu.features?.alive?.userProfileEnabled === true) ||
-    (isLuxury && menu.features?.luxury?.userProfileEnabled === true) ||
-    (isLinear && menu.features?.linear?.userProfileEnabled === true) ||
-    (isAnimasyon && menu.features?.animasyon?.userProfileEnabled === true) ||
-    (isSiparis && menu.features?.siparis?.userProfileEnabled === true);
+  const profileEnabled = true;
 
   const matchProduct = (
     p: {
@@ -556,9 +505,6 @@ function PublicMenuPageInner({
         }) ||
           (customer.dislikedFoods || []).length > 0)
       : prefsActive(dietaryPrefs);
-  const hasGroupContent =
-    filteredGroupProducts.length > 0;
-
   const profileCopy = customerProfileUi(lang);
   const profileBanner =
     profileEnabled && customer ? (
@@ -594,91 +540,6 @@ function PublicMenuPageInner({
   const displayStories =
     demoEnabled && menu ? mapDemoStoriesToGroups(menu.groups) : menu?.stories;
 
-  const searchField = (
-    <input
-      type="search"
-      className="public-search-input"
-      placeholder="Ürün ara..."
-      value={search}
-      onChange={(e) => setSearch(e.target.value)}
-      aria-label="Ürün ara"
-      autoComplete="off"
-    />
-  );
-
-  function handleSearchNavigate() {
-    setSearch('');
-    closeSearch();
-  }
-
-  const searchResultsList =
-    filteredSearchResults.length > 0 ? (
-      <div className="public-search-results">
-        <div className="public-popular-search__head">
-          <span>Arama sonuçları</span>
-        </div>
-        <div className="public-popular-search__list">
-          {filteredSearchResults.map((r) => (
-            <Link
-              key={r.id}
-              to={menuProductPath(r.id)}
-              className="public-popular-search__item"
-              onClick={handleSearchNavigate}
-            >
-              {r.imageUrl ? (
-                <img
-                  src={imageUrl(r.imageUrl)}
-                  alt=""
-                  className="public-popular-search__thumb"
-                />
-              ) : (
-                <div className="public-popular-search__thumb public-popular-search__thumb--empty">
-                  <MenuMediaPlaceholder kind="product" size="sm" label={r.name} />
-                </div>
-              )}
-              <div className="public-popular-search__meta">
-                <span className="public-popular-search__name">{r.name}</span>
-                <span className="public-popular-search__group">{r.groupName}</span>
-              </div>
-              <span className="public-popular-search__price">
-                {formatMoney(r.price, r.currency)}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
-    ) : search.trim() ? (
-      <p className="public-search-empty">
-        {allergyActive ? allergyCopy.empty : 'Sonuç bulunamadı'}
-      </p>
-    ) : null;
-
-  const popularList = !search.trim() ? (
-    <PopularSearchProducts
-      products={filteredPopular}
-      onNavigate={handleSearchNavigate}
-    />
-  ) : null;
-
-  const searchPanelExtra = search.trim() ? searchResultsList : popularList;
-  const animasyonCartOn = menu.features?.animasyon?.cartEnabled !== false;
-  const animasyonVariantsOn = menu.features?.animasyon?.variantsEnabled !== false;
-  const standartCartOn = menu.features?.standart?.cartEnabled !== false;
-  const sadeCartOn = menu.features?.sade?.cartEnabled === true;
-  const aliveCartOn = menu.features?.alive?.cartEnabled === true;
-  const luxuryCartOn = menu.features?.luxury?.cartEnabled === true;
-  const linearCartOn = menu.features?.linear?.cartEnabled === true;
-  const siparisCartOn = menu.features?.siparis?.cartEnabled !== false;
-  const cartTheme =
-    isSofra ||
-    (isStandart && standartCartOn) ||
-    (isSiparis && siparisCartOn) ||
-    (isAnimasyon && animasyonCartOn) ||
-    (isSade && sadeCartOn) ||
-    (isAlive && aliveCartOn) ||
-    (isLuxury && luxuryCartOn) ||
-    (isLinear && linearCartOn);
-  const hideColorToggle = isSofra || isAnimasyon || isLinear || isStandart;
   const menuAssistantOn = Boolean(menu.features?.menuAssistant);
   const assistantStyle = parseMenuAssistantStyle(menu.features?.menuAssistantStyle);
   const tableServiceOn = menu.features?.tableService !== false;
@@ -692,7 +553,7 @@ function PublicMenuPageInner({
   const profileIcon = profileEnabled ? (
     <button
       type="button"
-      className={`public-menu-header__icon-btn${isSofra ? '' : ' public-menu-header__icon-btn--md-only'} public-menu-header__profile-btn${customer ? ' is-active' : ''}`}
+      className={`public-menu-header__icon-btn public-menu-header__profile-btn${customer ? ' is-active' : ''}`}
       aria-label={customer ? profileCopy.profile : profileCopy.loginRegister}
       title={customer ? profileCopy.profile : profileCopy.loginRegister}
       onClick={() => setCustomerAuthOpen(true)}
@@ -707,46 +568,25 @@ function PublicMenuPageInner({
     </button>
   ) : null;
 
-  const headerExtraIcons = (
-    <>
-      {profileIcon}
-      {cartTheme && !isStandart ? (
-        <SiparisCartButton alwaysShow={isAnimasyon || isSade || isAlive || isLuxury || isLinear} />
-      ) : cartTheme && isStandart ? (
-        <span className="std-header-cart-desktop">
-          <SiparisCartButton alwaysShow />
-        </span>
-      ) : null}
-    </>
-  );
-
-  const mobileNavChrome = {
-    colorMode: hideColorToggle ? undefined : colorMode,
-    onColorModeToggle: hideColorToggle ? undefined : toggleColorMode,
-    showProfile: profileEnabled,
-    profileActive: Boolean(customer),
-    onProfileOpen: profileEnabled ? () => setCustomerAuthOpen(true) : undefined,
-  };
-
   const sideMenu = (
     <PublicSideMenu
-      sahne={isSofra}
+      sahne
       managerContact={managerContact}
       menuSlug={slug || undefined}
       hasContact={Boolean(menu.contactCard)}
       reviews={reviews}
       open={sideMenuOpen}
       tab={tab}
-      restaurantName={isSofra ? menu.sofra?.brandName || menu.restaurant.name : menu.restaurant.name}
+      restaurantName={menu.sofra?.brandName || menu.restaurant.name}
       languages={menu.languages}
       activeLang={lang}
-      onAssistant={isSofra && menuAssistantOn && lang === "tr" ? () => setAssistantOpen(true) : undefined}
+      onAssistant={menuAssistantOn && lang === "tr" ? () => setAssistantOpen(true) : undefined}
       socialLinks={menu.socialLinks}
       dietaryPrefs={dietaryPrefs}
       onClose={() => setSideMenuOpen(false)}
       onTab={(t) => {
         setTab(t);
-        if (groupId && !(isSofra && (t === 'about' || t === 'contact'))) navigate(menuHomePath());
+        if (groupId && t !== 'about' && t !== 'contact') navigate(menuHomePath());
       }}
       onLangChange={changeLang}
       onDietaryPrefsChange={changeDietaryPrefs}
@@ -762,7 +602,7 @@ function PublicMenuPageInner({
   const gamesOverlay =
     gamesEnabled && slug ? (
       <MenuGamesOverlay
-        sahne={isSofra}
+        sahne
         open={gamesOpen}
         onClose={() => {
           setGamesOpen(false);
@@ -792,10 +632,9 @@ function PublicMenuPageInner({
 
   const assistantUi = menuAssistantOn && slug && lang === 'tr' ? (
     <>
-      {!searchOpen && (
         <button
           type="button"
-          className={`menu-assistant-launcher menu-assistant-launcher--${assistantStyle}${isSofra ? ' sofra-assistant-launcher' : ''}`}
+          className={`menu-assistant-launcher menu-assistant-launcher--${assistantStyle} sofra-assistant-launcher`}
           onClick={() => setAssistantOpen(true)}
           aria-label={assistantLabel.title}
         >
@@ -807,7 +646,6 @@ function PublicMenuPageInner({
             <span>{assistantLabel.sub}</span>
           </span>
         </button>
-      )}
       <MenuAssistantModal
         open={assistantOpen}
         slug={slug}
@@ -818,15 +656,8 @@ function PublicMenuPageInner({
     </>
   ) : null;
 
-  const tableServiceSlot = isStandart ? (
-    <span className="std-header-waiter-desktop">
-      <TableServiceButtons lang={lang} slug={slug} enabled={tableServiceOn} />
-    </span>
-  ) : (
-    <TableServiceButtons lang={lang} slug={slug} enabled={tableServiceOn} showLabel={isSofra} />
-  );
+  const tableServiceSlot = <TableServiceButtons lang={lang} slug={slug} enabled={tableServiceOn} showLabel />;
 
-  if (isSofra) {
     const config = normalizeSofraConfig(menu.sofra);
     const en = lang.split('-')[0] === 'en';
     const selectedId = groupId ? Number(groupId) : null;
@@ -950,392 +781,7 @@ function PublicMenuPageInner({
         </div>
       </SiparisCartProvider>
       </SahneNavProvider>
-    );
-  }
-
-  /* ── Ürün listesi ── */
-  if (groupId && products) {
-    return (
-      <SiparisCartProvider slug={slug} enabled={cartTheme}>
-      <div className="public-menu-page" data-theme-menu={menuTheme} data-color-mode={colorMode}>
-        <PublicMenuHeader
-          restaurant={menu.restaurant}
-          title={products.group.name}
-          showBack
-          onBack={() => navigate(menuHomePath())}
-          onMenuOpen={() => setSideMenuOpen(true)}
-          searchOpen={searchOpen}
-          onSearchToggle={toggleSearch}
-          showMobileSearch={isSiparis}
-          extraIcons={headerExtraIcons}
-          colorMode={hideColorToggle ? undefined : colorMode}
-          onColorModeToggle={hideColorToggle ? undefined : toggleColorMode}
-          tableServiceSlot={tableServiceSlot}
-          searchSlot={
-            <>
-              {searchField}
-              {searchPanelExtra}
-            </>
-          }
-        />
-
-        <main className="public-menu-main">
-          {allergyBanner}
-          {!hasGroupContent ? (
-            <p className="public-allergy-empty">
-              {allergyActive ? allergyCopy.empty : 'Bu grupta ürün yok'}
-            </p>
-          ) : isLinear ? (
-            <LinearHome
-              menu={menu}
-              allergyBanner={null}
-              lang={lang}
-              campaignSlug={campaignSlug}
-              initialGroupId={products.group.id}
-            />
-          ) : isAlive ? (
-            <AliveProductList
-              products={filteredGroupProducts}
-              groupName={products.group.name}
-              groupId={products.group.id}
-              navGroups={menu.groups.map((g) => ({ id: g.id, name: g.name }))}
-            />
-          ) : isLuxury ? (
-            <LuxuryProductList
-              products={filteredGroupProducts}
-              groupName={products.group.name}
-            />
-          ) : isSiparis ? (
-            <SiparisProductList
-              products={filteredGroupProducts}
-              groupName={products.group.name}
-            />
-          ) : isStandart ? (
-            <StandartProductList
-              products={filteredGroupProducts}
-              groupName={products.group.name}
-              lang={lang}
-              campaignSlug={campaignSlug}
-            />
-          ) : isAnimasyon ? (
-            <AnimasyonHome
-              menu={menu}
-              popularProducts={filteredPopular}
-              allergyBanner={null}
-              lang={lang}
-              campaignSlug={campaignSlug}
-              initialGroupId={products.group.id}
-              cartEnabled={animasyonCartOn}
-              variantsEnabled={animasyonVariantsOn}
-            />
-          ) : (
-            <SadeProductList
-              products={filteredGroupProducts}
-              groupName={products.group.name}
-            />
-          )}
-        </main>
-
-        {isAnimasyon ? (
-          <PublicMobileNav
-            tab="home"
-            onTab={(t) => {
-              setTab(t);
-              if (t === 'home') navigate(menuHomePath());
-            }}
-            onSearchOpen={toggleSearch}
-            onMenuOpen={() => setSideMenuOpen(true)}
-            {...mobileNavChrome}
-          />
-        ) : isSiparis ? (
-          <SiparisMobileNav
-            tab="home"
-            onTab={(t) => {
-              setTab(t);
-              if (t === 'home') navigate(menuHomePath());
-            }}
-            onSearchOpen={toggleSearch}
-            onMenuOpen={() => setSideMenuOpen(true)}
-            {...mobileNavChrome}
-          />
-        ) : isStandart ? (
-          <StandartMobileNav
-            tab="home"
-            onTab={(t) => {
-              setTab(t);
-              if (t === 'home') navigate(menuHomePath());
-            }}
-            onSearchOpen={toggleSearch}
-            onMenuOpen={() => setSideMenuOpen(true)}
-            lang={lang}
-            slug={slug}
-            tableServiceEnabled={tableServiceOn}
-            {...mobileNavChrome}
-          />
-        ) : (
-          <PublicMobileNav
-            tab="home"
-            onTab={(t) => {
-              setTab(t);
-              if (t === 'home') navigate(menuHomePath());
-            }}
-            onSearchOpen={toggleSearch}
-            onMenuOpen={() => setSideMenuOpen(true)}
-            {...mobileNavChrome}
-          />
-        )}
-
-        {sideMenu}
-        {gamesOverlay}
-        {serviceNotice}
-        {assistantUi}
-        {isAnimasyon ? (
-          <AnimasyonCartSheet lang={lang} />
-        ) : cartTheme ? (
-          <SiparisCartSheet lang={lang} />
-        ) : null}
-        {profileEnabled ? (
-          <MenuCustomerAuthModal
-            open={customerAuthOpen}
-            onClose={() => setCustomerAuthOpen(false)}
-            restaurantId={menu.restaurant.id}
-            restaurantName={menu.restaurant.name}
-            logoUrl={menu.restaurant.logoUrl}
-            photos={signInPhotos}
-            lang={lang}
-          />
-        ) : null}
-
-        {searchOpen && (
-          <SearchOverlay
-            search={search}
-            onSearchChange={setSearch}
-            onClose={closeSearch}
-            results={searchPanelExtra}
-          />
-        )}
-      </div>
-      </SiparisCartProvider>
-    );
-  }
-
-  /* ── Ana menü ── */
-  return (
-    <SiparisCartProvider slug={slug} enabled={cartTheme}>
-    <div className="public-menu-page" data-theme-menu={menuTheme} data-color-mode={colorMode}>
-      <PublicMenuHeader
-        restaurant={menu.restaurant}
-        onMenuOpen={() => setSideMenuOpen(true)}
-        searchOpen={searchOpen}
-        onSearchToggle={toggleSearch}
-        showMobileSearch={isSiparis}
-        brandAsMenu={isStandart}
-        extraIcons={headerExtraIcons}
-        colorMode={hideColorToggle ? undefined : colorMode}
-        onColorModeToggle={hideColorToggle ? undefined : toggleColorMode}
-        tableServiceSlot={tableServiceSlot}
-        searchSlot={
-          <>
-            {searchField}
-            {searchPanelExtra}
-          </>
-        }
-      />
-
-      <main className="public-menu-main">
-        <div className={`public-tablet-tabs${cartTheme ? ' public-tablet-tabs--always' : ''}`}>
-          <button
-            type="button"
-            className={tab === 'home' ? 'is-active' : ''}
-            onClick={() => setTab('home')}
-          >
-            {sideMenuUi(lang).home}
-          </button>
-          <button
-            type="button"
-            className={tab === 'about' ? 'is-active' : ''}
-            onClick={() => setTab('about')}
-          >
-            {sideMenuUi(lang).about}
-          </button>
-          <button
-            type="button"
-            className={tab === 'settings' ? 'is-active' : ''}
-            onClick={() => setTab('settings')}
-          >
-            {sideMenuUi(lang).lang}
-          </button>
-        </div>
-
-        {tab === 'home' &&
-          (isLinear ? (
-            <LinearHome
-              menu={menu}
-              popularProducts={filteredPopular}
-              allergyBanner={allergyBanner}
-              lang={lang}
-              campaignSlug={campaignSlug}
-            />
-          ) : isAlive ? (
-            <AliveHome
-              menu={menu}
-              displayShowcase={displayShowcase}
-              displayStories={displayStories}
-              popularProducts={filteredPopular}
-              allergyBanner={allergyBanner}
-            />
-          ) : isLuxury ? (
-            <LuxuryHome
-              menu={menu}
-              displayShowcase={displayShowcase}
-              displayStories={displayStories}
-              popularProducts={filteredPopular}
-              allergyBanner={allergyBanner}
-            />
-          ) : isSiparis ? (
-            <SiparisHome
-              menu={menu}
-              displayShowcase={displayShowcase}
-              popularProducts={filteredPopular}
-              allergyBanner={allergyBanner}
-              lang={lang}
-              campaignSlug={campaignSlug}
-            />
-          ) : isStandart ? (
-            <StandartHome
-              menu={menu}
-              displayStories={displayStories}
-              popularProducts={filteredPopular}
-              allergyBanner={allergyBanner}
-              lang={lang}
-              campaignSlug={campaignSlug}
-            />
-          ) : isAnimasyon ? (
-            <AnimasyonHome
-              menu={menu}
-              popularProducts={filteredPopular}
-              allergyBanner={allergyBanner}
-              lang={lang}
-              campaignSlug={campaignSlug}
-              cartEnabled={animasyonCartOn}
-              variantsEnabled={animasyonVariantsOn}
-            />
-          ) : (
-            <SadeHome
-              menu={menu}
-              displayShowcase={displayShowcase}
-              displayStories={displayStories}
-              popularProducts={filteredPopular}
-              allergyBanner={allergyBanner}
-            />
-          ))}
-
-        {tab === 'about' && (
-          <div className="max-w-2xl mx-auto w-full">
-            <AboutPageView
-              config={parseAboutPage(
-                menu.aboutPage ? JSON.stringify(menu.aboutPage) : null,
-                menu.about || menu.welcomeMessage || ''
-              )}
-              restaurantName={menu.restaurant.name}
-              social={
-                menu.socialLinks && menu.socialLinks.length > 0 ? (
-                  <PublicSocialLinks links={menu.socialLinks} className="mt-5" />
-                ) : null
-              }
-            />
-          </div>
-        )}
-
-        {tab === 'settings' && (
-          <div className="public-content-card max-w-md mx-auto md:max-w-lg">
-            <h2 className="public-content-card__title">{sideMenuUi(lang).lang}</h2>
-            <div className="public-lang-list">
-              {menu.languages.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => changeLang(l.code)}
-                  className={`public-lang-btn${lang === l.code ? ' is-active' : ''}`}
-                >
-                  {l.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </main>
-
-        {isAnimasyon ? (
-          <PublicMobileNav
-            tab={tab}
-            onTab={setTab}
-            onSearchOpen={toggleSearch}
-            onMenuOpen={() => setSideMenuOpen(true)}
-            {...mobileNavChrome}
-          />
-        ) : isSiparis ? (
-          <SiparisMobileNav
-            tab={tab}
-            onTab={setTab}
-            onSearchOpen={toggleSearch}
-            onMenuOpen={() => setSideMenuOpen(true)}
-            {...mobileNavChrome}
-          />
-        ) : isStandart ? (
-          <StandartMobileNav
-            tab={tab}
-            onTab={setTab}
-            onSearchOpen={toggleSearch}
-            onMenuOpen={() => setSideMenuOpen(true)}
-            lang={lang}
-            slug={slug}
-            tableServiceEnabled={tableServiceOn}
-            {...mobileNavChrome}
-          />
-        ) : (
-          <PublicMobileNav
-            tab={tab}
-            onTab={setTab}
-            onSearchOpen={toggleSearch}
-            onMenuOpen={() => setSideMenuOpen(true)}
-            {...mobileNavChrome}
-          />
-        )}
-
-      {sideMenu}
-      {gamesOverlay}
-      {serviceNotice}
-      {assistantUi}
-      {isAnimasyon ? (
-        <AnimasyonCartSheet lang={lang} />
-      ) : cartTheme ? (
-        <SiparisCartSheet lang={lang} />
-      ) : null}
-      {profileEnabled ? (
-        <MenuCustomerAuthModal
-          open={customerAuthOpen}
-          onClose={() => setCustomerAuthOpen(false)}
-          restaurantId={menu.restaurant.id}
-          restaurantName={menu.restaurant.name}
-          logoUrl={menu.restaurant.logoUrl}
-          photos={signInPhotos}
-          lang={lang}
-        />
-      ) : null}
-
-      {searchOpen && (
-        <SearchOverlay
-          search={search}
-          onSearchChange={setSearch}
-          onClose={closeSearch}
-          results={searchPanelExtra}
-        />
-      )}
-    </div>
-    </SiparisCartProvider>
-  );
-}
+    );}
 
 function SofraLiveMenu({
   menu,
@@ -1380,170 +826,3 @@ function SofraLiveMenu({
   );
 }
 
-function LuxuryHome({
-  menu,
-  displayShowcase,
-  displayStories,
-  popularProducts,
-  allergyBanner,
-}: {
-  menu: MenuData;
-  displayShowcase?: ShowcaseItem[] | null;
-  displayStories?: MenuStory[] | null;
-  popularProducts: PopularProduct[];
-  allergyBanner?: ReactNode;
-}) {
-  const banner = displayShowcase?.[0];
-  const tagline = banner?.title2 || menu.welcomeMessage;
-
-  return (
-    <div className="luxury-home">
-      {allergyBanner}
-      <header className="luxury-masthead">
-        <p className="luxury-eyebrow">
-          {menu.campaign?.name || 'Fine Dining'}
-        </p>
-        <h1 className="luxury-masthead__brand">{menu.restaurant.name}</h1>
-        <span className="luxury-rule luxury-rule--anim" aria-hidden />
-        {tagline ? <p className="luxury-masthead__tagline">{tagline}</p> : null}
-      </header>
-
-      {banner?.imageUrl && (
-        <section className="luxury-banner">
-          <img src={imageUrl(banner.imageUrl)} alt={banner.title1 || ''} />
-          <div className="luxury-banner__veil" aria-hidden />
-          <div className="luxury-banner__copy">
-            <p className="luxury-eyebrow">Vitrin</p>
-            {banner.title1 ? <h2>{banner.title1}</h2> : null}
-          </div>
-        </section>
-      )}
-
-      {popularProducts.length > 0 && (
-        <section className="luxury-signature">
-          <div className="luxury-signature__head">
-            <p className="luxury-eyebrow">İmza seçimler</p>
-            <h2>Önerilenler</h2>
-            <span className="luxury-rule" aria-hidden />
-          </div>
-          <div className="luxury-signature__track">
-            {popularProducts.map((p) => (
-              <Link
-                key={p.id}
-                to={menuProductPath(p.id)}
-                className="luxury-signature__item"
-              >
-                <div className="luxury-signature__media">
-                  {p.imageUrl ? (
-                    <img src={imageUrl(p.imageUrl)} alt="" />
-                  ) : (
-                    <MenuMediaPlaceholder kind="product" size="md" label={p.name} />
-                  )}
-                </div>
-                <strong>{p.name}</strong>
-                <span>{formatMoney(p.price, p.currency)}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {displayStories && displayStories.length > 0 && (
-        <div className="luxury-stories">
-          <MobileStoriesStrip
-            stories={displayStories}
-            seenScope={String(menu.restaurant.id)}
-          />
-        </div>
-      )}
-
-      <section className="luxury-chapters">
-        <div className="luxury-chapters__head">
-          <p className="luxury-eyebrow">Menü</p>
-          <h2>Bölümler</h2>
-          <span className="luxury-rule" aria-hidden />
-        </div>
-
-        <div className="luxury-chapters__stack">
-          {menu.groups.map((group, index) => (
-            <Link
-              key={group.id}
-              to={menuGroupPath(group.id)}
-              className="luxury-chapter"
-              style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
-            >
-              <div className="luxury-chapter__media">
-                {group.imageUrl ? (
-                  <img src={imageUrl(group.imageUrl)} alt="" />
-                ) : (
-                  <MenuMediaPlaceholder
-                    kind="group"
-                    size="hero"
-                    label={group.name}
-                  />
-                )}
-              </div>
-              <div className="luxury-chapter__veil" aria-hidden />
-              <div className="luxury-chapter__copy">
-                <span className="luxury-chapter__index">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <h3>{group.name}</h3>
-                {typeof group.productCount === 'number' && group.productCount > 0 && (
-                  <p>{group.productCount} ürün</p>
-                )}
-                <span className="luxury-chapter__cta">Keşfet</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {menu.socialLinks && menu.socialLinks.length > 0 && (
-        <div className="luxury-social">
-          <PublicSocialLinks links={menu.socialLinks} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SearchOverlay({
-  search,
-  onSearchChange,
-  onClose,
-  results,
-}: {
-  search: string;
-  onSearchChange: (v: string) => void;
-  onClose: () => void;
-  results: React.ReactNode;
-}) {
-  return (
-    <div className="public-search-overlay md:hidden">
-      <div className="public-search-overlay__head">
-        <button type="button" onClick={onClose} className="public-menu-header__icon-btn" aria-label="Kapat">
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <div className="flex-1 min-w-0">
-          <input
-            type="search"
-            className="public-search-input"
-            placeholder="Ürün ara..."
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            aria-label="Ürün ara"
-            autoComplete="off"
-            autoFocus
-          />
-        </div>
-        {search && (
-          <button type="button" onClick={() => onSearchChange('')} className="public-menu-header__icon-btn" aria-label="Temizle">
-            <X className="w-5 h-5" />
-          </button>
-        )}
-      </div>
-      <div className="public-search-overlay__body">{results}</div>
-    </div>
-  );
-}

@@ -10,12 +10,10 @@ import GeoCheckInBridge from '@/components/public/GeoCheckInBridge';
 import MaintenanceGate from '@/components/public/MaintenanceGate';
 import TableSessionCodeGate from '@/components/public/TableSessionCodeGate';
 import type { GeoCoords } from '@/lib/geoLock';
-import { Volume2, VolumeX, Sparkles, MessageCircleHeart, Lightbulb, Salad } from 'lucide-react';
-import { api, imageUrl } from '@/lib/api';
-import LanguageFlag from '@/components/LanguageFlag';
+import { MessageCircleHeart, Lightbulb, Salad } from 'lucide-react';
+import { api } from '@/lib/api';
 import ComplaintBoxModal from '@/components/public/ComplaintBoxModal';
 import SuggestionBoxModal from '@/components/public/SuggestionBoxModal';
-import WelcomeSceneBackground from '@/components/public/WelcomeSceneBackground';
 import PublicSocialLinks from '@/components/public/PublicSocialLinks';
 import { usePublicRtl } from '@/hooks/usePublicRtl';
 import type { PublicSocialLink } from '@/lib/socialCatalog';
@@ -33,11 +31,6 @@ import {
   type PrefCatalog,
 } from '@/lib/prefCatalog';
 import { resolveWelcomeMusic, youtubeEmbedSrc } from '@/lib/welcomeMusic';
-import BasketballWelcomeGame from '@/components/public/BasketballWelcomeGame';
-import CupsWelcomeGame from '@/components/public/CupsWelcomeGame';
-import BoardWelcome from '@/components/public/BoardWelcome';
-import type { WelcomeBasketballConfig } from '@/lib/welcomeBasketballConfig';
-import type { WelcomeCupsConfig } from '@/lib/welcomeCupsConfig';
 import { useReviews } from '@/lib/reviews';
 import { SofraWelcomeView } from '@/components/public/sofra/SofraCanvas';
 import SofraDialog from '@/components/public/sofra/SofraDialog';
@@ -55,8 +48,6 @@ interface WelcomeData {
   campaign?: { name: string; slug: string; itemCount: number } | null;
   socialLinks?: PublicSocialLink[];
   prefCatalog?: PrefCatalog;
-  basketballConfig?: WelcomeBasketballConfig;
-  cupsConfig?: WelcomeCupsConfig;
 }
 
 export default function PublicWelcomePage() {
@@ -136,9 +127,7 @@ function PublicWelcomePageInner({
   const [musicBlocked, setMusicBlocked] = useState(false);
   const [ytEmbedSrc, setYtEmbedSrc] = useState<string | null>(null);
   const [entering, setEntering] = useState(false);
-  const [revealed, setRevealed] = useState(false);
   const [welcomeStep, setWelcomeStep] = useState<'lang' | 'prefs'>('lang');
-  const [prefsPanelIn, setPrefsPanelIn] = useState(false);
   const [dietaryPrefs, setDietaryPrefs] = useState<DietaryPrefs>(() => loadDietaryPrefs());
   const [managerOpen, setManagerOpen] = useState(false);
   const [complaintOpen, setComplaintOpen] = useState(false);
@@ -148,7 +137,7 @@ function PublicWelcomePageInner({
 
   usePublicRtl(selectedLang);
   const reviews = useReviews(slug, selectedLang);
-  const managerContact = useManagerContact(data?.theme === 'sofra' ? slug : null, data?.sofra?.managerContact);
+  const managerContact = useManagerContact(data ? slug : null, data?.sofra?.managerContact);
 
   useEffect(() => {
     if (tableNo) sessionStorage.setItem('menu_masa', tableNo);
@@ -204,13 +193,6 @@ function PublicWelcomePageInner({
 
   useEffect(() => {
     if (!data) return;
-    if (data.theme === 'basketball' || data.theme === 'cups') {
-      audioRef.current?.pause();
-      audioRef.current = null;
-      setYtEmbedSrc(null);
-      setMusicPlaying(false);
-      return;
-    }
     const resolved = resolveWelcomeMusic(data.welcomeMusicUrl);
 
     if (resolved.kind === 'youtube') {
@@ -267,14 +249,8 @@ function PublicWelcomePageInner({
 
   // Sofra has no language step: start in the guest's browser language when it is offered.
   useEffect(() => {
-    if (data?.theme !== 'sofra') return;
-    setSelectedLang(pickMenuLang(data.languages));
-  }, [data]);
-
-  useEffect(() => {
     if (!data) return;
-    const t = requestAnimationFrame(() => setRevealed(true));
-    return () => cancelAnimationFrame(t);
+    setSelectedLang(pickMenuLang(data.languages));
   }, [data]);
 
   const tryPlayMusic = useCallback(async () => {
@@ -301,7 +277,7 @@ function PublicWelcomePageInner({
   }, [musicOn, data]);
 
   useEffect(() => {
-    if (!data || !musicOn || data.theme === 'basketball' || data.theme === 'cups') {
+    if (!data || !musicOn) {
       audioRef.current?.pause();
       setYtEmbedSrc(null);
       setMusicPlaying(false);
@@ -338,17 +314,6 @@ function PublicWelcomePageInner({
       }
       return next;
     });
-  }
-
-  function goToPrefs(lang = selectedLang) {
-    localStorage.setItem('menu_lang', lang);
-    setSelectedLang(lang);
-    setWelcomeStep('prefs');
-    requestAnimationFrame(() => setPrefsPanelIn(true));
-  }
-
-  function pickBoardLanguage(code: string) {
-    goToPrefs(code);
   }
 
   function toggleWelcomeAllergen(id: string) {
@@ -388,16 +353,13 @@ function PublicWelcomePageInner({
       () => {
         navigate(qs ? `${menuHomePath()}?${qs}` : menuHomePath());
       },
-      data?.theme === 'sofra' ? 820 : 450
+      820
     );
   }
 
   const t = welcomeUi(selectedLang);
   const prefUi = preferenceUi(selectedLang);
   const prefCatalog = resolvePrefCatalog(data?.prefCatalog ?? null);
-  const welcomeTheme = data?.theme || 'board';
-  const hideBrandTitle =
-    welcomeTheme === 'vibrant' || welcomeTheme === 'cinema' || welcomeTheme === 'neon';
 
   if (loading && !data) {
     return (
@@ -438,12 +400,6 @@ function PublicWelcomePageInner({
 
   if (!data) return null;
 
-  const welcomeText =
-    data.welcomeByLang[selectedLang] ||
-    data.welcomeByLang.tr ||
-    Object.values(data.welcomeByLang)[0] ||
-    'Dijital menümüze hoş geldiniz.';
-
   const musicLabel =
     musicBlocked && musicOn
       ? t.musicStart
@@ -453,9 +409,8 @@ function PublicWelcomePageInner({
           : t.musicLoading
         : t.musicOff;
 
-  if (data.theme === 'sofra') {
-    return (
-      <>
+  return (
+    <>
         <GeoCheckInBridge slug={slug} masa={tableNo} grup={groupSlug} coords={coords} />
         <SofraWelcomeView
           reviews={reviews}
@@ -563,302 +518,4 @@ function PublicWelcomePageInner({
         />
       </>
     );
-  }
-
-  if (data.theme === 'board') {
-    const tableLabel = tableText;
-    const campaignLabel = campaignSlug ? data.campaign?.name || t.campaign : null;
-
-    return (
-      <>
-        <GeoCheckInBridge slug={slug} masa={tableNo} grup={groupSlug} coords={coords} />
-        {ytEmbedSrc ? (
-          <iframe
-            className="welcome-scene__yt-audio"
-            src={ytEmbedSrc}
-            title="Karşılama müziği"
-            allow="autoplay; encrypted-media"
-            tabIndex={-1}
-          />
-        ) : null}
-        <BoardWelcome
-          restaurant={data.restaurant}
-          languages={data.languages}
-          selectedLang={selectedLang}
-          welcomeStep={welcomeStep}
-          dietaryPrefs={dietaryPrefs}
-          prefCatalog={prefCatalog}
-          tableLabel={tableLabel}
-          campaignLabel={campaignLabel}
-          musicOn={musicOn}
-          musicBlocked={musicBlocked}
-          musicLabel={musicLabel}
-          entering={entering}
-          onToggleMusic={toggleMusic}
-          onPickLanguage={pickBoardLanguage}
-          onBackToLang={() => {
-            setPrefsPanelIn(false);
-            setWelcomeStep('lang');
-          }}
-          onToggleAllergen={toggleWelcomeAllergen}
-          onToggleDiet={toggleWelcomeDiet}
-          onContinue={() => enterMenu(selectedLang)}
-          onSkip={() => enterMenu(selectedLang, { allergens: [], diets: [] })}
-        />
-      </>
-    );
-  }
-
-  if (data.theme === 'basketball') {
-    return (
-      <div className={`basket-welcome-host${entering ? ' basket-welcome-host--exit' : ''}`}>
-        <GeoCheckInBridge slug={slug} masa={tableNo} grup={groupSlug} coords={coords} />
-        <BasketballWelcomeGame
-          restaurant={data.restaurant}
-          languages={data.languages}
-          initialLang="tr"
-          config={data.basketballConfig}
-          onLanguageChange={(lang) => {
-            setSelectedLang(lang);
-            localStorage.setItem('menu_lang', lang);
-          }}
-          onComplete={(lang) => enterMenu(lang, { allergens: [], diets: [] })}
-        />
-      </div>
-    );
-  }
-
-  if (data.theme === 'cups') {
-    return (
-      <div className={`cups-welcome-host${entering ? ' cups-welcome-host--exit' : ''}`}>
-        <GeoCheckInBridge slug={slug} masa={tableNo} grup={groupSlug} coords={coords} />
-        <CupsWelcomeGame
-          restaurant={data.restaurant}
-          languages={data.languages}
-          initialLang="tr"
-          config={data.cupsConfig}
-          onLanguageChange={(lang) => {
-            setSelectedLang(lang);
-            localStorage.setItem('menu_lang', lang);
-          }}
-          onComplete={(lang) => enterMenu(lang, { allergens: [], diets: [] })}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={`welcome-scene ${entering ? 'welcome-scene--exit' : ''} ${revealed ? 'welcome-scene--revealed' : ''}`}
-      data-theme-welcome={data.theme || 'vibrant'}
-    >
-      <GeoCheckInBridge slug={slug} masa={tableNo} grup={groupSlug} coords={coords} />
-      <WelcomeSceneBackground theme={data.theme || 'vibrant'} />
-
-      {ytEmbedSrc ? (
-        <iframe
-          className="welcome-scene__yt-audio"
-          src={ytEmbedSrc}
-          title="Karşılama müziği"
-          allow="autoplay; encrypted-media"
-          tabIndex={-1}
-        />
-      ) : null}
-
-      <button
-        type="button"
-        className={`welcome-scene__music ${musicBlocked && musicOn ? 'welcome-scene__music--pulse' : ''}`}
-        onClick={toggleMusic}
-        aria-label={musicOn ? t.musicAriaOn : t.musicAriaOff}
-      >
-        {musicOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
-        <span className="hidden sm:inline">{musicLabel}</span>
-      </button>
-
-      <div className="welcome-scene__feedback">
-        <button
-          type="button"
-          className="welcome-scene__feedback-btn welcome-scene__feedback-btn--suggestion"
-          onClick={() => setSuggestionOpen(true)}
-        >
-          <Lightbulb className="w-4 h-4" />
-          <span>{t.suggestionBox}</span>
-        </button>
-        <button
-          type="button"
-          className="welcome-scene__feedback-btn welcome-scene__feedback-btn--complaint"
-          onClick={() => setComplaintOpen(true)}
-        >
-          <MessageCircleHeart className="w-4 h-4" />
-          <span>{t.complaintBox}</span>
-        </button>
-      </div>
-
-      <div className="welcome-scene__content">
-        <div
-          className={`welcome-card login-glass ${
-            welcomeStep === 'prefs' ? 'welcome-card--prefs-active' : ''
-          }`}
-        >
-          <div
-            className={`welcome-card__panel welcome-card__panel--lang ${
-              welcomeStep === 'lang' ? 'is-active' : 'is-exit'
-            }`}
-            aria-hidden={welcomeStep !== 'lang'}
-          >
-            <div className="welcome-card__logo-wrap">
-              {data.restaurant.logoUrl ? (
-                <img
-                  src={imageUrl(data.restaurant.logoUrl)}
-                  alt={data.restaurant.name}
-                  className="welcome-card__logo"
-                />
-              ) : (
-                <div className="welcome-card__logo-fallback">
-                  <Sparkles className="w-10 h-10 text-white/90" />
-                </div>
-              )}
-            </div>
-
-            {hideBrandTitle ? null : (
-              <h1 className="welcome-card__title">{data.restaurant.name}</h1>
-            )}
-            {(tableNo || groupSlug || campaignSlug) && (
-              <div className="welcome-card__context">
-                {tableText && <span className="welcome-card__chip">{tableText}</span>}
-                {campaignSlug && (
-                  <span className="welcome-card__chip welcome-card__chip--campaign">
-                    {data?.campaign?.name || t.campaign}
-                  </span>
-                )}
-              </div>
-            )}
-            <p className="welcome-card__message">{welcomeText}</p>
-
-            <div className="welcome-card__langs">
-              <p className="welcome-card__langs-label">{t.chooseLanguage}</p>
-              <div className="welcome-card__lang-grid">
-                {data.languages.map((lang) => (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    className={`welcome-card__lang ${selectedLang === lang.code ? 'is-active' : ''}`}
-                    onClick={() => setSelectedLang(lang.code)}
-                  >
-                    <span className="welcome-card__lang-flag" aria-hidden>
-                      <LanguageFlag code={lang.code} size={22} />
-                    </span>
-                    <span>{lang.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <button type="button" className="welcome-card__enter" onClick={() => goToPrefs()}>
-              {t.enterMenu}
-            </button>
-
-            {data.socialLinks && data.socialLinks.length > 0 && (
-              <PublicSocialLinks links={data.socialLinks} className="welcome-card__social" />
-            )}
-
-            <p className="welcome-card__hint">{t.hint}</p>
-          </div>
-
-          <div
-            className={`welcome-card__panel welcome-card__panel--prefs ${
-              welcomeStep === 'prefs' && prefsPanelIn ? 'is-active' : ''
-            } ${welcomeStep === 'prefs' && !prefsPanelIn ? 'is-enter' : ''}`}
-            aria-hidden={welcomeStep !== 'prefs'}
-          >
-            <button
-              type="button"
-              className="welcome-prefs__back"
-              onClick={() => {
-                setPrefsPanelIn(false);
-                setWelcomeStep('lang');
-              }}
-            >
-              ←
-            </button>
-            <p className="welcome-prefs__eyebrow">{data.restaurant.name}</p>
-            <h2 className="welcome-prefs__title">{prefUi.title}</h2>
-            <p className="welcome-prefs__hint">{prefUi.hint}</p>
-
-            <div className="welcome-prefs__block">
-              <p className="welcome-prefs__label">{prefUi.avoidTitle}</p>
-              <div className="welcome-prefs__chips">
-                {prefCatalog.allergens.map((opt) => {
-                  const active = dietaryPrefs.allergens.includes(opt.id);
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`welcome-prefs__chip${active ? ' is-active' : ''}`}
-                      onClick={() => toggleWelcomeAllergen(opt.id)}
-                      aria-pressed={active}
-                    >
-                      {catalogLabel(prefCatalog, 'allergen', opt.id, selectedLang)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="welcome-prefs__block">
-              <p className="welcome-prefs__label">{prefUi.dietTitle}</p>
-              <div className="welcome-prefs__chips">
-                {prefCatalog.diets.map((opt) => {
-                  const active = dietaryPrefs.diets.includes(opt.id);
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`welcome-prefs__chip welcome-prefs__chip--diet${active ? ' is-active' : ''}`}
-                      onClick={() => toggleWelcomeDiet(opt.id)}
-                      aria-pressed={active}
-                    >
-                      {catalogLabel(prefCatalog, 'diet', opt.id, selectedLang)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="welcome-prefs__actions">
-              <button
-                type="button"
-                className="welcome-card__enter"
-                onClick={() => enterMenu(selectedLang)}
-              >
-                {prefUi.continue}
-              </button>
-              <button
-                type="button"
-                className="welcome-prefs__skip"
-                onClick={() => enterMenu(selectedLang, { allergens: [], diets: [] })}
-              >
-                {prefUi.skip}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {slug && (
-        <>
-          <ComplaintBoxModal
-            open={complaintOpen}
-            slug={slug}
-            onClose={() => setComplaintOpen(false)}
-          />
-          <SuggestionBoxModal
-            open={suggestionOpen}
-            slug={slug}
-            onClose={() => setSuggestionOpen(false)}
-          />
-        </>
-      )}
-    </div>
-  );
 }
