@@ -539,3 +539,46 @@
     transition: none !important;
   }
 }
+
+.pe-ingredient-suggestions {
+  min-width: 0;
+}
+.pe-ingredient-suggestions__list {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  padding: 4px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 12px;
+  background: var(--admin-card);
+}
+.pe-ingredient-suggestions__list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--admin-text);
+  font-size: 13px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.pe-ingredient-suggestions__list button:is([aria-selected='true'], :hover) {
+  color: var(--admin-accent-text);
+  background: var(--admin-accent-soft);
+}
+.pe-ingredient-suggestions__list kbd {
+  flex: none;
+  padding: 2px 5px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 5px;
+  background: var(--admin-card);
+  font-size: 10px;
+}
+@media (pointer: coarse) {
+  .pe-ingredient-suggestions__list kbd {
+    display: none;
+  }
+}

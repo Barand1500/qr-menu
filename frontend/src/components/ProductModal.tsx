@@ -15,6 +15,7 @@ import {
   type PrefCatalog,
 } from '@/lib/prefCatalog';
 import { ManageableTagPillGroup } from '@/components/CatalogTagManager';
+import IngredientSuggestionsField from '@/components/admin/products/IngredientSuggestionsField';
 import IngredientPoolPicker from '@/components/admin/IngredientPoolPicker';
 import { syncIngredientsFromPoolSelection } from '@/lib/ingredientPool';
 import '@/ingredient-pool.css';
@@ -796,8 +797,9 @@ export default function ProductModal({
                           updateTranslation('description', val)
                         }
                       />
-                      <TranslatableTextarea
+                      <IngredientSuggestionsField
                         key={`ing-${currentLang.code}`}
+                        suggestionsEnabled={ingredientsMode === 'manual' && !poolPickerOpen}
                         label="İçindekiler"
                         rows={2}
                         sourceText={trTranslation.ingredients}

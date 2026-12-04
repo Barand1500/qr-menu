@@ -1250,7 +1250,7 @@ Bu dosya, projeyi devralan kişinin veya yapay zeka asistanının yapılan işle
 1. Uygulandı — Ürün görünürlüğü kutusunun boyutu sabit. Solda Gizle, ortada anahtar, sağda Göster.
 2. Uygulandı — Sınırsız etiketi dahil stok yönetimini kaldır.
 3. Bekliyor — Şefim ürünlerini standart tasarımla aç. Grup, ad, varyant ve fiyat salt okunur. Görsel ve hazırlanma gibi yerel alanlar düzenlenebilir.
-4. Bekliyor — İçindekiler alanı yazarken içerik havuzundan önerir. Tab öneriyi ekler.
+4. Uygulandı — İçindekiler alanı yazarken içerik havuzundan önerir. Tab öneriyi ekler.
 5. Uygulandı — Ürün penceresinde öne çıkarma, kapatma düğmesinin yanında açıklamalı yıldız.
 6. Bekliyor — Admin varyantlarında varsayılan seçim. Şefim varsayılanlarını aktar ve müşteri tarafında başlangıçta seç.
 7. Uygulandı — Başlangıç Ayarları sırası Tema, İletişim, Oyun.
@@ -1280,3 +1280,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 
 - Siyah ve özel renk seçici sağ üste taşındı. Eski renkler açılışta korunur. Çerçeveler tam genişliği kullanır. Ortada Logo, Bağlantıyı Göster altına hem masaüstünde hem mobil Yazı tepsisinde taşındı.
 - Tip kontrolü ve yerel Chrome tasarım kontrolü geçti. 320, 768 ve 1280 px genişliklerde renk, çerçeve ve logo kontrolleri denendi. Fiziksel baskı denenmedi.
+
+## 2026-12-04 — İçindekiler havuz önerileri
+
+- Ürün penceresindeki İçindekiler alanı yazarken havuzdan en fazla beş eşleşme gösterir. Tab veya tıklama yazılan parçayı tamamlar ve diğer malzemeleri korur. Ok tuşları öneri seçer, Escape listeyi kapatır.
+- Tip kontrolü ve Chrome örneğinde 320, 768, 1280 px genişliklerde Tab, tıklama ve yatay taşma kontrolleri geçti.
