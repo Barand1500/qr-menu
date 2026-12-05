@@ -1374,3 +1374,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Sorun: Grupta tek bir adetli (#) seçenek varsa grup `multi` oluyor ve tüm seçenekler +/− sayaçla görünüyordu (ör. Mantı'da Kıyma).
 - Değişiklik: `SiparisProductOptions.tsx` — grupta adetli işaretli seçenek varsa yalnızca onlar sayaçlı; diğerleri tek dokunuşla seçilen yuvarlak tik düğmesi. Hiç işaretli yoksa (eski veri) davranış aynı. Sunucu adetli olmayanı zaten 1 adet sayıyordu.
 - Doğrulama: tsc/build temiz. Ekranda denenmedi.
+
+## 2026-12-05 — Menü fotoğrafında yanlış fiyat okuması
+
+- Tarayıcı OCR’si fotoğrafı iki yerleşimle okur. Ayrı ürün ve fiyat sütunları tekrarlanan hizalarla eşleştirilir. Fiyattan ayrık ve rakamlara göre geniş bir karakter yanlışlıkla rakam olarak okunduğunda karakter konumları kontrol edilir.
+- Moda Kafe WebP örneğinde yerel Tesseract testi 12 ürünün tamamını 123 TL olarak çıkardı ve kenar çizimlerinden üretilen satırları ayıkladı. 1236 TL ve 1.250,50 TL metin örnekleri gerçek fiyat olarak ayrıştırıldı.
+- Aynı WebP, Chrome’da tarayıcı OCR akışından da 12 ürün ve doğru fiyatlarla geçti. Ön yüz tip kontrolü ve Vite derlemesi başarılı. Canlı panel ve OpenAI yolu denenmedi.

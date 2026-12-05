@@ -99,9 +99,9 @@ export default function MenuSetupPage() {
     let timedOut = false;
     const timer = window.setTimeout(() => { timedOut = true; ctl.abort(); }, 75_000);
     try {
-      const small = await Promise.all(list.map(shrink));
       let found: ScanRow[];
       if (canScan) {
+        const small = await Promise.all(list.map(shrink));
         const body = new FormData();
         for (const f of small) body.append('photos', f);
         found = (await api<{ rows: ScanRow[] }>(endpoint + '/scan', { method: 'POST', body, signal: ctl.signal })).rows;
@@ -109,7 +109,7 @@ export default function MenuSetupPage() {
         // Anahtar yok: tarayıcıda yazı tanıma ile oku (daha az isabetli, kontrol adımında düzeltilir)
         window.clearTimeout(timer);
         found = await Promise.race([
-          readMenuLocally(small, (r) => setStage(Math.min(STAGES.length - 1, 1 + Math.floor(r * 2)))),
+          readMenuLocally(list, (r) => setStage(Math.min(STAGES.length - 1, 1 + Math.floor(r * 2)))),
           new Promise<never>((_, no) => ctl.signal.addEventListener('abort', () => no(new DOMException('', 'AbortError')))),
         ]);
         if (!found.length) throw new ApiError('Fotoğrafta fiyatlı ürün satırı bulunamadı. Daha net, düz çekilmiş bir fotoğraf dene ya da ürünleri elle ekle.', 422);
