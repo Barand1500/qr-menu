@@ -1,7 +1,9 @@
 .sf-runner-page {
   display: grid;
+  width: 100%;
+  max-width: 1220px;
+  margin-inline: auto;
   min-width: 0;
-  gap: 16px;
 }
 
 .sf-page-note {
@@ -45,7 +47,7 @@
 }
 
 /* Bağlantı haritası */
-.sf-map,
+.sf-connection-map,
 .sf-workspace,
 .sf-directions > div {
   min-width: 0;
@@ -53,9 +55,10 @@
   border: 1px solid var(--admin-card-border);
   border-radius: 18px;
 }
-.sf-map,
+.sf-connection-map,
 .sf-workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 20px;
 }
@@ -67,7 +70,7 @@
   justify-content: space-between;
   gap: 10px 16px;
 }
-.sf-map h2 {
+.sf-connection-map h2 {
   margin: 0;
   font-size: 17px;
   font-weight: 750;
@@ -99,7 +102,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18px, .38fr) minmax(0, 1fr) minmax(18px, .38fr) minmax(0, 1fr);
   align-items: start;
-  padding: 24px 12px;
+  padding: 26px clamp(12px, 5%, 60px);
   background: color-mix(in srgb, var(--admin-card) 58%, var(--admin-accent-soft));
   border: 1px solid var(--admin-card-border);
   border-radius: 14px;
@@ -113,7 +116,7 @@
   color: var(--admin-text);
   overflow-wrap: anywhere;
 }
-.sf-map__node strong { font-size: 14px; }
+.sf-map__node strong { font-size: 14px; overflow-wrap: normal; }
 .sf-map__node small { font-size: 11px; color: var(--admin-text-muted); }
 .sf-map__icon {
   display: grid;
@@ -1102,7 +1105,7 @@
 /* ── telefon: satırlar karta dönüşür */
 @media (max-width: 720px) {
   .sf { gap: 12px; }
-  .sf-map,
+  .sf-connection-map,
   .sf-workspace { gap: 12px; padding: 14px 12px; }
   .sf-map__flow { padding: 16px 5px; }
   .sf-map__node strong { font-size: 12px; }

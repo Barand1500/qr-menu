@@ -1190,7 +1190,7 @@ export function SefimPanel({ h }: { h: SefimHook }) {
 
   return (
     <article className={`sf${h.justLinked ? ' is-party' : ''}`}>
-      <header className="sf-map">
+      <header className="sf-connection-map">
         <div className="sf-map__head">
           <h2>Bağlantı haritası</h2>
           <p className={`sf-status is-${h.status.tone}`}>

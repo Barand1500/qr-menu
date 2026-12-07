@@ -1390,3 +1390,4 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 
 - Seçilen bağlantı haritası Runner sayfasında uygulandı. Şefim, Runner ve QR Menü bağlantısı, aktarım yönleri ve mevcut durum bilgisi ayrı alanlarda gösteriliyor. Mevcut eşleştirme, aktarım ve ayar işlevleri aynı ön yüz çağrılarını kullanıyor.
 - TypeScript kontrolü ve Vite üretim derlemesi geçti. Chrome’da 320, 768 ve 1280 px genişliklerde örnek bağlantı durumları, indirme bağlantısı, sekmeler ve eşitleme anahtarının mevcut ayar isteği doğrulandı. Canlı kasa testi yapılmadı.
+- Canlı ekran görüntüsündeki sıkışma, bağlantı haritasının masa eşleştirmesiyle ortak CSS sınıfı kullanmasından kaynaklanıyordu. Harita ayrı sınıfa alındı ve sayfa ortalandı. Chrome’da 320, 768 ve 1653 px genişliklerde kartın satırlara ayrılması, Runner’ın ortalanması ve yatay taşma kontrol edildi.
