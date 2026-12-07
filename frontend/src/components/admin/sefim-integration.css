@@ -42,132 +42,148 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
-  padding: 20px;
-  background: var(--admin-card);
-  border: 1px solid var(--admin-card-border);
-  border-radius: 24px;
 }
 
-/* ── başlık */
-.sf-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+/* Bağlantı haritası */
+.sf-map,
+.sf-workspace,
+.sf-directions > div {
   min-width: 0;
+  background: var(--admin-card);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 18px;
 }
-.sf-head__logo {
+.sf-map,
+.sf-workspace {
   display: grid;
-  flex: none;
+  gap: 16px;
+  padding: 20px;
 }
-.sf-head__text {
-  flex: 1;
-  min-width: 0;
+.sf-map__head,
+.sf-map__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
 }
-.sf-head h2 {
+.sf-map h2 {
   margin: 0;
+  font-size: 17px;
+  font-weight: 750;
   color: var(--admin-text);
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
 }
 .sf-status {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin: 2px 0 0;
-  color: var(--admin-text-muted);
-  font-size: 13px;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 11px;
+  color: var(--admin-text);
+  background: var(--admin-input-bg);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
 }
 .sf-status i {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #94a3b8;
+  background: var(--admin-text-subtle);
 }
-.sf-status.is-ok i {
-  background: #16a34a;
-  box-shadow: 0 0 0 4px color-mix(in srgb, #16a34a 18%, transparent);
+.sf-status.is-ok i { background: #16a34a; }
+.sf-status.is-idle i { background: #d97706; }
+.sf .ig-switch.is-on { background: var(--sf); }
+.sf-map__flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18px, .38fr) minmax(0, 1fr) minmax(18px, .38fr) minmax(0, 1fr);
+  align-items: start;
+  padding: 24px 12px;
+  background: color-mix(in srgb, var(--admin-card) 58%, var(--admin-accent-soft));
+  border: 1px solid var(--admin-card-border);
+  border-radius: 14px;
 }
-.sf-status.is-idle i {
-  background: #d97706;
+.sf-map__node {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  color: var(--admin-text);
+  overflow-wrap: anywhere;
 }
-.sf .ig-switch.is-on {
-  background: var(--sf);
-}
-.sf-hat {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  background: var(--admin-input-bg);
-  border-radius: 99px;
-}
-.sf-hat > span {
+.sf-map__node strong { font-size: 14px; }
+.sf-map__node small { font-size: 11px; color: var(--admin-text-muted); }
+.sf-map__icon {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  color: var(--admin-text-muted);
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  color: var(--admin-accent-text, var(--sf));
   background: var(--admin-card);
-  border-radius: 50%;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 14px;
 }
-.sf-hat > i {
-  position: relative;
-  width: 22px;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, var(--admin-card-border) 0 4px, transparent 4px 7px);
+.sf-map__icon.is-runner {
+  background: var(--admin-accent-soft);
+  border-color: var(--sf-line);
 }
-.sf-hat.is-live > i {
-  background: var(--sf-line);
+.sf-map__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  color: var(--admin-text-muted);
 }
-.sf-hat.is-live > i::after {
-  position: absolute;
-  top: -3px;
-  left: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--sf);
-  animation: sf-flow 1.8s ease-in-out infinite;
+.sf-map__arrow svg { flex: none; }
+.sf-map__arrow::before,
+.sf-map__arrow::after {
   content: '';
+  flex: 1;
+  border-top: 1px dashed currentColor;
 }
-.sf-hat.is-live > i:last-of-type::after {
-  animation-delay: 0.9s;
+.sf-map__flow.is-live .sf-map__arrow { color: var(--sf); }
+.sf-map__flow.is-live .sf-map__arrow::before,
+.sf-map__flow.is-live .sf-map__arrow::after { border-top-style: solid; }
+.sf-map__switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--admin-text);
+  font-size: 13px;
+  font-weight: 650;
 }
-@keyframes sf-flow {
-  from {
-    left: 0;
-    opacity: 0;
-  }
-  30%,
-  70% {
-    opacity: 1;
-  }
-  to {
-    left: calc(100% - 8px);
-    opacity: 0;
-  }
-}
-.sf-hat__cirak {
+.sf-map__switch .ig-switch { flex: none; }
+.sf-directions {
   display: grid;
-  border-radius: 7px;
-  transition: transform 0.2s;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
-.sf-hat__cirak:hover {
-  transform: scale(1.1);
+.sf-directions > div { padding: 14px 16px; }
+.sf-directions h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--admin-text);
+  font-size: 13px;
+  font-weight: 750;
 }
-.sf.is-party .sf-hat__cirak {
-  animation: sf-pop 0.8s cubic-bezier(0.3, 1.6, 0.5, 1) 2;
+.sf-directions h3 svg { color: var(--sf); }
+.sf-directions p {
+  margin: 4px 0 0;
+  color: var(--admin-text-muted);
+  font-size: 12px;
 }
-@keyframes sf-pop {
-  50% {
-    transform: scale(1.3) rotate(-8deg);
-  }
+@media (prefers-reduced-motion: no-preference) {
+  .sf.is-party .sf-map__icon.is-runner { animation: sf-pop .8s ease-in-out 2; }
+  @keyframes sf-pop { 50% { transform: scale(1.13); } }
 }
 
-/* ── ortak düğme */
+/* Ortak düğmeler */
 .sf-btn {
   display: inline-flex;
   align-items: center;
@@ -985,7 +1001,7 @@
   bottom: 0;
   z-index: 2;
   margin: 12px -20px -20px;
-  border-radius: 0 0 24px 24px;
+  border-radius: 0 0 18px 18px;
 }
 /* Kapalıyken 1px'lik kenarlık bile kalmasın (yapışkan olduğu için kaydırınca yazıların üstünden çizgi gibi geçiyordu) */
 .sf-save:not(.is-show) {
@@ -1085,14 +1101,16 @@
 
 /* ── telefon: satırlar karta dönüşür */
 @media (max-width: 720px) {
-  .sf {
-    gap: 14px;
-    padding: 16px;
-    border-radius: 20px;
-  }
-  .sf-hat {
-    display: none;
-  }
+  .sf { gap: 12px; }
+  .sf-map,
+  .sf-workspace { gap: 12px; padding: 14px 12px; }
+  .sf-map__flow { padding: 16px 5px; }
+  .sf-map__node strong { font-size: 12px; }
+  .sf-map__node small { font-size: 10px; }
+  .sf-map__icon { width: 40px; height: 40px; }
+  .sf-map__arrow { min-height: 40px; }
+  .sf-directions { grid-template-columns: 1fr; gap: 8px; }
+  .sf-directions > div { padding: 11px 12px; }
   .sf-setup {
     grid-template-columns: 1fr;
   }
@@ -1190,7 +1208,7 @@
     justify-content: flex-start;
   }
   .sf-save {
-    margin: 12px -16px -16px;
+    margin: 12px -12px -14px;
     border-radius: 0 0 20px 20px;
   }
   .sf-bar {
@@ -1221,12 +1239,6 @@
   }
   .sf-tabs button > svg {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sf-hat.is-live > i::after,
-  .sf.is-party .sf-hat__cirak {
-    animation: none;
   }
 }
 

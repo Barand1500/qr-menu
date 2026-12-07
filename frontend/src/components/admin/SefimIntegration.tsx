@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
+  ArrowRightLeft,
   Check,
   ChefHat,
   ChevronDown,
@@ -1189,30 +1190,43 @@ export function SefimPanel({ h }: { h: SefimHook }) {
 
   return (
     <article className={`sf${h.justLinked ? ' is-party' : ''}`}>
-      <header className="sf-head">
-        <span className="sf-head__logo" aria-hidden>
-          <CirakMark size={42} />
-        </span>
-        <div className="sf-head__text">
-          <h2>Vega Şefim</h2>
+      <header className="sf-map">
+        <div className="sf-map__head">
+          <h2>Bağlantı haritası</h2>
           <p className={`sf-status is-${h.status.tone}`}>
             <i aria-hidden /> {h.status.text}
           </p>
         </div>
-        <div className={`sf-hat${live ? ' is-live' : ''}`} aria-hidden>
-          <span title="Şefim">
-            <ChefHat size={15} />
-          </span>
-          <i />
-          <a href={DOWNLOAD_URL} download="Runner.exe" title="Runner'ın son sürümünü indir" className="sf-hat__cirak">
-            <CirakMark size={22} />
-          </a>
-          <i />
-          <span title="QR menü">
-            <QrCode size={15} />
-          </span>
+        <div className={`sf-map__flow${live && !s.bridgeNote ? ' is-live' : ''}`}>
+          <div className="sf-map__node">
+            <span className="sf-map__icon"><ChefHat size={24} aria-hidden /></span>
+            <strong>Vega Şefim</strong>
+            <small>Kasa sistemi</small>
+          </div>
+          <span className="sf-map__arrow" aria-hidden><ArrowRight size={16} /></span>
+          <div className="sf-map__node">
+            <span className="sf-map__icon is-runner"><CirakMark size={30} /></span>
+            <strong>Runner</strong>
+            <small>{s.device || 'Kasa bilgisayarı'}</small>
+          </div>
+          <span className="sf-map__arrow" aria-hidden><ArrowRightLeft size={16} /></span>
+          <div className="sf-map__node">
+            <span className="sf-map__icon"><QrCode size={24} aria-hidden /></span>
+            <strong>QR Menü</strong>
+            <small>Restoran paneli</small>
+          </div>
         </div>
-        {s.linked ? <Toggle on={s.settings.enabled} onChange={(v) => void h.save({ enabled: v })} label="Eşitlemeyi aç/kapat" /> : null}
+        {s.linked ? (
+          <div className="sf-map__foot">
+            <a href={DOWNLOAD_URL} download="Runner.exe" className="sf-btn">
+              <Download size={16} aria-hidden /> Runner’ı indir
+            </a>
+            <div className="sf-map__switch">
+              <span>Menü eşitleme</span>
+              <Toggle on={s.settings.enabled} onChange={(v) => void h.save({ enabled: v })} label="Eşitlemeyi aç/kapat" />
+            </div>
+          </div>
+        ) : null}
       </header>
 
       {s.linked && s.bridgeNote ? (
@@ -1224,22 +1238,37 @@ export function SefimPanel({ h }: { h: SefimHook }) {
       {!s.linked || h.pair ? <Setup h={h} /> : null}
 
       {s.linked ? (
-        <nav className="sf-tabs" role="tablist" aria-label="Şefim bölümleri">
-          {tabs.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={current === t.id} onClick={() => setTab(t.id)}>
-              {t.icon}
-              {t.label}
-              {t.n ? <small>{t.n}</small> : null}
-            </button>
-          ))}
-        </nav>
-      ) : (
-        <h4 className="sf-sub">Bağlanınca nasıl çalışsın? Şimdiden ayarlayabilirsiniz.</h4>
-      )}
+        <div className="sf-directions">
+          <div>
+            <h3 aria-label="Şefim’den QR Menü’ye">Şefim <ArrowRight size={14} aria-hidden /> QR Menü</h3>
+            <p>Ürün, fiyat ve varyant eşitleme</p>
+          </div>
+          <div>
+            <h3 aria-label="QR Menü’den Şefim’e">QR Menü <ArrowRight size={14} aria-hidden /> Şefim</h3>
+            <p>Siparişler {s.settings.orders.enabled ? 'açık' : 'kapalı'} · Masa çağrıları {s.settings.waiterCalls ? 'açık' : 'kapalı'}</p>
+          </div>
+        </div>
+      ) : null}
 
-      {current === 'review' ? <ReviewTab h={h} onPick={setPicking} /> : null}
-      {current === 'settings' ? <SettingsTab h={h} /> : null}
-      {current === 'history' ? <HistoryTab h={h} /> : null}
+      <div className="sf-workspace">
+        {s.linked ? (
+          <nav className="sf-tabs" role="tablist" aria-label="Şefim bölümleri">
+            {tabs.map((t) => (
+              <button key={t.id} type="button" role="tab" aria-selected={current === t.id} onClick={() => setTab(t.id)}>
+                {t.icon}
+                {t.label}
+                {t.n ? <small>{t.n}</small> : null}
+              </button>
+            ))}
+          </nav>
+        ) : (
+          <h3 className="sf-sub">Bağlantı sonrası ayarlar</h3>
+        )}
+
+        {current === 'review' ? <ReviewTab h={h} onPick={setPicking} /> : null}
+        {current === 'settings' ? <SettingsTab h={h} /> : null}
+        {current === 'history' ? <HistoryTab h={h} /> : null}
+      </div>
 
       {picking ? <LinkPicker h={h} item={picking} onClose={() => setPicking(null)} /> : null}
     </article>

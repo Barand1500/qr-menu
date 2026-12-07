@@ -1380,3 +1380,13 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Tarayıcı OCR’si fotoğrafı iki yerleşimle okur. Ayrı ürün ve fiyat sütunları tekrarlanan hizalarla eşleştirilir. Fiyattan ayrık ve rakamlara göre geniş bir karakter yanlışlıkla rakam olarak okunduğunda karakter konumları kontrol edilir.
 - Moda Kafe WebP örneğinde yerel Tesseract testi 12 ürünün tamamını 123 TL olarak çıkardı ve kenar çizimlerinden üretilen satırları ayıkladı. 1236 TL ve 1.250,50 TL metin örnekleri gerçek fiyat olarak ayrıştırıldı.
 - Aynı WebP, Chrome’da tarayıcı OCR akışından da 12 ürün ve doğru fiyatlarla geçti. Ön yüz tip kontrolü ve Vite derlemesi başarılı. Canlı panel ve OpenAI yolu denenmedi.
+
+## 2026-12-07 — Runner sayfası tasarım önizlemeleri
+
+- Runner sayfası için site renklerinde beş ayrı yerleşim HTML önizlemesinde hazırlandı. Örnek bağlantı durumları ve telefon görünümü seçilebilir. Uygulama koduna uygulanacak yerleşim seçimi bekliyor.
+- Chrome’da beş tasarım, üç bağlantı durumu ve iki ekran modunda panel taşması ve örnek düğme etkileşimleri kontrol edildi.
+
+## 2026-12-07 — Runner bağlantı haritası
+
+- Seçilen bağlantı haritası Runner sayfasında uygulandı. Şefim, Runner ve QR Menü bağlantısı, aktarım yönleri ve mevcut durum bilgisi ayrı alanlarda gösteriliyor. Mevcut eşleştirme, aktarım ve ayar işlevleri aynı ön yüz çağrılarını kullanıyor.
+- TypeScript kontrolü ve Vite üretim derlemesi geçti. Chrome’da 320, 768 ve 1280 px genişliklerde örnek bağlantı durumları, indirme bağlantısı, sekmeler ve eşitleme anahtarının mevcut ayar isteği doğrulandı. Canlı kasa testi yapılmadı.
