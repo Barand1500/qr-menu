@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AdminToast, { type AdminToastNotice } from '@/components/admin/AdminToast';
-import { SefimPanel, useSefimState } from '@/components/admin/SefimIntegration';
+import { useSefimState } from '@/components/admin/SefimIntegration';
+import RunnerPanel from '@/components/admin/runner/RunnerPanel';
 import { PageHeader } from '@/components/ui';
 
 export default function RunnerPage() {
@@ -8,9 +9,9 @@ export default function RunnerPage() {
   const sefim = useSefimState((text, error = false) => setNotice({ text, error }));
 
   return (
-    <section className="sf-runner-page" aria-label="Runner">
-      <PageHeader title="Runner" />
-      <SefimPanel h={sefim} />
+    <section aria-label="Runner">
+      <PageHeader title="Runner" subtitle="Şefim ile menünüz arasındaki köprü" />
+      <RunnerPanel h={sefim} />
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
     </section>
   );

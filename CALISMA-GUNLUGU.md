@@ -1357,7 +1357,7 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Seçenekler sekmesi: Şefim'deki gibi birden çok grup (Aroma, Kuruyemiş…) eklenip silinebiliyor; her grupta başlık, "En fazla" (boş = sınırsız) ve seçenek başına "adetli" (#) düğmesi var. Önizleme tüm grupları gösteriyor. Veri modeli ve sunucu zaten `maxTotalQty`/`quantitative` destekliyordu; müşteri menüsü değişmedi.
 - Doğrulama: tsc temiz. Pencere ekranda açılıp denenmedi.
 - Ek (Şefim uyumu kontrolü): Şefim `OptionCats` → grup eşlemesi doğru (min→`minTotalQty`+zorunlu, max 99→sınırsız, adetli madde varsa `multi` yoksa `choice`); sunucu siparişte en az/en fazla kontrol ediyor. Panele grup başına "En az" alanı eklendi; adetli (#) düğmesi grup türünü Şefim kuralıyla `multi`/`choice` yapıyor; yeni grup `choice` açılıyor.
-- Kalan iş: Müşteri menüsü temaları "en az" sınırını sepete eklemeden önce kontrol etmiyor; eksik seçimde hata ancak sipariş gönderilince sunucudan geliyor. Tüm temalara ortak kontrol eklenmeli.
+- (Tamamlandı, aşağıdaki "en az" kaydına bakın) Kalan iş: Müşteri menüsü temaları "en az" sınırını sepete eklemeden önce kontrol etmiyor; eksik seçimde hata ancak sipariş gönderilince sunucudan geliyor. Tüm temalara ortak kontrol eklenmeli.
 
 ## 2026-12-04 — Müşteri menüsünde "en az" kontrolü
 - Ürün sayfasında (Sofra ve tabak görünümü) zorunlu/en az sınırı karşılanmamışsa sepete eklenmiyor: düğme "Aroma seç" / "X: en az N seç" yazıyor, eksik gruba kaydırıp kırmızı vurguluyor. Grup altında "En az · En fazla · seçilen" ipucu var. Ortak kod: `lib/productOptions.ts` (`selectionShortfall`), `components/public/siparis/optionGuard.ts`.
@@ -1391,3 +1391,18 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Seçilen bağlantı haritası Runner sayfasında uygulandı. Şefim, Runner ve QR Menü bağlantısı, aktarım yönleri ve mevcut durum bilgisi ayrı alanlarda gösteriliyor. Mevcut eşleştirme, aktarım ve ayar işlevleri aynı ön yüz çağrılarını kullanıyor.
 - TypeScript kontrolü ve Vite üretim derlemesi geçti. Chrome’da 320, 768 ve 1280 px genişliklerde örnek bağlantı durumları, indirme bağlantısı, sekmeler ve eşitleme anahtarının mevcut ayar isteği doğrulandı. Canlı kasa testi yapılmadı.
 - Canlı ekran görüntüsündeki sıkışma, bağlantı haritasının masa eşleştirmesiyle ortak CSS sınıfı kullanmasından kaynaklanıyordu. Harita ayrı sınıfa alındı ve sayfa ortalandı. Chrome’da 320, 768 ve 1653 px genişliklerde kartın satırlara ayrılması, Runner’ın ortalanması ve yatay taşma kontrol edildi.
+
+## 2026-12-07 — Runner ana görünümü yeniden tasarlandı
+
+- Bağlantı akışı ve iki yönlü aktarım özeti açılış ekranına yerleştirildi. Gelenler, Ayarlar ve Geçmiş istenince açılıyor. Eşitleme anahtarı Ayarlar ayrıntısında mevcut işlemi kullanıyor. Hareket, aktif bağlantıda kısa sürüyor ve sistemin hareket azaltma tercihine uyuyor.
+- Tip kontrolü ve Vite derlemesi geçti. Chrome’da 320, 768 ve 1653 px genişliklerde örnek veriyle özet, ayrıntıları açma ve kapatma, odak dönüşü, taşma ve eşitleme isteği doğrulandı. Canlı kasa denenmedi.
+
+## 2026-12-07 — Önceki Runner görünümüne dönüş
+
+- Kullanıcının isteğiyle Runner’ın iki arayüz dosyası üç tasarım commit’i öncesindeki `ea530b5` sürümüne döndürüldü. Dosyaların eski Git sürümüyle birebir eşleştiği doğrulandı.
+
+## 2026-12-07 — Runner sayfası baştan tasarlandı
+- Amaç: Daha sade, modern (Apple tarzı), az düğmeli ve telefonda rahat bir Runner sayfası.
+- Yapı: `components/admin/SefimIntegration.tsx` artık yalnızca veri katmanı (tipler, yardımcılar, `useSefimState`); sunucu çağrıları ve davranış değişmedi. Görünüm yeni `components/admin/runner/RunnerPanel.tsx` + `runner.css`. Eski `sefim-integration.css` silindi.
+- Görünüm: Üstte Şefim → Runner → Menü bağlantı şeridi (canlıyken hat üzerinde akan ışık) ve tek cümlelik durum; eşitleme anahtarı yanında. Kurulumda kod tek tek rakam kutularında, kalan süre dairesel sayaçta. Sekmeler kayan seçimli. Gelenler: renkli dağılım şeridi + süzgeç, satırda tek ana işlem, diğerleri "…" altında; toplu uygula ve Kaydet yüzen çubukta (yerleşimi kaydırmaz). Ayarlar iOS ayarları gibi gruplu listeler; Geçmiş zaman çizelgesi + kasa bilgisayarı kartı (yeniden eşleştirme, bağlantıyı kes onaylı). Bağla penceresi telefonda alttan açılır; X/Escape ile kapanır.
+- Doğrulama: tsc ve vite build temiz. Sahte API ile 375/820/1366 px'te Gelenler, "…" menüsü, Bağla penceresi, Ayarlar, Kaydet çubuğu, Geçmiş, bağlı değilken kurulum kodu ve koyu tema ekran görüntüsüyle kontrol edildi; yatay taşma yok. Gerçek Runner/Şefim bağlantısıyla ve fiziksel telefonda denenmedi.
