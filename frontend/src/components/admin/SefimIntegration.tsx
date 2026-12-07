@@ -1174,30 +1174,41 @@ function HistoryTab({ h }: { h: SefimHook }) {
 /* ───────────── Panel ───────────── */
 type Tab = 'review' | 'settings' | 'history';
 export function SefimPanel({ h }: { h: SefimHook }) {
-  const [tab, setTab] = useState<Tab>('review');
+  const [tab, setTab] = useState<Tab | null>(null);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const [picking, setPicking] = useState<ReviewItem | null>(null);
+  useEffect(() => {
+    if (tab) detailHeading.current?.focus();
+  }, [tab]);
   if (h.failed && !h.state) return <p className="sf-page-note" role="alert">Şefim bilgileri yüklenemedi. Sayfayı yenileyip tekrar deneyin.</p>;
   if (!h.state || !h.draft) return <p className="sf-page-note" role="status">Yükleniyor…</p>;
   const s = h.state;
-  const live = s.linked && s.online && s.settings.enabled;
-  const current: Tab = s.linked ? tab : 'settings';
-  const pending = h.review ? h.review.items.filter(isPending).length : 0;
-  const tabs: { id: Tab; label: string; icon: ReactNode; n?: number }[] = [
-    { id: 'review', label: 'Gelenler', icon: <Inbox size={16} aria-hidden />, n: pending },
+  const live = s.linked && s.online && !s.closed && !s.bridgeNote;
+  const current = s.linked ? tab : 'settings';
+  const pending = h.review?.items.filter(isPending) ?? [];
+  const connection = !s.linked ? 'Bağlı değil' : !s.online || s.closed ? 'Çevrimdışı' : s.bridgeNote ? 'Kontrol gerekli' : 'Bağlı';
+  const tabs: { id: Tab; label: string; icon: ReactNode }[] = [
+    { id: 'review', label: 'Gelenler', icon: <Inbox size={16} aria-hidden /> },
     { id: 'settings', label: 'Ayarlar', icon: <Settings2 size={16} aria-hidden /> },
     { id: 'history', label: 'Geçmiş', icon: <History size={16} aria-hidden /> },
   ];
+  function openDetail(id: Tab, trigger: HTMLButtonElement) {
+    detailTrigger.current = trigger;
+    if (id === tab) detailHeading.current?.focus();
+    else setTab(id);
+  }
 
   return (
     <article className={`sf${h.justLinked ? ' is-party' : ''}`}>
       <header className="sf-connection-map">
         <div className="sf-map__head">
-          <h2>Bağlantı haritası</h2>
-          <p className={`sf-status is-${h.status.tone}`}>
-            <i aria-hidden /> {h.status.text}
+          <h2>Bağlantı akışı</h2>
+          <p className={`sf-status is-${live ? 'ok' : h.status.tone}`}>
+            <i aria-hidden /> {connection}
           </p>
         </div>
-        <div className={`sf-map__flow${live && !s.bridgeNote ? ' is-live' : ''}`}>
+        <div className={`sf-map__flow${live ? ' is-live' : ''}${live && s.settings.enabled ? ' is-animated' : ''}`}>
           <div className="sf-map__node">
             <span className="sf-map__icon"><ChefHat size={24} aria-hidden /></span>
             <strong>Vega Şefim</strong>
@@ -1216,17 +1227,14 @@ export function SefimPanel({ h }: { h: SefimHook }) {
             <small>Restoran paneli</small>
           </div>
         </div>
-        {s.linked ? (
-          <div className="sf-map__foot">
-            <a href={DOWNLOAD_URL} download="Runner.exe" className="sf-btn">
-              <Download size={16} aria-hidden /> Runner’ı indir
-            </a>
-            <div className="sf-map__switch">
-              <span>Menü eşitleme</span>
-              <Toggle on={s.settings.enabled} onChange={(v) => void h.save({ enabled: v })} label="Eşitlemeyi aç/kapat" />
-            </div>
-          </div>
-        ) : null}
+        <div className="sf-map__foot">
+          <p>{h.status.text}</p>
+          {s.linked && (
+            <button type="button" className="sf-btn is-primary" aria-expanded={tab === 'review'} aria-controls="runner-details" onClick={(event) => openDetail('review', event.currentTarget)}>
+              <Inbox size={16} aria-hidden /> Gelenler {pending.length > 0 && <span>{pending.length}</span>}
+            </button>
+          )}
+        </div>
       </header>
 
       {s.linked && s.bridgeNote ? (
@@ -1241,33 +1249,63 @@ export function SefimPanel({ h }: { h: SefimHook }) {
         <div className="sf-directions">
           <div>
             <h3 aria-label="Şefim’den QR Menü’ye">Şefim <ArrowRight size={14} aria-hidden /> QR Menü</h3>
-            <p>Ürün, fiyat ve varyant eşitleme</p>
+            {pending.length > 0 ? (
+              <ul className="sf-direction-list">
+                {pending.slice(0, 3).map((item) => <li key={item.sid}>{item.sefim?.name || item.local?.name}</li>)}
+                {pending.length > 3 && <li className="sf-direction-more">{pending.length - 3} değişiklik daha</li>}
+              </ul>
+            ) : (
+              <p>{h.review ? 'Bekleyen ürün değişikliği yok.' : 'Gelen değişiklikler yükleniyor…'}</p>
+            )}
           </div>
           <div>
             <h3 aria-label="QR Menü’den Şefim’e">QR Menü <ArrowRight size={14} aria-hidden /> Şefim</h3>
-            <p>Siparişler {s.settings.orders.enabled ? 'açık' : 'kapalı'} · Masa çağrıları {s.settings.waiterCalls ? 'açık' : 'kapalı'}</p>
+            <dl className="sf-direction-list">
+              <div><dt>QR siparişleri</dt><dd>{s.settings.orders.enabled ? 'Açık' : 'Kapalı'}</dd></div>
+              <div><dt>Masa çağrıları</dt><dd>{s.settings.waiterCalls ? 'Açık' : 'Kapalı'}</dd></div>
+            </dl>
           </div>
         </div>
       ) : null}
 
-      <div className="sf-workspace">
-        {s.linked ? (
-          <nav className="sf-tabs" role="tablist" aria-label="Şefim bölümleri">
-            {tabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={current === t.id} onClick={() => setTab(t.id)}>
-                {t.icon}
-                {t.label}
-                {t.n ? <small>{t.n}</small> : null}
-              </button>
-            ))}
-          </nav>
-        ) : (
-          <h3 className="sf-sub">Bağlantı sonrası ayarlar</h3>
+      {s.linked && (
+        <div className="sf-map__actions">
+          {tabs.filter((item) => item.id !== 'review').map((item) => (
+            <button key={item.id} type="button" className="sf-btn" aria-expanded={tab === item.id} aria-controls="runner-details" onClick={(event) => openDetail(item.id, event.currentTarget)}>
+              {item.icon} {item.label}
+            </button>
+          ))}
+          <a href={DOWNLOAD_URL} download="Runner.exe" className="sf-btn">
+            <Download size={16} aria-hidden /> Runner’ı indir
+          </a>
+        </div>
+      )}
+      <div id="runner-details">
+        {current && (
+          <section className="sf-workspace" aria-labelledby="runner-details-title">
+            <div className="sf-detail-head">
+              <h3 id="runner-details-title" ref={detailHeading} tabIndex={-1}>{s.linked ? tabs.find((item) => item.id === current)?.label : 'Bağlantı sonrası ayarlar'}</h3>
+              {s.linked && (
+                <button type="button" className="sf-btn" onClick={() => { setTab(null); detailTrigger.current?.focus(); }}>
+                  <X size={16} aria-hidden /> Kapat
+                </button>
+              )}
+            </div>
+            {current === 'review' && <ReviewTab h={h} onPick={setPicking} />}
+            {current === 'settings' && (
+              <>
+                {s.linked && (
+                  <div className="sf-map__switch">
+                    <span>Menü eşitleme</span>
+                    <Toggle on={s.settings.enabled} onChange={(v) => void h.save({ enabled: v })} label="Eşitlemeyi aç/kapat" />
+                  </div>
+                )}
+                <SettingsTab h={h} />
+              </>
+            )}
+            {current === 'history' && <HistoryTab h={h} />}
+          </section>
         )}
-
-        {current === 'review' ? <ReviewTab h={h} onPick={setPicking} /> : null}
-        {current === 'settings' ? <SettingsTab h={h} /> : null}
-        {current === 'history' ? <HistoryTab h={h} /> : null}
       </div>
 
       {picking ? <LinkPicker h={h} item={picking} onClose={() => setPicking(null)} /> : null}
