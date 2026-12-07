@@ -4,17 +4,23 @@ import {
   Check,
   ChefHat,
   Receipt,
+  Armchair,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   EyeOff,
   KeyRound,
+  LayoutGrid,
   Link2,
   Loader2,
   MoreHorizontal,
   Plus,
   QrCode,
+  RefreshCw,
   Search,
+  SlidersHorizontal,
   TriangleAlert,
   Undo2,
   Unplug,
@@ -254,6 +260,7 @@ const STATUS: Record<Status, string> = {
 const ORDER: Status[] = ['new', 'link', 'update', 'gone', 'same', 'skip'];
 type Filter = 'pending' | Status | 'all';
 const FILTER_LABEL: Record<Filter, string> = { pending: 'Bekleyen', new: 'Yeni', link: 'Eşleşme', update: 'Değişen', gone: 'Kalkan', same: 'Güncel', skip: 'Alınmayan', all: 'Tümü' };
+const PAGE = 12;
 const isPending = (i: ReviewItem) => i.status === 'new' || i.status === 'link' || i.status === 'update' || i.status === 'gone';
 
 function Change({ i }: { i: ReviewItem }) {
@@ -281,6 +288,7 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
   const [group, setGroup] = useState('');
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [open, setOpen] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     if (items && filter === 'pending' && pendingCount === 0) setFilter('all');
@@ -290,6 +298,8 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
     const alive = new Set(items.filter(isPending).map((i) => i.sid));
     setPicked((p) => new Set([...p].filter((x) => alive.has(x))));
   }, [items]);
+  // Süzgeç/arama değişince ilk sayfaya dön
+  useEffect(() => setPage(0), [filter, q, group]);
 
   if (!items) {
     return (
@@ -319,6 +329,13 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
       (!group || i.sefim?.group === group || i.local?.group === group) &&
       (!nq || norm(`${i.sefim?.name || ''} ${i.local?.name || ''}`).includes(nq)),
   );
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
+  const cur = Math.min(page, pages - 1);
+  const pageItems = shown.slice(cur * PAGE, (cur + 1) * PAGE);
+  const goPage = (n: number) => {
+    setPage(n);
+    document.querySelector(".rn-tools")?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
   const selectable = shown.filter(isPending);
   const allPicked = selectable.length > 0 && selectable.every((i) => picked.has(i.sid));
   const toggle = (sid: number) =>
@@ -343,14 +360,6 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
         </p>
       ))}
 
-      {/* Dağılım şeridi: her renk bir durum; dokununca süzer */}
-      <div className="rn-spectrum" aria-hidden>
-        {ORDER.map((s) =>
-          countOf(s) ? (
-            <i key={s} className={`is-${s}${filter === s || (filter === 'pending' && isPending({ status: s } as ReviewItem)) || filter === 'all' ? ' is-lit' : ''}`} style={{ flexGrow: countOf(s) }} />
-          ) : null,
-        )}
-      </div>
       <div className="rn-filters" role="tablist" aria-label="Duruma göre süz">
         {filters.map((f) => (
           <button key={f} type="button" role="tab" aria-selected={filter === f} className={`is-${f}`} onClick={() => setFilter(f)}>
@@ -389,24 +398,8 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
         ) : null}
       </div>
 
-      <div className="rn-items" role="list">
-        {shown.length === 0 ? <p className="rn-none">Bu süzgeçte ürün yok.</p> : null}
-        {shown.map((i) => (
-          <ReviewRow
-            key={i.sid}
-            i={i}
-            h={h}
-            picked={picked.has(i.sid)}
-            open={open === i.sid}
-            onOpen={() => setOpen(open === i.sid ? null : i.sid)}
-            onToggle={() => toggle(i.sid)}
-            onPick={() => onPick(i)}
-          />
-        ))}
-      </div>
-
       {picked.size || pendingCount ? (
-        <div className="rn-dock" role="region" aria-label="Toplu işlem">
+        <div className="rn-dock is-inline" role="region" aria-label="Toplu işlem">
           {picked.size ? (
             <>
               <span>
@@ -431,6 +424,46 @@ function ReviewTab({ h, onPick }: { h: SefimHook; onPick: (i: ReviewItem) => voi
           )}
         </div>
       ) : null}
+
+      <div className="rn-items" role="list">
+        {shown.length === 0 ? <p className="rn-none">Bu süzgeçte ürün yok.</p> : null}
+        {pageItems.map((i) => (
+          <ReviewRow
+            key={i.sid}
+            i={i}
+            h={h}
+            picked={picked.has(i.sid)}
+            open={open === i.sid}
+            onOpen={() => setOpen(open === i.sid ? null : i.sid)}
+            onToggle={() => toggle(i.sid)}
+            onPick={() => onPick(i)}
+          />
+        ))}
+      </div>
+      {pages > 1 ? (
+        <nav className="rn-pager" aria-label="Sayfalar">
+          <button type="button" disabled={cur === 0} onClick={() => goPage(cur - 1)} aria-label="Önceki sayfa">
+            <ChevronLeft size={18} />
+          </button>
+          {Array.from({ length: pages }, (_, n) => n)
+            .filter((n) => pages <= 7 || n === 0 || n === pages - 1 || Math.abs(n - cur) <= 1)
+            .map((n, k, arr) => (
+              <span key={n} className="rn-pager__slot">
+                {k > 0 && n - arr[k - 1] > 1 ? <em aria-hidden>…</em> : null}
+                <button type="button" aria-current={n === cur ? "page" : undefined} onClick={() => goPage(n)}>
+                  {n + 1}
+                </button>
+              </span>
+            ))}
+          <button type="button" disabled={cur >= pages - 1} onClick={() => goPage(cur + 1)} aria-label="Sonraki sayfa">
+            <ChevronRight size={18} />
+          </button>
+          <small>
+            {cur * PAGE + 1}–{Math.min(shown.length, (cur + 1) * PAGE)} / {shown.length}
+          </small>
+        </nav>
+      ) : null}
+
     </div>
   );
 }
@@ -657,7 +690,7 @@ function Orders({ h }: { h: SefimHook }) {
   const recent = s.orders.filter((x) => x.status !== 'cancelled').slice(0, 5);
   return (
     <>
-      <Section title="Masalar ve siparişler">
+      <Section>
         <Cell
           title="Masa grupları"
           hint={
@@ -781,9 +814,10 @@ function Orders({ h }: { h: SefimHook }) {
   );
 }
 
+type Pane = 'sync' | 'groups' | 'orders' | 'advanced';
 function SettingsTab({ h }: { h: SefimHook }) {
+  const [pane, setPane] = useState<Pane | null>(null);
   const [showSystem, setShowSystem] = useState(false);
-  const [more, setMore] = useState(false);
   const s = h.state!;
   const d = h.draft!;
   const set = (patch: Partial<SefimSettings>) => h.setDraft({ ...d, ...patch });
@@ -794,16 +828,23 @@ function SettingsTab({ h }: { h: SefimHook }) {
   };
   const normal = s.groups.filter((g) => !g.system);
   const system = s.groups.filter((g) => g.system);
+  const onCount = s.groups.filter(isOn).length;
+  const modeLabel = { sync: 'Her şey', addOnly: 'Yalnız yeniler', priceOnly: 'Yalnız fiyat' }[d.mode];
   const modeHint = { sync: 'Yeni ürünleri ekler, değişenleri günceller.', addOnly: 'Yalnızca yeni ürünleri ekler; menüdekilere dokunmaz.', priceOnly: 'Yeni ürün eklemez; yalnızca fiyatları tazeler.' }[d.mode];
-  const chip = (g: { name: string; label?: string; count: number; system: boolean }, label: string) => (
-    <button key={g.name} type="button" aria-pressed={isOn(g)} onClick={() => toggleGroup(g.name)}>
-      {label}
-      <small>{g.count.toLocaleString('tr-TR')}</small>
-    </button>
-  );
-  return (
-    <div className="rn-settings">
-      <Section title="Eşitleme">
+  const priceLabel = d.price === 'base' ? 'Masa fiyatı' : `${tidyPreview(s.templates.find((t) => `t:${t.id}` === d.price)?.name || 'Şablon')} fiyatı`;
+  const panes: { id: Pane; title: string; icon: ReactNode; sum: string }[] = [
+    { id: 'sync', title: 'Eşitleme', icon: <RefreshCw size={18} />, sum: `${modeLabel} · ${priceLabel} · ${d.autoApply ? 'kendiliğinden' : 'onaylı'}` },
+    { id: 'groups', title: 'Gruplar', icon: <LayoutGrid size={18} />, sum: s.groups.length ? `${onCount} / ${s.groups.length} grup` : 'Runner bağlanınca gelir' },
+    { id: 'orders', title: 'Masalar ve siparişler', icon: <Armchair size={18} />, sum: d.orders.enabled ? `QR siparişi Şefim’e ${d.orders.when === 'instant' ? 'hemen' : 'onayla'} düşer` : 'QR siparişi Şefim’e düşmez' },
+    { id: 'advanced', title: 'Gelişmiş', icon: <SlidersHorizontal size={18} />, sum: 'Güncellenecek bilgiler, adlar' },
+  ];
+  // Masaüstünde hep bir bölüm açık; telefonda önce liste
+  const active: Pane = pane ?? 'sync';
+  const current = panes.find((p) => p.id === active)!;
+
+  const body =
+    active === 'sync' ? (
+      <div className="rn-list">
         <Cell title="Şefim’den ne alınsın?" hint={modeHint} below>
           <Seg<Mode>
             label="Eşitleme türü"
@@ -835,16 +876,19 @@ function SettingsTab({ h }: { h: SefimHook }) {
             ]}
           />
         </Cell>
-      </Section>
-
-      <Section
-        title="Gruplar"
-        foot={s.groups.length ? `${s.groups.filter(isOn).length} grup seçili · seçilmeyenlerin ürünlerine dokunulmaz.` : 'Runner bağlanınca Şefim’deki gruplar burada listelenir.'}
-      >
+      </div>
+    ) : active === 'groups' ? (
+      <div className="rn-list">
         {s.groups.length ? (
           <div className="rn-groups">
+            <p className="rn-groups__hint">Seçilmeyen grupların ürünlerine dokunulmaz.</p>
             <div className="rn-chips" role="group" aria-label="Şefim grupları">
-              {normal.map((g) => chip(g, g.label || g.name))}
+              {normal.map((g) => (
+                <button key={g.name} type="button" aria-pressed={isOn(g)} onClick={() => toggleGroup(g.name)}>
+                  {g.label || g.name}
+                  <small>{g.count.toLocaleString('tr-TR')}</small>
+                </button>
+              ))}
             </div>
             {system.length ? (
               <>
@@ -853,67 +897,90 @@ function SettingsTab({ h }: { h: SefimHook }) {
                 </button>
                 {showSystem ? (
                   <div className="rn-chips is-muted" role="group" aria-label="Sistem grupları">
-                    {system.map((g) => chip(g, g.name))}
+                    {system.map((g) => (
+                      <button key={g.name} type="button" aria-pressed={isOn(g)} onClick={() => toggleGroup(g.name)}>
+                        {g.name}
+                        <small>{g.count.toLocaleString('tr-TR')}</small>
+                      </button>
+                    ))}
                   </div>
                 ) : null}
               </>
             ) : null}
           </div>
         ) : (
-          <Cell title="Henüz grup yok" />
+          <Cell title="Henüz grup yok" hint="Runner bağlanınca Şefim’deki gruplar burada listelenir." />
         )}
-      </Section>
-
+      </div>
+    ) : active === 'orders' ? (
       <Orders h={h} />
-
-      <section className="rn-section">
-        <button type="button" className="rn-disclose" onClick={() => setMore(!more)} aria-expanded={more}>
-          Gelişmiş <ChevronDown size={16} aria-hidden />
-        </button>
-        {more ? (
-          <div className="rn-list">
-            {d.mode !== 'addOnly' ? (
-              <Cell title="Güncellenecek bilgiler" hint="Fotoğraf, açıklama ve çeviriler her zaman sizde kalır." below>
-                <div className="rn-chips is-small" role="group" aria-label="Güncellenecek alanlar">
-                  {(
-                    [
-                      ['name', 'Ad'],
-                      ['price', 'Fiyat'],
-                      ['group', 'Grup'],
-                      ['options', 'Porsiyon'],
-                    ] as const
-                  )
-                    .filter(([k]) => d.mode === 'sync' || k === 'price' || k === 'options')
-                    .map(([k, label]) => (
-                      <button key={k} type="button" aria-pressed={d.fields[k]} onClick={() => set({ fields: { ...d.fields, [k]: !d.fields[k] } })}>
-                        {label}
-                      </button>
-                    ))}
-                </div>
-              </Cell>
-            ) : null}
-            <Cell title="Şefim’den silinen ürünü gizle" hint="Kapalıysa menüde olduğu gibi kalır. Hiçbir ürün silinmez.">
-              <Switch on={d.removed === 'hide'} onChange={(v) => set({ removed: v ? 'hide' : 'keep' })} label="Silinen ürünü gizle" />
-            </Cell>
-            <Cell title="Aynı adlı ürünleri eşleştir" hint="Kopya açılmaz; menüdeki fotoğraf ve açıklama kalır.">
-              <Switch on={d.matchByName} onChange={(v) => set({ matchByName: v })} label="Aynı adlı ürünleri eşleştir" />
-            </Cell>
-            <Cell title="Yeni ürünler gizli gelsin" hint="Fotoğraf ekleyip sonra kendiniz açarsınız.">
-              <Switch on={!d.newVisible} onChange={(v) => set({ newVisible: !v })} label="Yeni ürünler gizli gelsin" />
-            </Cell>
-            <Cell
-              title="İsimleri düzelt"
-              hint={
-                <>
-                  <s>KLASİK DÜRÜMLER</s> → Klasik Dürümler
-                </>
-              }
-            >
-              <Switch on={d.tidyNames} onChange={(v) => set({ tidyNames: v })} label="İsimleri düzelt" />
-            </Cell>
-          </div>
+    ) : (
+      <div className="rn-list">
+        {d.mode !== 'addOnly' ? (
+          <Cell title="Güncellenecek bilgiler" hint="Fotoğraf, açıklama ve çeviriler her zaman sizde kalır." below>
+            <div className="rn-chips is-small" role="group" aria-label="Güncellenecek alanlar">
+              {(
+                [
+                  ['name', 'Ad'],
+                  ['price', 'Fiyat'],
+                  ['group', 'Grup'],
+                  ['options', 'Porsiyon'],
+                ] as const
+              )
+                .filter(([k]) => d.mode === 'sync' || k === 'price' || k === 'options')
+                .map(([k, label]) => (
+                  <button key={k} type="button" aria-pressed={d.fields[k]} onClick={() => set({ fields: { ...d.fields, [k]: !d.fields[k] } })}>
+                    {label}
+                  </button>
+                ))}
+            </div>
+          </Cell>
         ) : null}
-      </section>
+        <Cell title="Şefim’den silinen ürünü gizle" hint="Kapalıysa menüde olduğu gibi kalır. Hiçbir ürün silinmez.">
+          <Switch on={d.removed === 'hide'} onChange={(v) => set({ removed: v ? 'hide' : 'keep' })} label="Silinen ürünü gizle" />
+        </Cell>
+        <Cell title="Aynı adlı ürünleri eşleştir" hint="Kopya açılmaz; menüdeki fotoğraf ve açıklama kalır.">
+          <Switch on={d.matchByName} onChange={(v) => set({ matchByName: v })} label="Aynı adlı ürünleri eşleştir" />
+        </Cell>
+        <Cell title="Yeni ürünler gizli gelsin" hint="Fotoğraf ekleyip sonra kendiniz açarsınız.">
+          <Switch on={!d.newVisible} onChange={(v) => set({ newVisible: !v })} label="Yeni ürünler gizli gelsin" />
+        </Cell>
+        <Cell
+          title="İsimleri düzelt"
+          hint={
+            <>
+              <s>KLASİK DÜRÜMLER</s> → Klasik Dürümler
+            </>
+          }
+        >
+          <Switch on={d.tidyNames} onChange={(v) => set({ tidyNames: v })} label="İsimleri düzelt" />
+        </Cell>
+      </div>
+    );
+
+  return (
+    <div className={`rn-settings${pane ? ' is-open' : ''}`}>
+      <nav className="rn-panes" aria-label="Ayar bölümleri">
+        {panes.map((p) => (
+          <button key={p.id} type="button" aria-current={active === p.id ? 'true' : undefined} onClick={() => setPane(p.id)}>
+            <i aria-hidden>{p.icon}</i>
+            <span>
+              <b>{p.title}</b>
+              <small>{p.sum}</small>
+            </span>
+            <ChevronRight size={18} aria-hidden className="rn-panes__chev" />
+          </button>
+        ))}
+      </nav>
+      <div className="rn-pane" key={active}>
+        <header className="rn-pane__head">
+          <button type="button" className="rn-back" onClick={() => setPane(null)} aria-label="Ayar bölümlerine dön">
+            <ChevronLeft size={20} />
+          </button>
+          <h3>{current.title}</h3>
+        </header>
+        {body}
+      </div>
 
       {h.dirty ? (
         <div className="rn-dock is-save" role="region" aria-label="Kaydedilmemiş değişiklikler">
@@ -936,6 +1003,8 @@ function HistoryTab({ h }: { h: SefimHook }) {
   const s = h.state!;
   return (
     <div className="rn-history">
+      <div className="rn-cols is-history">
+      <div className="rn-col">
       {s.history.length ? (
         <ol className="rn-timeline">
           {s.history.map((e, i) => (
@@ -957,6 +1026,8 @@ function HistoryTab({ h }: { h: SefimHook }) {
         </div>
       )}
 
+      </div>
+      <div className="rn-col">
       <Section title="Kasa bilgisayarı">
         <div className="rn-device">
           <span className="rn-device__icon" aria-hidden>
@@ -995,6 +1066,8 @@ function HistoryTab({ h }: { h: SefimHook }) {
           </button>
         )}
       </Section>
+      </div>
+      </div>
     </div>
   );
 }
