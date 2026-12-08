@@ -92,7 +92,6 @@ export default function StatsPage() {
     <div className="ast-page">
       <PageHeader
         title="İstatistikler"
-        subtitle="Menünüzde ne ilgi görüyor, birlikte bakalım."
         actions={
           demoEnabled ? (
             <span className="ast-demo-badge">Örnek veri</span>

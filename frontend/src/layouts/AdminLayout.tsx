@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, Mail, ExternalLink, ChevronDown, RotateCcw, Puzzle, Armchair, Construction, LayoutDashboard, UtensilsCrossed, Layers, Package, Images, ScanBarcode, Languages, Cable, Palette, Gamepad2, BarChart3, Lightbulb, MessageSquareWarning, UsersRound, UserCog, Settings, IdCard, ConciergeBell, Sparkles, CircleHelp } from 'lucide-react';
+import { LogOut, Mail, ExternalLink, ChevronDown, RotateCcw, Puzzle, Construction, LayoutDashboard, UtensilsCrossed, Layers, Package, Images, ScanBarcode, Languages, Cable, Palette, Gamepad2, BarChart3, Lightbulb, MessageSquareWarning, UsersRound, UserCog, Settings, IdCard, ConciergeBell, Sparkles, CircleHelp } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDemoData } from '@/contexts/DemoDataContext';
 import { api } from '@/lib/api';
@@ -525,28 +525,11 @@ export default function AdminLayout() {
               type="button"
               onClick={() => navigate(adminPath('garson-paneli'))}
               data-tour="header-garson"
-              className="flex items-center gap-1.5 p-2 rounded-lg hover:bg-[var(--admin-accent-soft)] transition"
+              className="grid size-11 shrink-0 place-items-center rounded-lg text-[var(--admin-accent)] hover:bg-[var(--admin-accent-soft)] focus-visible:outline-2 focus-visible:outline-[var(--admin-accent)] transition-colors"
               title="Garson paneli"
               aria-label="Garson paneli"
             >
-              <ConciergeBell className="w-[18px] h-[18px]" style={{ color: 'var(--admin-accent)' }} />
-              <span className="hidden sm:inline text-[11px] font-semibold" style={{ color: 'var(--admin-accent)' }}>
-                Garson
-              </span>
-            </button>
-
-            <button
-              type="button"
-              disabled
-              data-tour="header-floor"
-              className="flex items-center gap-1.5 p-2 rounded-lg opacity-60 cursor-not-allowed"
-              title="Masa görünümü — yakında"
-              aria-label="Masa görünümü, yakında"
-            >
-              <Armchair className="w-[18px] h-[18px]" style={{ color: 'var(--admin-text-muted)' }} />
-              <span className="hidden sm:inline text-[11px] font-semibold" style={{ color: 'var(--admin-text-muted)' }}>
-                Yakında
-              </span>
+              <ConciergeBell size={20} aria-hidden="true" />
             </button>
 
             {!import.meta.env.PROD && (

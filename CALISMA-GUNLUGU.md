@@ -1401,6 +1401,11 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 
 - Kullanıcının isteğiyle Runner’ın iki arayüz dosyası üç tasarım commit’i öncesindeki `ea530b5` sürümüne döndürüldü. Dosyaların eski Git sürümüyle birebir eşleştiği doğrulandı.
 
+## 2026-12-08 — Panel sadeleştirme, ilk adım
+
+- Üst çubukta Garson erişilebilir simgeye indirildi, Yakında kaldırıldı. Panel sayfa başlıklarından alt açıklamalar ve sayaçlar çıkarıldı. Barkod önizleme etiketi ve çeviri listesindeki tekrar eden alan/dil satırı kaldırıldı. Runner cihaz adı Ana bilgisayar oldu.
+- Ön yüz tip kontrolü ve Vite derlemesi geçti. Örnek verili Chrome testinde 320, 768 ve 1440 px genişliklerde Barkod Yazdır ve Toplu Çeviri başlıkları, üst çubuk taşması, Garson dokunma alanı ve yönlendirmesi doğrulandı. Fiziksel cihaz ve canlı panel denenmedi.
+
 ## 2026-12-07 — Runner sayfası baştan tasarlandı
 - Amaç: Daha sade, modern (Apple tarzı), az düğmeli ve telefonda rahat bir Runner sayfası.
 - Yapı: `components/admin/SefimIntegration.tsx` artık yalnızca veri katmanı (tipler, yardımcılar, `useSefimState`); sunucu çağrıları ve davranış değişmedi. Görünüm yeni `components/admin/runner/RunnerPanel.tsx` + `runner.css`. Eski `sefim-integration.css` silindi.

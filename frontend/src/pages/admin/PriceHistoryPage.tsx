@@ -157,7 +157,7 @@ export default function PriceHistoryPage() {
   return (
     <section className="phg" aria-label="Fiyat geçmişi">
       <header className="phg-head">
-        <PageHeading title="Fiyat geçmişi" subtitle="Menünün fiyatları zaman içinde nasıl değişti?" />
+        <PageHeading title="Fiyat geçmişi" />
       </header>
       <div className="phg-tabs phg-views" role="group" aria-label="Fiyat geçmişi görünümü">
         <button type="button" aria-pressed={view === 'changes'} onClick={() => setView('changes')}>

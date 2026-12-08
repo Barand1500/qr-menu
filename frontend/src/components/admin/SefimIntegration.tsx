@@ -274,7 +274,7 @@ export function useSefimState(onToast: (text: string, error?: boolean) => void) 
       : !state.settings.enabled
         ? { tone: 'idle', text: 'Bağlı · eşitleme duraklatıldı' }
         : state.closed
-          ? { tone: 'idle', text: 'Runner kapatıldı · kasa bilgisayarında masaüstündeki Runner simgesinden açın' }
+          ? { tone: 'idle', text: 'Runner kapatıldı · ana bilgisayarda masaüstündeki Runner simgesinden açın' }
           : state.online && state.bridgeNote
             ? { tone: 'idle', text: "Runner çalışıyor ama Şefim'i okuyamıyor" }
             : state.online

@@ -10,7 +10,7 @@ export default function RunnerPage() {
 
   return (
     <section aria-label="Runner">
-      <PageHeader title="Runner" subtitle="Şefim ile menünüz arasındaki köprü" />
+      <PageHeader title="Runner" />
       <RunnerPanel h={sefim} />
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
     </section>

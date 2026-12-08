@@ -866,7 +866,7 @@ export default function BarcodePage() {
         className="bq-toast"
       />
       <header className="bq-head">
-        <PageHeading title="Barkod Yazdır" subtitle="Menüye götüren QR kartını tasarla, yazdır." />
+        <PageHeading title="Barkod Yazdır" />
         {narrow && spec && !locked && !lockedMode && colorControl}
         {!narrow && (
           <button

@@ -807,7 +807,6 @@ export default function SettingsPage() {
     <div className={`ast-page${dirty.length ? ' has-draft' : ''}`}>
       <PageHeader
         title="Ayarlar"
-        subtitle="İşletmenizin menüsünü, dilini ve bağlantılarını yönetin."
         actions={user?.role === 'admin' && (
           <button type="button" onClick={() => navigate(adminPath('menu-setup'))} className="min-h-11 rounded-xl border border-[var(--admin-card-border)] bg-[var(--admin-card)] px-4 text-sm font-semibold text-[var(--admin-text)] hover:bg-[var(--admin-accent-soft)]">
             Menü kurulumu

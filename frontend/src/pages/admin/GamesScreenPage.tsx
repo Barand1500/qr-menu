@@ -139,7 +139,6 @@ export default function GamesScreenPage() {
     <div className="ags-page">
       <PageHeader
         title="Oyun Ekranı"
-        subtitle="Misafirleriniz beklerken, oyun başlasın."
       />
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
       {loading ? (

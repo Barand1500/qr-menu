@@ -144,16 +144,12 @@ export default function Stage({
   return (
     <aside
       className={`bq-stage${compact ? ' is-compact' : ''}`}
-      aria-label="Canlı önizleme"
+      aria-label={`${heading} önizlemesi`}
     >
       <div
         className="bq-stage__desk"
         style={{ '--tint': spec?.fg || 'var(--admin-accent)' } as CSSProperties}
       >
-        <span className="bq-stage__label">
-          <i aria-hidden="true" />
-          Canlı önizleme · {heading}
-        </span>
         {spec ? (
           <div
             className="bq-stage__card"

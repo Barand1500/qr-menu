@@ -407,7 +407,7 @@ export default function GroupsPage() {
   return (
     <section className="ag-page" aria-label="Grup yönetimi">
       <header className="ag-head">
-        <PageHeading title="Gruplar" subtitle={`${groups.length} grup`} />
+        <PageHeading title="Gruplar" />
         <Button onClick={() => openForm(null)} disabled={busy}>
           <Plus size={18} />
           Grup ekle

@@ -789,7 +789,7 @@ export default function ProductsPage() {
         className={`admin-toast--bottom${modalOpen ? ' pe-modal-toast' : ''}`}
       />
       <header className="ap-head">
-        <PageHeading title="Ürünler" subtitle={`${total} ürün`} />
+        <PageHeading title="Ürünler" />
         <div className="ap-head__actions">
           <Button disabled={busy} onClick={() => openCreate()}>
             <Plus size={18} />

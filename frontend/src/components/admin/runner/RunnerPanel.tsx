@@ -183,9 +183,9 @@ function useHeadline(h: SefimHook): { tone: 'ok' | 'warn' | 'off'; title: string
   const s = h.state!;
   if (!s.linked) return { tone: 'off', title: 'Bağlı değil', sub: 'Runner ile iki dakikada kurulur' };
   if (!s.settings.enabled) return { tone: 'warn', title: 'Duraklatıldı', sub: 'Menünüz olduğu gibi kalır' };
-  if (s.closed) return { tone: 'warn', title: 'Runner kapalı', sub: 'Kasa bilgisayarında Runner’ı açın' };
+  if (s.closed) return { tone: 'warn', title: 'Runner kapalı', sub: 'Runner’ı ana bilgisayarda açın' };
   if (s.online && s.bridgeNote) return { tone: 'warn', title: 'Şefim okunamıyor', sub: 'Şefim açık mı bakın' };
-  if (s.online) return { tone: 'ok', title: 'Bağlı', sub: `${s.device || 'Kasa'} · ${ago(s.lastApplyAt || s.snapshotAt)} eşitlendi` };
+  if (s.online) return { tone: 'ok', title: 'Bağlı', sub: `${s.device || 'Ana bilgisayar'} · ${ago(s.lastApplyAt || s.snapshotAt)} eşitlendi` };
   return { tone: 'warn', title: 'Çevrimdışı', sub: `Son görülme ${ago(s.lastSeenAt)}` };
 }
 
@@ -199,7 +199,7 @@ function Rail({ h, view, filter, counts, onView, onFilter }: { h: SefimHook; vie
   const runnerNav: { id: View; label: string; icon: ReactNode; n?: number; alert?: boolean }[] = [
     ...(s.linked ? [{ id: 'orders' as View, label: 'Siparişler', icon: <Receipt size={16} />, n: openOrders || undefined, alert: s.orders.some((o) => o.status === 'failed') }, { id: 'history' as View, label: 'Geçmiş', icon: <History size={16} /> }] : []),
     { id: 'settings', label: 'Ayarlar', icon: <Settings2 size={16} /> },
-    { id: 'device', label: s.linked ? 'Kasa bilgisayarı' : 'Kurulum', icon: <Monitor size={16} /> },
+    { id: 'device', label: s.linked ? 'Ana bilgisayar' : 'Kurulum', icon: <Monitor size={16} /> },
   ];
   return (
     <aside className="rx-rail">
@@ -1090,7 +1090,7 @@ function HistoryView({ h }: { h: SefimHook }) {
   );
 }
 
-/* ═══════════════ Kasa bilgisayarı / Kurulum ═══════════════ */
+/* ═══════════════ Ana bilgisayar / Kurulum ═══════════════ */
 function DeviceView({ h }: { h: SefimHook }) {
   const s = h.state!;
   const [now, setNow] = useState(Date.now());
@@ -1114,10 +1114,10 @@ function DeviceView({ h }: { h: SefimHook }) {
   }
 
   return (
-    <section className="rx-span" aria-label={s.linked ? 'Kasa bilgisayarı' : 'Kurulum'}>
+    <section className="rx-span" aria-label={s.linked ? 'Ana bilgisayar' : 'Kurulum'}>
       <div className="rx-sheet is-wide">
         <div className="rx-sheet__head">
-          <h1>{s.linked ? 'Kasa bilgisayarı' : 'Kurulum'}</h1>
+          <h1>{s.linked ? 'Ana bilgisayar' : 'Kurulum'}</h1>
           <p>{s.linked ? 'Runner, Şefim’in kurulu olduğu bilgisayarda çalışır ve menünüzü Şefim ile eşit tutar.' : 'Üç adımda Şefim’i menünüze bağlayın.'}</p>
         </div>
 
@@ -1127,7 +1127,7 @@ function DeviceView({ h }: { h: SefimHook }) {
               <Monitor size={22} />
             </span>
             <span className="rx-device__text">
-              <b>{s.device || 'Kasa bilgisayarı'}</b>
+              <b>{s.device || 'Ana bilgisayar'}</b>
               <small>
                 Runner {s.bridgeVersion || '—'} · son görülme {ago(s.lastSeenAt)}
               </small>
@@ -1146,7 +1146,7 @@ function DeviceView({ h }: { h: SefimHook }) {
             <span className="rx-steps__n">1</span>
             <div>
               <b>{s.linked ? 'Son sürümü indirin' : 'Runner’ı indirin'}</b>
-              <p>Şefim’in kurulu olduğu kasa bilgisayarına. Windows uyarırsa “Ek bilgi → Yine de çalıştır”.</p>
+              <p>Şefim’in kurulu olduğu ana bilgisayarına. Windows uyarırsa “Ek bilgi → Yine de çalıştır”.</p>
             </div>
             <a className="rx-btn is-primary" href={DOWNLOAD_URL} download="Runner.exe">
               <Download size={16} /> Runner.exe

@@ -1773,11 +1773,6 @@ export default function CustomersPage() {
     <div className="admin-customers">
       <PageHeader
         title="Müşteriler"
-        subtitle={
-          loading
-            ? 'Müşteri kartları, puanlar ve hesap hareketleri.'
-            : total + ' müşteri · ' + debtorCount + ' borçlu'
-        }
         actions={
           <>
             <button

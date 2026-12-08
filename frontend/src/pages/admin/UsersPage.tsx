@@ -347,7 +347,6 @@ export default function UsersPage() {
     <div className="au-page">
       <PageHeader
         title="Kullanıcılar"
-        subtitle={loading ? 'Panelinize erişen kişiler.' : `${total} kullanıcı`}
         actions={
           <div className="au-heading-actions">
             <button className="au-button" onClick={() => setSettingsOpen(true)}>

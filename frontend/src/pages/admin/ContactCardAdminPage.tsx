@@ -134,7 +134,6 @@ export default function ContactCardAdminPage() {
     <div className="ccp">
       <PageHeader
         title="İletişim Kartı"
-        subtitle="Müşteriler menüde bu kartı görür; indirebilir ve paylaşabilir."
         actions={
           <Button onClick={() => void save()} disabled={saving || !dirty} className="ccp__save">
             <Save size={16} aria-hidden="true" /> {saving ? 'Kaydediliyor…' : 'Kaydet'}

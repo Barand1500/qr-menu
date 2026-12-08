@@ -1,4 +1,4 @@
-﻿.translate-page {
+.translate-page {
   display: grid;
   gap: 24px;
   color: var(--admin-text);
@@ -134,11 +134,6 @@
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.03em;
-}
-.translate-content__heading p {
-  font-size: 12px;
-  color: var(--admin-text-muted);
-  margin-top: 5px;
 }
 .translate-source {
   display: flex;

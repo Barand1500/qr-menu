@@ -462,7 +462,7 @@ export default function BulkTranslatePage() {
 
   return (
     <div className="translate-page">
-      <PageHeader title="Toplu Çeviri" subtitle="Menünüzdeki eksik çevirileri tamamlayın." />
+      <PageHeader title="Toplu Çeviri" />
 
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
 
@@ -504,10 +504,7 @@ export default function BulkTranslatePage() {
 
         <div className="translate-content">
           <div className="translate-content__heading">
-            <div>
-              <h3>Çeviri bekleyenler</h3>
-              <p>{loadingGaps ? 'Eksik alanlar taranıyor…' : `${gaps.length} alan${targetMeta ? ` · ${targetMeta.name}` : ''}`}</p>
-            </div>
+            <h3>Çeviri bekleyenler</h3>
             <span className="translate-source"><Languages size={15} /> Kaynak: Türkçe</span>
           </div>
 

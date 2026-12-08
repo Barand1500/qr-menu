@@ -217,16 +217,7 @@ export default function FeedbackInbox({ kind }: { kind: FeedbackKind }) {
   ) : null;
   return (
     <div className={'asg-page asg-page--' + kind}>
-      <PageHeader
-        title={copy.title}
-        subtitle={
-          loaded
-            ? unread > 0
-              ? unread + copy.unreadSuffix
-              : copy.description
-            : copy.description
-        }
-      />
+      <PageHeader title={copy.title} />
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
       <div className="asg-toolbar">
         <div className="asg-filters" aria-label={copy.filterLabel}>

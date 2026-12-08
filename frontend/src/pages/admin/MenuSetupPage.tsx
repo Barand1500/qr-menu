@@ -160,7 +160,7 @@ export default function MenuSetupPage() {
 
   return (
     <div className="msp">
-      <PageHeader title="Menü kurulumu" subtitle="Menü fotoğrafını yükle, ürünleri kontrol et, tek dokunuşla ekle." />
+      <PageHeader title="Menü kurulumu" />
 
       <ol className="msp-steps" aria-label="Adımlar">
         {STEPS.map((label, i) => (
