@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, Mail, ExternalLink, ChevronDown, RotateCcw, Puzzle, Construction, LayoutDashboard, UtensilsCrossed, Layers, Package, Images, ScanBarcode, Languages, Cable, Palette, Gamepad2, BarChart3, Lightbulb, MessageSquareWarning, UsersRound, UserCog, Settings, IdCard, ConciergeBell, Sparkles, CircleHelp } from 'lucide-react';
+import { LogOut, Mail, ExternalLink, ChevronDown, RotateCcw, Puzzle, Construction, LayoutDashboard, Layers, Package, Images, ScanBarcode, Languages, Cable, Palette, Gamepad2, BarChart3, Lightbulb, MessageSquareWarning, UsersRound, UserCog, Settings, IdCard, ConciergeBell } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDemoData } from '@/contexts/DemoDataContext';
 import { api } from '@/lib/api';
@@ -17,7 +17,7 @@ import { adminPreviewMenuUrl } from '@/lib/tableContext';
 import { adminPath } from '@/lib/adminPath';
 import { SHOW_EXTENSIONS_ENTRY } from '@/lib/adminThemeSettings';
 import { moveSidebarNavIndicator, isSidebarNavIndicatorAnimating } from '@/lib/sidebarNavIndicator';
-import MobileNav, { type MobileNavSection, type MobileNavAction } from '@/components/admin/MobileNav';
+import MobileNav, { type MobileNavSection } from '@/components/admin/MobileNav';
 import { RunnerOfflineBadge, RunnerOfflineDialog, useRunnerOffline } from '@/components/admin/RunnerConnectionNotice';
 import { MENU_SETUP_SEEN } from '@/pages/admin/MenuSetupPage';
 import AdminPageTransition from '@/components/admin/AdminPageTransition';
@@ -192,14 +192,6 @@ export default function AdminLayout() {
       items: toMobileItems(mainNav.filter((i) => i.tourId === 'nav-ozet')),
     },
     {
-      id: 'menu',
-      label: 'Menü',
-      hint: 'Grup, ürün ve vitrin',
-      icon: UtensilsCrossed,
-      tone: '#f97316',
-      items: toMobileItems(mainNav.filter((i) => i.tourId !== 'nav-ozet')),
-    },
-    {
       id: 'gorunum',
       label: 'Görünüm',
       hint: 'Tema ve ekranlar',
@@ -221,7 +213,7 @@ export default function AdminLayout() {
       hint: 'Müşteri, kullanıcı, ayar',
       icon: Settings,
       tone: '#3b82f6',
-      items: toMobileItems(managementNav),
+      items: toMobileItems([...managementNav, ...mainNav.filter((i) => ['nav-barcode', 'nav-bulk', 'nav-runner'].includes(i.tourId))]),
     },
   ];
 
@@ -362,21 +354,6 @@ export default function AdminLayout() {
       setMaintenanceBusy(false);
     }
   }
-  const mobileActions: MobileNavAction[] = [
-    { id: 'menu', label: 'Menüyü gör', icon: ExternalLink, onClick: openPublicMenu },
-    { id: 'ai', label: 'Asistan', icon: Sparkles, onClick: () => setAiOpen(true) },
-    {
-      id: 'maint',
-      label: 'Bakım modu',
-      icon: Construction,
-      on: maintenanceOn,
-      onClick: () => void toggleMaintenance(),
-    },
-    ...(SHOW_EXTENSIONS_ENTRY
-      ? [{ id: 'ext', label: 'Eklentiler', icon: Puzzle, onClick: () => navigate(adminPath('extensions')) }]
-      : []),
-    { id: 'tour', label: 'Tanıtım', icon: CircleHelp, onClick: () => setTourOpen(true) },
-  ];
   const sidebar = (
     <aside
       className="flex flex-col w-full h-full overflow-hidden"
@@ -609,7 +586,7 @@ export default function AdminLayout() {
         </main>
       </div>
 
-      <MobileNav sections={mobileSections} actions={mobileActions} />
+      <MobileNav sections={mobileSections} />
       {runnerOffline && !location.pathname.endsWith('/menu-setup') && <RunnerOfflineDialog key={user?.restaurant?.id} to={runnerPath} />}
 
       <AdminTour

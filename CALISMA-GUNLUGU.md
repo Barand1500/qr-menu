@@ -1406,6 +1406,11 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Üst çubukta Garson erişilebilir simgeye indirildi, Yakında kaldırıldı. Panel sayfa başlıklarından alt açıklamalar ve sayaçlar çıkarıldı. Barkod önizleme etiketi ve çeviri listesindeki tekrar eden alan/dil satırı kaldırıldı. Runner cihaz adı Ana bilgisayar oldu.
 - Ön yüz tip kontrolü ve Vite derlemesi geçti. Örnek verili Chrome testinde 320, 768 ve 1440 px genişliklerde Barkod Yazdır ve Toplu Çeviri başlıkları, üst çubuk taşması, Garson dokunma alanı ve yönlendirmesi doğrulandı. Fiziksel cihaz ve canlı panel denenmedi.
 
+## 2026-12-08 — Mobil açılır menü sadeleştirildi
+
+- Arama, çarpı, Menü ve Hızlı İşlemler kaldırıldı. Barkod Yazdır, Toplu Çeviri ve Runner, mevcut yetki kurallarıyla Yönetim altında erişilebilir. Menü paneli içeriğe göre kısalır. Alt düğme ve Escape ile kapatılabilir.
+- Tip kontrolü ve Vite derlemesi geçti. Chrome’da 320 ve 768 px genişliklerde gezinme, kapatma, odak dönüşü ve taşma, 1440 px genişlikte masaüstü kenar çubuğu kontrol edildi. Fiziksel cihaz ve canlı panel denenmedi.
+
 ## 2026-12-07 — Runner sayfası baştan tasarlandı
 - Amaç: Daha sade, modern (Apple tarzı), az düğmeli ve telefonda rahat bir Runner sayfası.
 - Yapı: `components/admin/SefimIntegration.tsx` artık yalnızca veri katmanı (tipler, yardımcılar, `useSefimState`); sunucu çağrıları ve davranış değişmedi. Görünüm yeni `components/admin/runner/RunnerPanel.tsx` + `runner.css`. Eski `sefim-integration.css` silindi.
