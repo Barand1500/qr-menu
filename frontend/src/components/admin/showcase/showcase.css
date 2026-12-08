@@ -280,6 +280,10 @@
   background: var(--admin-accent-soft);
   color: var(--admin-accent);
 }
+.sc-icon.sc-delete-trigger:hover:not(:disabled) {
+  color: var(--admin-danger, #dc2626);
+  background: color-mix(in srgb, #dc2626 9%, var(--admin-card));
+}
 .sc-page button:focus-visible,
 .sc-editor button:focus-visible,
 .sc-upload:focus-within {
@@ -518,9 +522,7 @@
   margin-bottom: 18px;
   overflow-wrap: anywhere;
 }
-.sc-actions .sc-danger {
-  color: #c34242;
-}
+
 .sc-delete .sc-editor__scroll > p {
   font-size: 17px;
   font-weight: 500;

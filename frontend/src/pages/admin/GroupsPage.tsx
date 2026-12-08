@@ -4,20 +4,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type MouseEvent,
 } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
-  Eye,
-  EyeOff,
   FolderPlus,
-  Package,
-  PackagePlus,
-  Pencil,
   Plus,
   Search,
-  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -83,10 +74,6 @@ export default function GroupsPage() {
   const [productsGroup, setProductsGroup] = useState<Group | null>(null),
     [assignGroup, setAssignGroup] = useState<Group | null>(null),
     [deleteTarget, setDeleteTarget] = useState<Group | null>(null);
-  const [actions, setActions] = useState<{
-    id: number;
-    point: { x: number; y: number };
-  } | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, {
@@ -155,9 +142,6 @@ export default function GroupsPage() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, pageCount);
   const visible = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const currentAction = groups.find((g) => g.id === actions?.id);
-  const siblings = [...groups].sort(byOrder);
-  const actionIndex = siblings.findIndex((g) => g.id === currentAction?.id);
   function begin() {
     if (busyRef.current) return false;
     busyRef.current = true;
@@ -171,20 +155,7 @@ export default function GroupsPage() {
   function error(e: unknown, fallback: string) {
     setNotice({ error: true, text: e instanceof Error ? e.message : fallback });
   }
-  function openActions(group: Group, event: MouseEvent<HTMLElement>) {
-    event.preventDefault();
-    if (busy) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    setActions({
-      id: group.id,
-      point: {
-        x: event.type === 'contextmenu' ? event.clientX : box.right - 280,
-        y: event.type === 'contextmenu' ? event.clientY : box.bottom + 6,
-      },
-    });
-  }
   function openForm(group: Group | null) {
-    setActions(null);
     setEditing(group);
     setFormError('');
     setImageFile(null);
@@ -199,31 +170,6 @@ export default function GroupsPage() {
         : emptyForm,
     );
     setModalMode(group ? 'edit' : 'create');
-  }
-  async function rename(group: Group, name: string) {
-    if (!begin()) return false;
-    try {
-      const lang = languages.find((l) => l.code === 'tr') || languages[0];
-      if (!lang) throw new Error('Önce etkin bir menü dili tanımlayın.');
-      const updated = await api<Group>(`/api/admin/groups/${group.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ translations: [{ languageId: lang.id, name }] }),
-      });
-      setGroups((list) =>
-        list.map((g) =>
-          g.id === group.id
-            ? { ...g, ...updated }
-            : g,
-        ),
-      );
-      setNotice({ error: false, text: 'Grup adı kaydedildi.' });
-      return true;
-    } catch (e) {
-      error(e, 'Ad kaydedilemedi.');
-      return false;
-    } finally {
-      end();
-    }
   }
   async function toggle(group: Group) {
     if (!begin()) return;
@@ -390,7 +336,6 @@ export default function GroupsPage() {
       end();
     }
   }
-  const closeActions = () => setActions(null);
   function clearFilters() {
     setSearch('');
     setStatus('all');
@@ -408,10 +353,6 @@ export default function GroupsPage() {
     <section className="ag-page" aria-label="Grup yönetimi">
       <header className="ag-head">
         <PageHeading title="Gruplar" />
-        <Button onClick={() => openForm(null)} disabled={busy}>
-          <Plus size={18} />
-          Grup ekle
-        </Button>
       </header>
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
       <div className="ag-board">
@@ -438,6 +379,9 @@ export default function GroupsPage() {
             status={status}
             onStatusChange={setStatus}
           />
+          <Button className="ag-add" onClick={() => openForm(null)} disabled={busy} aria-label="Grup ekle" title="Grup ekle">
+            <Plus size={20} aria-hidden />
+          </Button>
         </div>
         {filtering && (
           <div className="ag-filter-summary">
@@ -453,7 +397,7 @@ export default function GroupsPage() {
         <div className="ag-list-label">
           <span>Menüdeki sıra</span>
           <span className="ag-desktop-hint">
-            Adı düzenle · Görsele dokun · Sürükleyerek sırala
+            Ayrıntıları açmak için ada tıkla · Sürükleyerek sırala
           </span>
         </div>
         <DndContext
@@ -470,8 +414,12 @@ export default function GroupsPage() {
                 <GroupListRow
                   key={group.id}
                   group={group}
-                  onActions={openActions}
-                  onRename={rename}
+                  onEdit={openForm}
+                  onDelete={(target) => {
+                    setNotice(null);
+                    setDeleteTarget(target);
+                    setDeleteError('');
+                  }}
                   onToggle={toggle}
                   onProducts={setProductsGroup}
                   onImage={quickImage}
@@ -517,95 +465,6 @@ export default function GroupsPage() {
         Sıra, ad ve görünürlük değişiklikleri doğrudan menünüze yansır.
       </p>
 
-      <GroupsDialog
-        open={Boolean(currentAction)}
-        title={currentAction?.name || 'Grup işlemleri'}
-        onClose={closeActions}
-        className="ag-actions"
-        anchor={actions?.point}
-      >
-        {currentAction && (
-          <div className="ag-action-list">
-            <button onClick={() => openForm(currentAction)}>
-              <Pencil size={19} />
-              <span>
-                Ayrıntıları düzenle<small>Çeviriler ve grup bilgileri</small>
-              </span>
-            </button>
-            <button
-              onClick={() => {
-                closeActions();
-                setAssignGroup(currentAction);
-              }}
-            >
-              <PackagePlus size={19} />
-              <span>
-                Ürün ata<small>Mevcut ürünleri bu gruba toplu ekleyin</small>
-              </span>
-            </button>
-            <button
-              onClick={() => {
-                closeActions();
-                setProductsGroup(currentAction);
-              }}
-            >
-              <Package size={19} />
-              <span>
-                Ürünleri gör<small>{currentAction.productCount} ürün</small>
-              </span>
-            </button>
-            <div className="ag-move">
-              <button
-                disabled={filtering || actionIndex <= 0}
-                onClick={() => {
-                  closeActions();
-                  void reorder(currentAction.id, siblings[actionIndex - 1].id);
-                }}
-              >
-                <ArrowUp size={18} />
-                Yukarı taşı
-              </button>
-              <button
-                disabled={filtering || actionIndex >= siblings.length - 1}
-                onClick={() => {
-                  closeActions();
-                  void reorder(currentAction.id, siblings[actionIndex + 1].id);
-                }}
-              >
-                <ArrowDown size={18} />
-                Aşağı taşı
-              </button>
-            </div>
-            <button
-              onClick={() => {
-                closeActions();
-                void toggle(currentAction);
-              }}
-            >
-              {currentAction.isActive ? (
-                <EyeOff size={19} />
-              ) : (
-                <Eye size={19} />
-              )}
-              <span>
-                {currentAction.isActive ? 'Menüde gizle' : 'Menüde göster'}
-              </span>
-            </button>
-            <button
-              className="is-danger"
-              onClick={() => {
-                closeActions();
-                setNotice(null);
-                setDeleteTarget(currentAction);
-                setDeleteError('');
-              }}
-            >
-              <Trash2 size={19} />
-              <span>Grubu sil</span>
-            </button>
-          </div>
-        )}
-      </GroupsDialog>
       <GroupModal
         open={modalMode !== null}
         mode={modalMode || 'create'}

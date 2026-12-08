@@ -387,6 +387,12 @@
 .ap-product__identity {
   min-width: 0;
 }
+.ap-product__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ap-product__title > .ap-product__name { min-width: 0; }
 .ap-product__group {
   color: var(--admin-text-subtle);
   font-size: 10px;
@@ -412,6 +418,7 @@
   color: var(--admin-text-muted);
   margin-top: 6px;
 }
+.ap-product__notes:empty { display: none; }
 .ap-product__notes span {
   display: inline-flex;
   align-items: center;
@@ -460,18 +467,22 @@
 }
 
 .ap-variants {
+  width: 44px;
+  flex: none;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  white-space: nowrap;
+  justify-content: center;
+  padding: 0;
   border: 1px solid var(--admin-card-border);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--admin-card);
   color: var(--admin-accent-text);
   font-size: 12px;
   font-weight: 650;
+}
+.ap-variants.has-options {
+  background: var(--admin-accent-soft);
 }
 
 .ap-variants:hover:not(:disabled) {
@@ -521,12 +532,7 @@
 .ap-inline:focus-within {
   box-shadow: 0 0 0 1px var(--admin-accent);
 }
-.ap-note {
-  padding: 16px 24px;
-  font-size: 10px;
-  color: var(--admin-text-subtle);
-  border-top: 1px solid var(--admin-card-border);
-}
+
 .ap-page button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -545,18 +551,8 @@
   background: var(--admin-input-bg);
   animation: ap-breathe 1.2s ease infinite alternate;
 }
-.ag-action-list > a {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 10px;
-  min-height: 48px;
-  font-size: 13px;
-  border-radius: 10px;
-}
-.ag-action-list > a:hover {
-  background: var(--admin-input-bg);
-}
+
+
 @media (max-width: 1200px) and (min-width: 768px) {
   .ap-product {
     grid-template-columns: 58px minmax(0, 1fr) 122px 44px;
@@ -565,7 +561,7 @@
   .ap-product__availability {
     grid-column: 2/4;
   }
-  .ap-product__more {
+  .ap-product__delete {
     grid-column: 4;
     grid-row: 1;
   }
@@ -702,25 +698,17 @@
     margin-top: 10px;
     padding: 3px 0;
   }
-  .ap-product__more {
+  .ap-product__delete {
     grid-area: more;
     align-self: start;
   }
-  .ap-product.is-renaming {
-    grid-template-areas: 'photo identity identity' 'photo price price' 'availability availability availability';
-  }
-  .ap-product.is-renaming .ap-product__more {
-    display: none;
-  }
+
+
   .ap-inline input {
     font-size: 16px;
     min-height: 44px;
   }
-  .ap-note {
-    padding: 14px 16px;
-    font-size: 10px;
-    line-height: 1.6;
-  }
+
   .ap-active-filter {
     margin-inline: 16px;
   }

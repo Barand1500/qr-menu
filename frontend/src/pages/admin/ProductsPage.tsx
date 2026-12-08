@@ -3,24 +3,18 @@ import {
   useEffect,
   useRef,
   useState,
-  type MouseEvent,
   type RefObject,
 } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ChevronDown,
   Clock,
-  Eye,
-  EyeOff,
   FolderOpen,
-  Layers3,
   Package,
-  Pencil,
   Plus,
   Search,
   SlidersHorizontal,
   Tags,
-  Trash2,
   X,
 } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -137,10 +131,6 @@ export default function ProductsPage() {
     statusPanel = useRef<HTMLDivElement>(null),
     groupRoot = useRef<HTMLDivElement>(null),
     groupPanel = useRef<HTMLDivElement>(null);
-  const [actions, setActions] = useState<{
-    product: Product;
-    point: { x: number; y: number };
-  } | null>(null);
   const [variantProduct, setVariantProduct] = useState<Product | null>(null);
   const [modalOpen, setModalOpen] = useState(false),
     [editing, setEditing] = useState<Product | null>(null),
@@ -296,7 +286,6 @@ export default function ProductsPage() {
     initial: 'general' | 'image' = 'general',
   ) {
     if (lock.current) return;
-    setActions(null);
     setNotice(null);
     setEditing(product);
     setForm(buildFormFromProduct(product));
@@ -383,7 +372,6 @@ export default function ProductsPage() {
   }, [ready, params]);
   async function quickEdit(
     product: Product,
-    field: 'name' | 'price',
     raw: string,
   ) {
     if (!begin()) return false;
@@ -393,29 +381,18 @@ export default function ProductsPage() {
       return next;
     });
     try {
-      let payload: object;
-      if (field === 'price') {
-        const price = priceValue(raw);
-        if (!raw.trim() || !Number.isFinite(price) || price < 0)
-          throw new Error('Geçerli, sıfır veya üzeri bir fiyat yazın.');
-        payload = { price };
-      } else {
-        const lang = languages.find((l) => l.code === 'tr') || languages[0];
-        if (!raw.trim() || !lang) throw new Error('Ürün adını yazın.');
-        const old = product.translations.find((t) => t.languageId === lang.id);
-        payload = {
-          translations: [{ ...old, languageId: lang.id, name: raw.trim() }],
-        };
-      }
+      const price = priceValue(raw);
+      if (!raw.trim() || !Number.isFinite(price) || price < 0)
+        throw new Error('Geçerli, sıfır veya üzeri bir fiyat yazın.');
       merge(
         await api<Product>(`/api/admin/products/${product.id}`, {
           method: 'PUT',
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ price }),
         }),
       );
       setNotice({
         error: false,
-        text: field === 'price' ? 'Fiyat kaydedildi.' : 'Ürün adı kaydedildi.',
+        text: 'Fiyat kaydedildi.',
       });
       return true;
     } catch (e) {
@@ -747,18 +724,6 @@ export default function ProductsPage() {
       end();
     }
   }
-  function openActions(product: Product, e: MouseEvent<HTMLElement>) {
-    e.preventDefault();
-    if (busy) return;
-    const box = e.currentTarget.getBoundingClientRect();
-    setActions({
-      product,
-      point: {
-        x: e.type === 'contextmenu' ? e.clientX : box.right - 280,
-        y: e.type === 'contextmenu' ? e.clientY : box.bottom + 6,
-      },
-    });
-  }
   const disabled = busy || refreshing;
   const groupOptions = groups.map((g) => ({
     id: g.id,
@@ -975,7 +940,10 @@ export default function ProductsPage() {
                     setNotice(null);
                     setVariantProduct(product);
                   }}
-                  onActions={openActions}
+                  onDelete={(target) => {
+                    setDeleteTarget(target);
+                    setDeleteError('');
+                  }}
                   onUpload={(files) => quickUpload(product, files)}
                   onImageOrder={(urls) => manageImage(product, 'order', urls)}
                   onImageRemove={(url) => manageImage(product, 'remove', url)}
@@ -1028,59 +996,8 @@ export default function ProductsPage() {
               if (!disabled) setQuery((prev) => ({ ...prev, page }));
             }}
           />
-          <p className="ap-note">
-            Ad veya fiyata dokunun, Enter ile kaydedin. Ayrıntılar için üç
-            noktayı kullanın.
-          </p>
         </div>
       </div>
-      <GroupsDialog
-        open={Boolean(actions)}
-        title={actions?.product.name || 'Ürün'}
-        onClose={() => setActions(null)}
-        className="ag-actions"
-        anchor={actions?.point}
-      >
-        {actions && (
-          <div className="ag-action-list">
-            <button onClick={() => openEdit(actions.product)}>
-              <Pencil size={18} />
-              Ayrıntıları düzenle
-            </button>
-            <button onClick={() => openEdit(actions.product, 'image')}>
-              <Layers3 size={18} />
-              Görselleri yönet
-            </button>
-            <button
-              onClick={() => {
-                const product = actions.product;
-                setActions(null);
-                void toggle(product);
-              }}
-            >
-              {actions.product.isActive ? (
-                <EyeOff size={18} />
-              ) : (
-                <Eye size={18} />
-              )}
-              Menüde {actions.product.isActive ? 'gizle' : 'göster'}
-            </button>
-            {!actions.product.sefimLocked && (
-              <button
-                className="is-danger"
-                onClick={() => {
-                  setDeleteTarget(actions.product);
-                  setDeleteError('');
-                  setActions(null);
-                }}
-              >
-                <Trash2 size={18} />
-                Ürünü sil
-              </button>
-            )}
-          </div>
-        )}
-      </GroupsDialog>
       {variantProduct && (
         <ProductVariantsModal
           key={variantProduct.id}

@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
-import { Layers3, LockKeyhole, MoreHorizontal, Sparkles } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Layers3, LockKeyhole, Trash2, Sparkles } from 'lucide-react';
 import ProductImageCell from '@/components/admin/ProductImageCell';
 import { formatMoney } from '@/lib/api';
 import type { Product } from './types';
@@ -14,7 +14,7 @@ export default function ProductRow({
   onQuickEdit,
   onToggle,
   onVariants,
-  onActions,
+  onDelete,
   onUpload,
   onImageOrder,
   onImageRemove,
@@ -25,14 +25,10 @@ export default function ProductRow({
   busy: boolean;
   imageBusy: boolean;
   onEdit: (p: Product) => void;
-  onQuickEdit: (
-    p: Product,
-    field: 'name' | 'price',
-    value: string,
-  ) => Promise<boolean>;
+  onQuickEdit: (p: Product, value: string) => Promise<boolean>;
   onToggle: (p: Product) => void;
   onVariants: (p: Product) => void;
-  onActions: (p: Product, e: MouseEvent<HTMLElement>) => void;
+  onDelete: (p: Product) => void;
   onUpload: (files: File[]) => Promise<void>;
   onImageOrder: (urls: string[]) => Promise<boolean>;
   onImageRemove: (url: string) => Promise<boolean>;
@@ -40,27 +36,27 @@ export default function ProductRow({
   priceTransition?: PriceTransition;
 }) {
   const editDisabled = busy || Boolean(p.sefimLocked);
-  const [field, setField] = useState<'name' | 'price' | null>(null),
+  const [editingPrice, setEditingPrice] = useState(false),
     [value, setValue] = useState('');
   const input = useRef<HTMLInputElement>(null),
     lock = useRef(false);
   const hint = useId();
   useEffect(() => {
-    if (field) {
+    if (editingPrice) {
       input.current?.focus();
       input.current?.select();
     }
-  }, [field]);
-  function start(next: 'name' | 'price') {
+  }, [editingPrice]);
+  function startPrice() {
     if (editDisabled) return;
-    setField(next);
-    setValue(next === 'price' ? String(p.price).replace('.', ',') : p.name);
+    setEditingPrice(true);
+    setValue(String(p.price).replace('.', ','));
   }
   async function commit() {
-    if (!field || lock.current || editDisabled) return;
+    if (!editingPrice || lock.current || editDisabled) return;
     lock.current = true;
     try {
-      if (await onQuickEdit(p, field, value)) setField(null);
+      if (await onQuickEdit(p, value)) setEditingPrice(false);
     } finally {
       lock.current = false;
     }
@@ -76,18 +72,18 @@ export default function ProductRow({
       <input
         ref={input}
         value={value}
-        aria-label={`${p.name} ${field === 'price' ? 'fiyatı' : 'yeni adı'}`}
+        aria-label={`${p.name} fiyatı`}
         aria-describedby={hint}
-        inputMode={field === 'price' ? 'decimal' : 'text'}
+        inputMode="decimal"
         enterKeyHint="done"
-        maxLength={field === 'name' ? 200 : 16}
+        maxLength={16}
         disabled={editDisabled}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && !busy) {
             e.preventDefault();
             e.stopPropagation();
-            setField(null);
+            setEditingPrice(false);
           }
         }}
       />
@@ -96,13 +92,10 @@ export default function ProductRow({
   );
   return (
     <article
-      className={`ap-product${!p.isActive ? ' is-hidden' : ''}${field === 'name' ? ' is-renaming' : ''}`}
+      className={`ap-product${!p.isActive ? ' is-hidden' : ''}`}
       data-product-row={p.id}
-      onContextMenu={(e) => {
-        if (!(e.target as HTMLElement).closest('input')) onActions(p, e);
-      }}
       onDoubleClick={(e) => {
-        if ((e.target as HTMLElement).closest('button,input,form')) return;
+        if (busy || (e.target as Element).closest('button,input,form,a')) return;
         onEdit(p);
       }}
     >
@@ -121,18 +114,21 @@ export default function ProductRow({
       </div>
       <div className="ap-product__identity">
         <p className="ap-product__group">{p.groupName}</p>
-        {field === 'name' ? (
-          edit
-        ) : (
+        <div className="ap-product__title">
           <button
+            type="button"
             className="ap-product__name"
             disabled={busy}
-            aria-haspopup={p.sefimLocked ? 'dialog' : undefined}
-            onClick={() => p.sefimLocked ? onEdit(p) : start('name')}
+            aria-haspopup="dialog"
+            title="Ürün ayrıntıları"
+            onClick={() => onEdit(p)}
           >
             {p.name}
           </button>
-        )}
+          <button type="button" className={`ap-variants${p.optionGroups?.length ? ' has-options' : ''}`} disabled={busy} aria-haspopup="dialog" aria-label={`${p.name} seçenekleri`} title="Seçenekler" onClick={() => onVariants(p)}>
+            <Layers3 size={17} aria-hidden />
+          </button>
+        </div>
         <div className="ap-product__notes">
           {p.sefimLocked && (
             <span title="Grup, ad, fiyat ve varyant Şefim’den yönetilir">
@@ -147,18 +143,17 @@ export default function ProductRow({
               Önerilen
             </span>
           )}
-          {Boolean(p.optionGroups?.length) && <span>Seçenekli</span>}
         </div>
       </div>
       <div className="ap-product__price">
-        {field === 'price' ? (
+        {editingPrice ? (
           edit
         ) : (
           <button
             className={p.sefimLocked ? 'ap-price-readonly' : undefined}
             disabled={editDisabled}
             aria-label={`${p.name} fiyatını düzenle`}
-            onClick={() => start('price')}
+            onClick={startPrice}
           >
             <strong>
               <AnimatedPrice
@@ -178,10 +173,6 @@ export default function ProductRow({
       </div>
       <div className="ap-product__availability">
         <div className="ap-product__controls">
-          <button type="button" className="ap-variants" disabled={busy} aria-haspopup="dialog" aria-label={`${p.name} varyantları`} onClick={() => onVariants(p)}>
-            <Layers3 size={15} aria-hidden="true" />
-            Varyant
-          </button>
           <VisibilityToggle
             checked={p.isActive}
             label={`${p.name} menüde görünür`}
@@ -190,14 +181,17 @@ export default function ProductRow({
           />
         </div>
       </div>
-      <button
-        className="ag-icon ap-product__more"
+      {!p.sefimLocked && <button
+        type="button"
+        className="ag-icon ap-product__delete ag-delete-trigger"
         disabled={busy}
-        aria-label={`${p.name} işlemleri`}
-        onClick={(e) => onActions(p, e)}
+        aria-label={`${p.name} ürününü sil`}
+        title="Ürünü sil"
+        aria-haspopup="dialog"
+        onClick={() => onDelete(p)}
       >
-        <MoreHorizontal size={20} />
-      </button>
+        <Trash2 size={18} aria-hidden />
+      </button>}
     </article>
   );
 }

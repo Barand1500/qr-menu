@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 
 export default function GroupFilters({
   status,
@@ -59,12 +59,12 @@ export default function GroupFilters({
         type="button"
         className={`ag-filter${count ? ' is-active' : ''}`}
         aria-label="Filtrele"
+        title="Filtrele"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen((v) => !v)}
       >
         <SlidersHorizontal size={17} />
-        <span>Filtrele</span>
         {count > 0 && <b>{count}</b>}
       </button>
       {open && (
@@ -75,20 +75,6 @@ export default function GroupFilters({
           role="region"
           aria-label="Grup filtreleri"
         >
-          <header>
-            <span>Filtreler</span>
-            <button
-              type="button"
-              className="ag-icon"
-              aria-label="Filtreleri kapat"
-              onClick={() => {
-                setOpen(false);
-                trigger.current?.focus({ preventScroll: true });
-              }}
-            >
-              <X size={17} />
-            </button>
-          </header>
           <fieldset className="ag-filter-options">
             <legend>Menüde görünürlük</legend>
             {(

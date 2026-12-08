@@ -1411,6 +1411,12 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Arama, çarpı, Menü ve Hızlı İşlemler kaldırıldı. Barkod Yazdır, Toplu Çeviri ve Runner, mevcut yetki kurallarıyla Yönetim altında erişilebilir. Menü paneli içeriğe göre kısalır. Alt düğme ve Escape ile kapatılabilir.
 - Tip kontrolü ve Vite derlemesi geçti. Chrome’da 320 ve 768 px genişliklerde gezinme, kapatma, odak dönüşü ve taşma, 1440 px genişlikte masaüstü kenar çubuğu kontrol edildi. Fiziksel cihaz ve canlı panel denenmedi.
 
+## 2026-12-08 — Gruplar, Ürünler ve Vitrin satırları sadeleştirildi
+
+- Grup ayrıntıları satıra çift tıklayarak veya ada basarak açılır. Ürün sayısı düğmesi listeyi ve atama girişini bir araya getirir. Grup ekleme filtre ikonunun yanına taşındı. Sıralama tutamacı telefonda da erişilir.
+- Ürünlerde tek seçenek ikonu mevcut varyant penceresini açar. Ürün ve vitrin satırlarında silme doğrudan mevcut onayı açar. Şefim kilitli ürünlerde silme gösterilmez.
+- Tip kontrolü ve üretim derlemesi geçti. Chrome’da örnek verilerle üç ekranın 320, 768 ve 1440 px genişliklerinde ilgili düğmeler, pencereler, yatay taşma ve onaydan önce silme isteği çıkmaması kontrol edildi. Fiziksel telefon ve canlı panel denenmedi.
+
 ## 2026-12-07 — Runner sayfası baştan tasarlandı
 - Amaç: Daha sade, modern (Apple tarzı), az düğmeli ve telefonda rahat bir Runner sayfası.
 - Yapı: `components/admin/SefimIntegration.tsx` artık yalnızca veri katmanı (tipler, yardımcılar, `useSefimState`); sunucu çağrıları ve davranış değişmedi. Görünüm yeni `components/admin/runner/RunnerPanel.tsx` + `runner.css`. Eski `sefim-integration.css` silindi.

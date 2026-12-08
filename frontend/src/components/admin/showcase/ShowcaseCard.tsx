@@ -3,7 +3,7 @@ import {
   ArrowUpRight,
   GripVertical,
   ImageOff,
-  MoreHorizontal,
+  Trash2,
 } from 'lucide-react';
 import { imageUrl } from '@/lib/api';
 import { mediaReady, type ShowcaseItem } from './types';
@@ -39,7 +39,7 @@ export default function ShowcaseCard({
   dropTarget,
   onEdit,
   onToggle,
-  onActions,
+  onDelete,
   onDrag,
   onDrop,
   onMove,
@@ -51,7 +51,7 @@ export default function ShowcaseCard({
   dropTarget: boolean;
   onEdit: () => void;
   onToggle: () => void;
-  onActions: (point: { x: number; y: number }) => void;
+  onDelete: () => void;
   onDrag: (id: number | null) => void;
   onDrop: (id: number, commit: boolean) => void;
   onMove: (direction: -1 | 1) => void;
@@ -71,9 +71,8 @@ export default function ShowcaseCard({
         event.preventDefault();
         onDrop(item.id, true);
       }}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        if (!busy) onActions({ x: event.clientX, y: event.clientY });
+      onDoubleClick={(event) => {
+        if (!busy && !(event.target as Element).closest('button,input,a')) onEdit();
       }}
     >
       <div className="sc-card__stage">
@@ -167,15 +166,14 @@ export default function ShowcaseCard({
           )}
           <button
             type="button"
-            className="sc-icon"
-            aria-label={`${item.name} işlemleri`}
+            className="sc-icon sc-delete-trigger"
+            aria-label={`${item.name} görselini sil`}
             disabled={busy}
-            onClick={(event) => {
-              const r = event.currentTarget.getBoundingClientRect();
-              onActions({ x: r.right, y: r.bottom });
-            }}
+            title="Görseli sil"
+            aria-haspopup="dialog"
+            onClick={onDelete}
           >
-            <MoreHorizontal size={21} />
+            <Trash2 size={18} aria-hidden />
           </button>
         </div>
       </div>

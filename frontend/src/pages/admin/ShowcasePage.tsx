@@ -1,17 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowDown,
-  ArrowUp,
-  CirclePlay,
-  Eye,
-  EyeOff,
-  ImagePlus,
-  Monitor,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { CirclePlay, ImagePlus, Monitor, Plus, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { getActiveLanguages } from '@/lib/languages';
 import { useDemoData } from '@/contexts/DemoDataContext';
@@ -20,7 +8,6 @@ import AdminOverlay from '@/components/admin/AdminOverlay';
 import AdminToast, {
   type AdminToastNotice,
 } from '@/components/admin/AdminToast';
-import GroupsDialog from '@/components/admin/groups/GroupsDialog';
 import ShowcaseCard from '@/components/admin/showcase/ShowcaseCard';
 import ShowcaseEditor from '@/components/admin/showcase/ShowcaseEditor';
 import {
@@ -69,10 +56,6 @@ export default function ShowcasePage() {
   const [busy, setBusy] = useState(false),
     lock = useRef(false);
   const [notice, setNotice] = useState<AdminToastNotice>(null);
-  const [actions, setActions] = useState<{
-    item: ShowcaseItem;
-    point: { x: number; y: number };
-  } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ShowcaseItem | null>(null);
   const [drag, setDrag] = useState<number | null>(null),
     [drop, setDrop] = useState<number | null>(null);
@@ -128,7 +111,6 @@ export default function ShowcasePage() {
   }, [busy]);
   function open(item?: ShowcaseItem) {
     if (lock.current) return;
-    setActions(null);
     setFormError('');
     setEditor({
       type: item?.displayType || activeTab,
@@ -244,7 +226,6 @@ export default function ShowcasePage() {
   }
   async function toggle(item: ShowcaseItem) {
     if (!begin()) return;
-    setActions(null);
     try {
       const updated = await api<ShowcaseItem>(
         `/api/admin/showcase/${item.id}/toggle`,
@@ -270,7 +251,6 @@ export default function ShowcasePage() {
     const from = visible.findIndex((i) => i.id === id),
       to = visible.findIndex((i) => i.id === targetId);
     if (from < 0 || to < 0 || from === to || !begin()) return;
-    setActions(null);
     const before = items,
       list = [...visible];
     const [moved] = list.splice(from, 1);
@@ -409,7 +389,10 @@ export default function ShowcasePage() {
                   dropTarget={drop === item.id && drag !== item.id}
                   onEdit={() => open(item)}
                   onToggle={() => void toggle(item)}
-                  onActions={(point) => setActions({ item, point })}
+                  onDelete={() => {
+                    setDeleteTarget(item);
+                    setFormError('');
+                  }}
                   onDrag={(id) => {
                     dragRef.current = id;
                     setDrag(id);
@@ -443,54 +426,6 @@ export default function ShowcasePage() {
           onSave={() => void save()}
         />
       )}
-      <GroupsDialog
-        open={Boolean(actions)}
-        title={actions?.item.name || 'Görsel işlemleri'}
-        onClose={() => setActions(null)}
-        className="ag-actions sc-actions"
-        anchor={actions?.point}
-      >
-        {actions && (
-          <div className="ag-action-list">
-            <button type="button" onClick={() => open(actions.item)}>
-              <Pencil size={18} />
-              Düzenle
-            </button>
-            <button type="button" onClick={() => void toggle(actions.item)}>
-              {actions.item.isActive ? <EyeOff size={18} /> : <Eye size={18} />}
-              {actions.item.isActive ? 'Menüde gizle' : 'Menüde göster'}
-            </button>
-            <button
-              type="button"
-              disabled={visible[0]?.id === actions.item.id}
-              onClick={() => move(actions.item, -1)}
-            >
-              <ArrowUp size={18} />
-              Öne taşı
-            </button>
-            <button
-              type="button"
-              disabled={visible.at(-1)?.id === actions.item.id}
-              onClick={() => move(actions.item, 1)}
-            >
-              <ArrowDown size={18} />
-              Geri taşı
-            </button>
-            <button
-              type="button"
-              className="sc-danger"
-              onClick={() => {
-                setDeleteTarget(actions.item);
-                setFormError('');
-                setActions(null);
-              }}
-            >
-              <Trash2 size={18} />
-              Sil
-            </button>
-          </div>
-        )}
-      </GroupsDialog>
       {deleteTarget && (
         <AdminOverlay
           label="Vitrin görselini sil"

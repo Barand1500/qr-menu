@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   GripVertical,
   ImagePlus,
-  MoreHorizontal,
+  Trash2,
 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -13,8 +13,8 @@ import VisibilityToggle from '@/components/admin/VisibilityToggle';
 
 export default function GroupListRow({
   group,
-  onActions,
-  onRename,
+  onEdit,
+  onDelete,
   onToggle,
   onProducts,
   onImage,
@@ -22,21 +22,16 @@ export default function GroupListRow({
   sortable,
 }: {
   group: AdminGroup;
-  onActions: (group: AdminGroup, event: MouseEvent<HTMLElement>) => void;
-  onRename: (group: AdminGroup, name: string) => Promise<boolean>;
+  onEdit: (group: AdminGroup) => void;
+  onDelete: (group: AdminGroup) => void;
   onToggle: (group: AdminGroup) => void;
   onProducts: (group: AdminGroup) => void;
   onImage: (group: AdminGroup, file: File) => void;
   busy: boolean;
   sortable: boolean;
 }) {
-  const [renaming, setRenaming] = useState(false);
-  const [value, setValue] = useState(group.name);
   const [broken, setBroken] = useState(false);
-  const input = useRef<HTMLInputElement>(null),
-    file = useRef<HTMLInputElement>(null);
-  const submitBusy = useRef(false);
-  const hintId = useId();
+  const file = useRef<HTMLInputElement>(null);
   const {
     attributes,
     listeners,
@@ -46,46 +41,16 @@ export default function GroupListRow({
     transition,
     isDragging,
     isOver,
-  } = useSortable({ id: group.id, disabled: !sortable || busy || renaming });
+  } = useSortable({ id: group.id, disabled: !sortable || busy });
   useEffect(() => setBroken(false), [group.imageUrl]);
-  useEffect(() => {
-    if (renaming) {
-      input.current?.focus();
-      input.current?.select();
-    }
-  }, [renaming]);
-  const cancel = () => {
-    if (!submitBusy.current) {
-      setValue(group.name);
-      setRenaming(false);
-    }
-  };
-  async function commit() {
-    if (submitBusy.current) return;
-    if (!value.trim()) {
-      input.current?.focus();
-      return;
-    }
-    if (value.trim() === group.name) {
-      setRenaming(false);
-      return;
-    }
-    submitBusy.current = true;
-    try {
-      if (await onRename(group, value.trim())) setRenaming(false);
-    } finally {
-      submitBusy.current = false;
-    }
-  }
   return (
     <div
       ref={setNodeRef}
-      className={`ag-row${!group.isActive ? ' is-hidden' : ''}${isDragging ? ' is-dragging' : ''}${isOver && !isDragging ? ' is-over' : ''}${renaming ? ' is-renaming' : ''}`}
+      className={`ag-row${!group.isActive ? ' is-hidden' : ''}${isDragging ? ' is-dragging' : ''}${isOver && !isDragging ? ' is-over' : ''}`}
       data-group-id={group.id}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      onContextMenu={(event) => {
-        if (!(event.target as HTMLElement).closest('input'))
-          onActions(group, event);
+      onDoubleClick={(event) => {
+        if (!busy && !(event.target as Element).closest('button,input,a')) onEdit(group);
       }}
     >
       <button
@@ -137,61 +102,15 @@ export default function GroupListRow({
         }}
       />
       <div className="ag-row__identity">
-        {renaming ? (
-          <form
-            className="ag-rename"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void commit();
-            }}
-          >
-            <input
-              ref={input}
-              aria-label={`${group.name} yeni adı`}
-              value={value}
-              maxLength={200}
-              disabled={busy}
-              enterKeyHint="done"
-              aria-describedby={hintId}
-              onChange={(e) => setValue(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.stopPropagation();
-                  cancel();
-                }
-              }}
-            />
-            <small id={hintId} className="ag-rename__hint">
-              {busy ? (
-                'Kaydediliyor…'
-              ) : (
-                <>
-                  Enter ile kaydet
-                  <span className="ag-rename__escape"> · Esc ile vazgeç</span>
-                </>
-              )}
-            </small>
-          </form>
-        ) : (
-          <button
-            type="button"
-            className="ag-name"
-            title="Adı düzenle"
-            disabled={busy}
-            onClick={() => {
-              setValue(group.name);
-              setRenaming(true);
-            }}
-          >
-            {group.name}
-          </button>
-        )}
+        <button type="button" className="ag-name" title="Grup ayrıntılarını düzenle" aria-haspopup="dialog" disabled={busy} onClick={() => onEdit(group)}>
+          {group.name}
+        </button>
       </div>
       <button
         type="button"
-        className="ag-products"
+        className="ag-products" title="Ürünleri gör veya ata" aria-haspopup="dialog"
         disabled={busy}
-        aria-label={`${group.name}: ${group.productCount} ürünü gör`}
+        aria-label={`${group.name} ürünlerini gör veya ata`}
         onClick={() => onProducts(group)}
       >
         <b>{group.productCount}</b>
@@ -206,12 +125,12 @@ export default function GroupListRow({
       />
       <button
         type="button"
-        className="ag-icon ag-more"
-        aria-label={`${group.name} işlemleri`}
+        className="ag-icon ag-delete-trigger"
+        aria-label={`${group.name} grubunu sil`}
         disabled={busy}
-        onClick={(e) => onActions(group, e)}
+        title="Grubu sil" aria-haspopup="dialog" onClick={() => onDelete(group)}
       >
-        <MoreHorizontal size={21} />
+        <Trash2 size={18} aria-hidden />
       </button>
     </div>
   );
