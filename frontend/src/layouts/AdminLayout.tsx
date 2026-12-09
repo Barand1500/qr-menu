@@ -385,7 +385,6 @@ export default function AdminLayout() {
         <p className="text-[11px] text-white/50 uppercase tracking-[0.15em] mt-1">
           Restoran Paneli
         </p>
-        {runnerOffline && <RunnerOfflineBadge to={runnerPath} />}
       </div>
 
       <div className="px-5 mb-5">
@@ -513,17 +512,17 @@ export default function AdminLayout() {
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden">
         <header
-          className="shrink-0 z-30 px-4 sm:px-6 h-16 flex items-center gap-4"
+          className="shrink-0 z-30 px-4 sm:px-6 h-16 flex items-center gap-2 sm:gap-4"
           style={{
             background: 'var(--admin-header-bg)',
             borderBottom: '1px solid var(--admin-header-border)',
           }}
         >
-          <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
-            <span className="text-base font-bold tracking-tight" style={{ color: 'var(--admin-text)' }}>
+          {runnerOffline && <RunnerOfflineBadge to={runnerPath} />}
+          <div className="flex min-w-0 items-center lg:hidden">
+            <span className="truncate text-base font-bold tracking-tight" style={{ color: 'var(--admin-text)' }}>
               Menu QR
             </span>
-            {runnerOffline && <RunnerOfflineBadge to={runnerPath} compact />}
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">

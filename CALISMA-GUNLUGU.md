@@ -1476,3 +1476,13 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Tema ve İletişim Kartı kaydetme eylemleri alta alındı. Tema durum yazısı kaldırıldı ve geri alma simgeleştirildi. Müşteri işlemleri sekmelerle, kullanıcı işlemleri aramayla aynı satıra yerleştirildi.
 - Menü kurulumu yönetici için Başlangıç Ayarları altına taşındı. Otomatik ilk kurulum yönlendirmesi korunuyor.
 - Ön yüz tip kontrolü ve Vite derlemesi geçti. Chrome yerleşim örneğinde 320, 768 ve 1440 pikselde işlem satırları kontrol edildi. Canlı panel, gerçek yazıcı ve fiziksel telefon denenmedi.
+
+## 2026-12-09 — Varyant bağlantısı ve Runner uyarısı
+
+- Varyantlar, ürün adının altında Şefim ve Önerilen bilgilerinin yanında metin düğmesi olarak mevcut pencereyi açıyor. Runner çevrimdışı göstergesi üst çubuğun ilk simgesine taşındı.
+- Chrome yerleşim örneğinde 320, 768 ve 1440 piksel kontrolü geçti. Canlı panel ve fiziksel telefon denenmedi.
+
+## 2026-12-09 — Tema kaydetme simgesi
+
+- Kaydet, düzenleyicinin üst araç çubuğunda geri alma simgesinin yanına taşındı ve yalnızca simge olarak gösteriliyor.
+- Chrome yerleşim örneğinde 320, 768 ve 1440 pikselde iki düğme yan yana doğrulandı. Canlı panel ve fiziksel telefon denenmedi.

@@ -50,18 +50,15 @@ export function useRunnerOffline(restaurantId: number | undefined) {
 
 const title = 'Runner çevrimdışı';
 
-export function RunnerOfflineBadge({ to, compact = false }: { to: string; compact?: boolean }) {
+export function RunnerOfflineBadge({ to }: { to: string }) {
   return (
     <Link
       to={to}
       title={title}
       aria-label={title}
-      className={compact
-        ? 'lg:hidden inline-flex shrink-0 items-center justify-center size-9 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300'
-        : 'mt-3 inline-flex items-center gap-2 rounded-lg bg-amber-300/15 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-300/25'}
+      className="grid size-11 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 focus-visible:outline-2 focus-visible:outline-current dark:text-amber-300"
     >
-      <WifiOff aria-hidden="true" className="size-4 shrink-0" />
-      {!compact && title}
+      <WifiOff aria-hidden="true" className="size-5" />
     </Link>
   );
 }

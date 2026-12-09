@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Layers3, LockKeyhole, Trash2, Sparkles } from 'lucide-react';
+import { LockKeyhole, Trash2, Sparkles } from 'lucide-react';
 import ProductImageCell from '@/components/admin/ProductImageCell';
 import { formatMoney } from '@/lib/api';
 import type { Product } from './types';
@@ -140,6 +140,10 @@ export default function ProductRow({
               Önerilen
             </span>
           )}
+          <button type="button" className="ap-variants" disabled={busy} aria-haspopup="dialog"
+            aria-label={`${p.name} varyantları`} onClick={() => onVariants(p)}>
+            Varyantlar
+          </button>
         </div>
       </div>
       <div className="ap-product__price">
@@ -179,9 +183,6 @@ export default function ProductRow({
         </div>
       </div>
       <div className="ap-product__actions">
-        <button type="button" className={`ap-variants${p.optionGroups?.length ? ' has-options' : ''}`} disabled={busy} aria-haspopup="dialog" aria-label={`${p.name} seçenekleri`} title="Seçenekler" onClick={() => onVariants(p)}>
-          <Layers3 size={17} aria-hidden />
-        </button>
         {!p.sefimLocked && (
           <button
             type="button"
