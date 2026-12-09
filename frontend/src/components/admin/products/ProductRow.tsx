@@ -182,21 +182,19 @@ export default function ProductRow({
           />
         </div>
       </div>
-      <div className="ap-product__actions">
-        {!p.sefimLocked && (
-          <button
-            type="button"
-            className="ag-icon ag-delete-trigger"
-            disabled={busy}
-            aria-label={`${p.name} ürününü sil`}
-            title="Ürünü sil"
-            aria-haspopup="dialog"
-            onClick={() => onDelete(p)}
-          >
-            <Trash2 size={18} aria-hidden />
-          </button>
-        )}
-      </div>
+      {!p.sefimLocked && (
+        <button
+          type="button"
+          className="ap-product__delete"
+          disabled={busy}
+          aria-label={`${p.name} ürününü sil`}
+          title="Ürünü sil"
+          aria-haspopup="dialog"
+          onClick={() => onDelete(p)}
+        >
+          <Trash2 size={14} aria-hidden />
+        </button>
+      )}
     </article>
   );
 }
