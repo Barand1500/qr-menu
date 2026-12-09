@@ -569,7 +569,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 7px 8px;
-    padding: 10px 12px;
+    padding: 8px;
   }
   .ap-search {
     grid-column: 1;
@@ -598,7 +598,7 @@
     width: auto;
   }
   .ap-section-head {
-    padding: 22px 16px 16px;
+    padding: 12px 10px 8px;
   }
   .ap-section-head h2 {
     font-size: 23px;
@@ -607,24 +607,24 @@
     font-size: 8px;
   }
   .ap-list {
-    padding: 0 7px;
+    padding: 0 4px;
   }
   .ap-product {
-    grid-template-columns: 62px minmax(0, 1fr);
-    grid-template-areas: 'photo identity' 'photo price' 'availability availability';
-    gap: 4px 10px;
-    padding: 18px 8px 8px;
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    grid-template-areas: 'photo identity identity' 'photo price availability';
+    gap: 2px 8px;
+    padding: 8px 6px;
   }
   .ap-product__photo {
     grid-area: photo;
     align-self: start;
-    padding-top: 5px;
+    padding-top: 3px;
   }
   .ap-product__photo img,
   .ap-product__photo button > div {
-    width: 62px;
-    height: 78px;
-    border-radius: 13px;
+    width: 54px;
+    height: 66px;
+    border-radius: 10px;
   }
   .ap-product__identity {
     grid-area: identity;
@@ -639,6 +639,7 @@
   .ap-product__notes {
     gap: 4px 7px;
     font-size: 9px;
+    margin-top: 1px;
   }
   .ap-variants {
     min-height: 44px;
@@ -650,20 +651,19 @@
     text-align: start;
   }
   .ap-product__price > button {
+    max-width: 100%;
     text-align: start;
+    overflow-wrap: anywhere;
   }
   .ap-product__price strong {
-    font-size: 19px;
+    font-size: 16px;
   }
   .ap-product__price > button > small {
-    display: inline;
-    margin-inline-start: 6px;
+    display: block;
+    margin-inline-start: 0;
   }
   .ap-product__availability {
     grid-area: availability;
-    border-top: 1px dashed var(--admin-card-border);
-    margin-top: 10px;
-    padding: 3px 0;
   }
   .ap-inline input {
     font-size: 16px;
