@@ -1457,3 +1457,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Siparişler: liste + ayrıntı, düşmeyen siparişte Tekrar dene / Elle girdim. Ayarlar: ortada bölümler ve özetleri, sağda form, altta Vazgeç/Kaydet. Kasa bilgisayarı: cihaz kartı, Runner.exe indirme, eşleştirme kodu (geri sayım, kopyalama), onaylı bağlantı kesme. Bağlı değilken yalnızca Ayarlar ve Kurulum görünür.
 - Tablette sol sütun üste çip satırı olur; telefonda liste → dokununca ayrıntı, ‹ ile geri. Veri katmanı (`SefimIntegration.tsx`) değişmedi.
 - Doğrulama: tsc ve vite build temiz. Sahte API ile 375/820/1920 px'te Bekleyen, ayrıntı, koyu tema, Bağla penceresi, Tümü 2. sayfa (ayrıntı o sayfanın ilk ürününe geçiyor), Siparişler, Ayarlar + Kaydet çubuğu, Masalar, Geçmiş, Kasa bilgisayarı ve bağlı değilken kurulum kodu ekran görüntüsüyle kontrol edildi; yatay taşma yok. Gerçek Runner/Şefim ile ve fiziksel telefonda denenmedi.
+
+## 2026-12-09 — Panel tasarım son kontrolü
+
+- Son istek listesi Git geçmişiyle karşılaştırıldı. Gruplar sayfasında filtre paneli kendi simgesinin altına hizalandı ve dar ekranda araç çubuğuna sığacak şekilde sınırlandı. Mobil filtre sayacı tema metin rengini kullanıyor.
+- Ön yüz tip kontrolü ve Vite derlemesi geçti. Filtre hizası Chrome'da CSS örneğiyle 320, 768 ve 1440 pikselde doğrulandı. Canlı panel, fiziksel cihaz ve Şefim bağlantısı bu turda test edilmedi.

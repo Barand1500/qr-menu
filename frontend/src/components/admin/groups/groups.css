@@ -41,10 +41,13 @@
   overflow: visible;
 }
 .ag-toolbar {
+  --ag-toolbar-inset: 24px;
+  --ag-toolbar-gap: 14px;
+  --ag-action-size: 44px;
   position: relative;
   display: flex;
-  gap: 14px;
-  padding: 18px 24px;
+  gap: var(--ag-toolbar-gap);
+  padding: 18px var(--ag-toolbar-inset);
   align-items: center;
   border-bottom: 1px solid var(--admin-card-border);
 }
@@ -89,7 +92,7 @@
   flex-shrink: 0;
 }
 .ag-toolbar .ag-add {
-  width: 44px;
+  width: var(--ag-action-size);
   min-height: 44px;
   padding: 0;
   flex: none;
@@ -279,12 +282,13 @@
   flex-shrink: 0;
 }
 .ag-filter-panel {
+  --ag-filter-offset: calc(var(--ag-toolbar-inset) + var(--ag-action-size) + var(--ag-toolbar-gap));
   position: absolute;
   top: calc(100% - 4px);
-  right: 12px;
+  right: var(--ag-filter-offset);
   z-index: 10;
   width: 320px;
-  max-width: calc(100% - 24px);
+  max-width: calc(100% - var(--ag-filter-offset) - var(--ag-toolbar-inset));
   max-height: var(--ag-filter-space, calc(100dvh - 160px));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -602,8 +606,9 @@
     border-radius: 16px;
   }
   .ag-toolbar {
-    gap: 8px;
-    padding: 10px 12px;
+    --ag-toolbar-inset: 12px;
+    --ag-toolbar-gap: 8px;
+    padding-block: 10px;
   }
   .ag-search {
     gap: 8px;
@@ -623,7 +628,7 @@
     right: -4px;
     border-radius: 50%;
     background: var(--admin-accent);
-    color: white;
+    color: var(--admin-btn-primary-text);
     width: 17px;
     height: 17px;
     display: grid;
