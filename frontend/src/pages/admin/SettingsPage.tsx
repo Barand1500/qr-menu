@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { api, imageUrl } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { PageHeader, Spinner } from '@/components/ui';
+import { PageHeader, Select, Spinner } from '@/components/ui';
 import AdminOverlay from '@/components/admin/AdminOverlay';
 import { useImageBackground } from '@/components/admin/ImageBackgroundProvider';
 import type { ImageBackgroundMode } from '@/components/admin/ImageBackgroundRemover';
@@ -262,6 +262,7 @@ export default function SettingsPage() {
     [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<AdminToastNotice>(null);
   const [picker, setPicker] = useState<'language' | 'currency' | null>(null),
+    [defaultCurrencyCode, setDefaultCurrencyCode] = useState('TRY'),
     [catalogQuery, setCatalogQuery] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{
     kind: 'language' | 'currency';
@@ -283,6 +284,9 @@ export default function SettingsPage() {
     assistantBusy ||
     uploadingIcon ||
     translating !== null;
+  const effectiveDefaultCurrencyCode = currencies.some((currency) => currency.code === defaultCurrencyCode && currency.isActive)
+    ? defaultCurrencyCode
+    : 'TRY';
   const toast = (text: string, error = false) => setNotice({ text, error });
   const { mode: imageMode, prepare: prepareImages, setMode: setImageMode } = useImageBackground();
   async function chooseImageMode(next: ImageBackgroundMode) {
@@ -315,6 +319,7 @@ export default function SettingsPage() {
         setData(d);
         setLanguages(d.languages);
         setCurrencies(curs);
+        setDefaultCurrencyCode(d.settings.default_currency_code || 'TRY');
         setCompanyName(d.restaurant.name);
         setCompanyAbout(d.settings.company_about || '');
         aboutPage.current = parseAboutPage(
@@ -466,11 +471,13 @@ export default function SettingsPage() {
         });
         partial = true;
         await put('currencies', {
+          defaultCurrencyCode: effectiveDefaultCurrencyCode,
           currencies: currencies.map((c) => ({
             id: c.id,
             isActive: c.isActive,
           })),
         });
+        setDefaultCurrencyCode(effectiveDefaultCurrencyCode);
       }
       if (dirty.includes('menu')) {
         await put('welcome-messages', {
@@ -1063,6 +1070,24 @@ export default function SettingsPage() {
                     </button>
                   }
                 >
+                  <div className="mb-4 grid max-w-sm gap-2">
+                    <Select
+                      label="Varsayılan para birimi"
+                      value={effectiveDefaultCurrencyCode}
+                      options={currencies.filter((c) => c.isActive).map((c) => ({
+                        value: c.code,
+                        label: `${c.name} (${c.code})`,
+                      }))}
+                      aria-describedby="ast-sefim-currency-note"
+                      onChange={(event) => {
+                        setDefaultCurrencyCode(event.target.value);
+                        mark('localization');
+                      }}
+                    />
+                    <p id="ast-sefim-currency-note" className="text-sm text-[var(--admin-text-muted)]">
+                      Şefim’den yeni eklenen ürünlere uygulanır. Fiyat tutarı aynı kalır.
+                    </p>
+                  </div>
                   <div className="ast-catalog-list">
                     {[...currencies]
                       .sort((a, b) =>

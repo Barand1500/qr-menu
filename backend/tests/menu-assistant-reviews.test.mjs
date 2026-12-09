@@ -7,6 +7,7 @@ import jwt from 'jsonwebtoken';
 const backend=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),out=path.join(backend,'node_modules/.assistant-reviews-check');
 process.env.JWT_SECRET='local-test-only';process.env.UPLOAD_DIR=path.join(out,'uploads');delete process.env.GOOGLE_PLACES_API_KEY;
 const rows=new Map();let timeConfig=null;
+const currencies=[{id:1,code:'TRY',isActive:true},{id:2,code:'USD',isActive:true}];
 const tr=(name,description='')=>({tr:{name,description}});
 const group={id:1,isActive:true,i18n:tr('Burgerler')};
 let products=[
@@ -20,6 +21,12 @@ globalThis.__prisma={
  user:{findUnique:async()=>({isActive:true,restaurantId:1,role:'admin',email:'test@example.invalid'})},
  restaurant:{findUnique:async({where})=>({id:where.slug==='other'?2:1,slug:where.slug,name:'Test'})},
  language:{findFirst:async()=>({code:'tr'})},campaign:{findFirst:async()=>null},
+ currency:{
+  findUnique:async({where})=>currencies.find(c=>c.id===where.id||c.code===where.code)||null,
+  findMany:async()=>currencies,
+  update:async({where,data})=>Object.assign(currencies.find(c=>c.id===where.id),data),
+ },
+ $transaction:async(fn)=>fn(globalThis.__prisma),
  setting:{findUnique:async({where})=>{const {restaurantId,key}=where.restaurantId_key;return rows.get(restaurantId+'|'+key)||null;},
  findMany:async({where})=>where.key.in.flatMap(key=>{const row=rows.get(where.restaurantId+'|'+key);return row?[{key,value:row.value}]:[];}),
  deleteMany:async({where})=>({count:Number(rows.delete(where.restaurantId+'|'+where.key))}),
@@ -36,6 +43,11 @@ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listeni
 const auth={Authorization:'Bearer '+jwt.sign({userId:1},process.env.JWT_SECRET),'Content-Type':'application/json'};
 const req=async(p,method='GET',body)=>{const r=await fetch(base+p,{method,headers:auth,...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,headers:r.headers,data:await r.json()};};
 try{
+ assert.equal((await req('/admin/currencies','PUT',{defaultCurrencyCode:'USD',currencies:[{id:2,isActive:false}]})).status,400);
+ assert.equal(currencies[1].isActive,true);
+ assert.equal((await req('/admin/currencies','PUT',{defaultCurrencyCode:'USD'})).status,200);
+ assert.equal(rows.get('1|default_currency_code')?.value,'USD');
+ assert.equal(rows.has('2|default_currency_code'),false);
  let r=await req('/admin/reviews','PUT',{config:{manualEnabled:true,manual:[{name:'Ada',text:'Çok güzel.',rating:5}]}});assert.equal(r.status,200);
  r=await req('/menu/test/reviews');assert.equal(r.data.reviews.items.length,1);assert.equal(r.headers.get('cache-control'),'no-store');
  r=await req('/admin/reviews','PATCH',{channel:'manualEnabled',enabled:false});assert.equal(r.status,200);assert.equal(r.data.config.manual.length,1);assert.equal((await req('/menu/test/reviews')).data.reviews,null);

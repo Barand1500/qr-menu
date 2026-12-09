@@ -1433,6 +1433,11 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Ayarlar > Görsel ayarları bölümünde işletmeye ait iki ayrı varsayılan görsel yüklenebilir ve kaldırılabilir. Menü yanıtlarında kayıt görseli önceliklidir. Varsayılanlar kayıtların kalıcı görsel alanlarına yazılmaz.
 - Sunucu ve ön yüz tip kontrolleri, üretim derlemesi, Express menü ve garson testleri geçti. Varsayılanların ayrılığı, kayıt görselinin önceliği, işletme ayrımı ve kaldırma doğrulandı. Chrome’da 320, 768 ve 1440 px genişliklerde örnek verilerle yükleme ve kaldırma kontrol edildi. Canlı panel denenmedi.
 
+## 2026-12-09 — Şefim için varsayılan para birimi
+
+- Ayarlar’daki varsayılan para birimi işletme bazında kaydedilir. Yeni Şefim ürünleri bu birimi alır. Ayar yoksa veya seçilen birim pasifse ya da silinmişse TRY kullanılır. Mevcut ürünlerin para birimi ve aktarım tutarları korunur.
+- Ön yüz ve sunucu tip kontrolü, Vite derlemesi ile Şefim ve ayar HTTP testleri geçti. Chrome’da 320, 768 ve 1440 px genişliklerde varsayılan seçim, etkin birimler ve kaydetme isteği örnek verilerle doğrulandı. Canlı Şefim aktarımı denenmedi.
+
 ## 2026-12-07 — Runner sayfası baştan tasarlandı
 - Amaç: Daha sade, modern (Apple tarzı), az düğmeli ve telefonda rahat bir Runner sayfası.
 - Yapı: `components/admin/SefimIntegration.tsx` artık yalnızca veri katmanı (tipler, yardımcılar, `useSefimState`); sunucu çağrıları ve davranış değişmedi. Görünüm yeni `components/admin/runner/RunnerPanel.tsx` + `runner.css`. Eski `sefim-integration.css` silindi.

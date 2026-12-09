@@ -113,11 +113,13 @@ const db = {
   group: model('group', () => ({ isActive: true, parentId: null })),
   product: model('product', () => ({ isActive: true, optionGroups: [] })),
   currency: model('currency', () => ({ isActive: true })),
+  setting: { findUnique: async ({ where }) => where.restaurantId_key.restaurantId === 1 ? { value: 'USD' } : null },
   qrTableGroup: model('qrTableGroup'),
   sefimOrder: model('sefimOrder'),
   $transaction: async (fn) => fn(db),
 };
 tables.currency.push({ id: 1, code: 'TRY', isActive: true });
+tables.currency.push({ id: 3, code: 'USD', isActive: true });
 globalThis.__db = db;
 
 const { sefimAdminRouter, sefimBridgeRouter } = await import(pathToFileURL(out).href);
@@ -136,7 +138,7 @@ const admin = { 'x-user': '1', 'x-restaurant': '1' };
 try {
   // restoranın elle eklediği bir ürün ve grup zaten var
   tables.group.push({ id: 1, restaurantId: 1, parentId: null, sortOrder: 1, isActive: true, i18n: { tr: { name: 'İçecekler' }, en: { name: 'Drinks' } } });
-  tables.product.push({ id: 2, restaurantId: 1, groupId: 1, price: 35, sortOrder: 1, isActive: true, optionGroups: [], i18n: { tr: { name: 'Ayran', description: 'Ev yapımı' }, en: { name: 'Ayran' } }, imageUrl: '/u/ayran.jpg' });
+  tables.product.push({ id: 2, restaurantId: 1, groupId: 1, currencyId: 1, price: 35, sortOrder: 1, isActive: true, optionGroups: [], i18n: { tr: { name: 'Ayran', description: 'Ev yapımı' }, en: { name: 'Ayran' } }, imageUrl: '/u/ayran.jpg' });
 
   // 1) panel kod üretir
   assert.equal((await call('POST', '/api/admin/sefim/pair-code')).status, 401, 'giriş yapmadan kod alınamaz');
@@ -170,11 +172,13 @@ try {
   assert.equal(push.body.config.intervalSec, 60);
   const ayran = tables.product.find((p) => p.id === 2);
   assert.equal(ayran.price, 40, 'elle eklenen ayran eşleşti, fiyatı güncellendi');
+  assert.equal(ayran.currencyId, 1, 'eşleşen ürünün mevcut para birimi korunur');
   assert.equal(ayran.i18n.tr.description, 'Ev yapımı', 'açıklama korunur');
   assert.equal(ayran.imageUrl, '/u/ayran.jpg', 'fotoğraf korunur');
   assert.equal(tables.product.filter((p) => p.i18n.tr.name === 'Ayran').length, 1, 'kopya açılmaz');
   const durum = tables.product.find((p) => p.i18n.tr.name === 'Tavuk Dürüm');
   assert.equal(durum.price, 275);
+  assert.equal(durum.currencyId, 3, 'yeni Şefim ürünü işletmenin varsayılan para birimini kullanır');
   assert.equal(durum.optionGroups[0].name, 'Porsiyon');
   const durumGroup = tables.group.find((g) => g.id === durum.groupId);
   assert.equal(durumGroup.i18n.tr.name, 'Dürümler', 'yeni grup düzgün adla açılır');
@@ -299,10 +303,11 @@ try {
   assert.equal(r.status, 200);
   assert.equal(tables.product.filter((p) => p.i18n.tr.name === 'Su').length, 2, 'aynı adlı ürün olsa da yeni eklendi');
   // atlamayı geri al, sadece o ürünü uygula
+  tables.currency.find((currency) => currency.code === 'USD').isActive = false;
   await call('POST', '/api/admin/sefim/items/501', { action: 'unskip' }, admin);
   const one = await call('POST', '/api/admin/sefim/apply', { sids: ['501'] }, admin);
   assert.equal(one.body.summary.create, 1);
-  assert.ok(tables.product.some((p) => p.i18n.tr.name === 'Cola Zero'));
+  assert.equal(tables.product.find((p) => p.i18n.tr.name === 'Cola Zero')?.currencyId, 1, 'pasif varsayılan yerine TRY kullanılır');
   assert.equal((await call('POST', '/api/admin/sefim/items/999999', { action: 'link', localId: 900 }, admin)).status, 400, 'listede olmayan ürün');
   assert.equal((await call('POST', '/api/admin/sefim/items/502', { action: 'link', localId: 424242 }, admin)).status, 400, 'menüde olmayan ürüne bağlanamaz');
 

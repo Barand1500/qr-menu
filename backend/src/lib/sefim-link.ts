@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma.js';
 import { getByLang } from './i18n-json.js';
-import { ensureDefaultCurrency } from './currencies.js';
+import { getRestaurantDefaultCurrency } from './currencies.js';
 import { normalizeOptionGroups } from './product-options.js';
 import { tableCode } from './table-floor.js';
 import { recentOrders } from './sefim-orders.js';
@@ -170,7 +170,9 @@ export function applyNow(restaurantId: number, auto: boolean): Promise<{ summary
 }
 
 async function writePlan(restaurantId: number, plan: Plan) {
-  const currency = await ensureDefaultCurrency();
+  const currency = plan.ops.some((op) => op.k === 'create')
+    ? await getRestaurantDefaultCurrency(restaurantId)
+    : null;
   await prisma.$transaction(
     async (tx) => {
       const groupIds = new Map<string, number>();
@@ -215,7 +217,7 @@ async function writePlan(restaurantId: number, plan: Plan) {
             data: {
               restaurantId,
               groupId,
-              currencyId: currency.id,
+              currencyId: currency!.id,
               price: op.price,
               sortOrder: await orderIn(groupId),
               isActive: op.active,
