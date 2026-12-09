@@ -4,19 +4,13 @@ import { authRequired } from '../lib/auth.js';
 import { ensureDefaultCurrency } from '../lib/currencies.js';
 import { getGroupName, getProductField } from '../lib/i18n-json.js';
 import { prisma } from '../lib/prisma.js';
+import { imageMime } from '../lib/image-mime.js';
 
 const router = Router();
 const setupKey = 'menu_setup_finished';
 const keyFor = (restaurantId: number, key: string) => ({ restaurantId_key: { restaurantId, key } });
 const normalized = (text: string) => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 4, fields: 0 } }).array('photos', 4);
-
-function imageMime(bytes: Buffer) {
-  if (bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]))) return 'image/jpeg';
-  if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'image/png';
-  if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
-  return null;
-}
 
 function parseRows(value: unknown, draft: boolean) {
   if (!Array.isArray(value) || value.length > 150 || (!draft && value.length === 0)) return null;

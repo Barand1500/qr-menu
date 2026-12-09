@@ -1,0 +1,44 @@
+.dmi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.dmi-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  min-width: 0;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 14px;
+  background: var(--admin-card);
+}
+.dmi-preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--admin-input-bg);
+  color: var(--admin-text-muted);
+}
+.dmi-preview img { width: 100%; height: 100%; object-fit: cover; }
+.dmi-detail h3 { margin: 0; font-size: .875rem; font-weight: 650; }
+.dmi-detail p { margin: 3px 0 8px; color: var(--admin-text-muted); font-size: .75rem; }
+.dmi-actions,
+.dmi-error { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dmi-actions button { min-height: 44px; }
+.dmi-remove {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border-radius: 10px;
+  color: var(--admin-text-muted);
+}
+.dmi-remove:hover:not(:disabled) {
+  color: #dc2626;
+  background: color-mix(in srgb, #dc2626 9%, var(--admin-card));
+}
+.dmi-remove:focus-visible { outline: 2px solid var(--admin-accent); }
+.dmi-remove:disabled { opacity: .45; }

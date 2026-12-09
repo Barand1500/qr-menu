@@ -1,3 +1,4 @@
+import { loadDefaultMenuImages } from '../lib/default-menu-images.js';
 import { PRESENCE_KINDS, updatePresence, type PresenceKind } from '../lib/table-presence.js';
 import { recommendMeals, type MealHunger, type MealTaste, type MealBudget } from '../lib/menu-recommendations.js';
 import { searchMenu } from '../lib/menuSearch.js';
@@ -346,6 +347,8 @@ router.get('/:slug/products/:productId', async (req, res) => {
   if (product.isGlutenFree) legacyFeatures.push('Glutensiz');
   if (product.isDiabetic) legacyFeatures.push('Diyabetik');
 
+  const defaultImages = await loadDefaultMenuImages(restaurant.id, 'product');
+
   const images = parseProductImages(product);
   const priced = applyCampaignPrice(
     product.id,
@@ -394,7 +397,7 @@ router.get('/:slug/products/:productId', async (req, res) => {
     isDiabetic: product.isDiabetic,
     price: timePatch?.price ?? priced.price,
     currency: priced.currency,
-    imageUrl: images[0] ?? null,
+    imageUrl: images[0] ?? defaultImages.product,
     images,
     prepTimeMinutes: product.prepTimeMinutes,
     calories: product.calories,
@@ -558,6 +561,8 @@ router.get('/:slug', async (req, res) => {
     }
   }
 
+  const defaultImages = await loadDefaultMenuImages(restaurant.id, 'group');
+
   const mappedGroups = groups
     .map((g) => {
       let productCount = campaign
@@ -579,7 +584,7 @@ router.get('/:slug', async (req, res) => {
       return {
         id: g.id,
         name: getGroupName(g.i18n, activeLang),
-        imageUrl: g.imageUrl,
+        imageUrl: g.imageUrl || defaultImages.group,
         sortOrder: g.sortOrder,
         productCount,
 
@@ -682,6 +687,8 @@ router.get('/:slug/assistant-suggest', async (req, res) => {
     where: { restaurantId: restaurant.id, isActive: true, group: { isActive: true } },
     include: { group: true, currency: true },
   });
+  const defaultImages = await loadDefaultMenuImages(restaurant.id, 'product');
+
   const candidates = products
     .filter(p => !campaign || campaign.itemByProductId.has(p.id))
     .flatMap(p => {
@@ -694,7 +701,7 @@ router.get('/:slug/assistant-suggest', async (req, res) => {
       const canonical = getRawField(p.i18n, 'tr', 'name');
       return [{
         id: p.id, name, description, price: patch?.price ?? priced.price, currency: priced.currency,
-        imageUrl: parseProductImages(p)[0] ?? null, calories: p.calories,
+        imageUrl: parseProductImages(p)[0] ?? defaultImages.product, calories: p.calories,
         groupId: p.groupId, groupName: getGroupName(p.group.i18n, activeLang),
         classificationName: canonical || name,
         classificationDescription: getProductField(p.i18n, canonical ? 'tr' : activeLang, 'description') || '',
@@ -748,6 +755,8 @@ router.get('/:slug/groups/:groupId/products', async (req, res) => {
 
   await trackView(restaurant.id, 'group', groupId, sessionId, req, activeLang);
 
+  const defaultImages = await loadDefaultMenuImages(restaurant.id);
+
   function mapProduct(p: (typeof allProducts)[number]) {
     const images = parseProductImages(p);
     const priced = applyCampaignPrice(
@@ -772,7 +781,7 @@ router.get('/:slug/groups/:groupId/products', async (req, res) => {
       description: getProductField(p.i18n, activeLang, 'description'),
       price: patch?.price ?? priced.price,
       currency: priced.currency,
-      imageUrl: images[0] ?? null,
+      imageUrl: images[0] ?? defaultImages.product,
       calories: p.calories ?? null,
       isRecommended: patch?.isRecommended ?? p.isRecommended,
       allergens: getProductField(p.i18n, activeLang, 'allergens'),
@@ -803,7 +812,7 @@ router.get('/:slug/groups/:groupId/products', async (req, res) => {
     group: {
       id: group.id,
       name: getGroupName(group.i18n, activeLang),
-      imageUrl: group.imageUrl,
+      imageUrl: group.imageUrl || defaultImages.group,
     },
     campaign: campaignMeta(campaign, await loadDict(restaurant.id), lang.toLowerCase().split('-')[0]),
     products: mapped,
@@ -833,6 +842,8 @@ router.get('/:slug/popular-products', async (req, res) => {
   }
 
   const campaignFilter = campaign ? { id: { in: campaign.productIds } } : {};
+
+  const defaultImages = await loadDefaultMenuImages(restaurant.id, 'product');
 
   const timeMenu = await getTimeMenuRuntime(restaurant.id);
   const slotActive = Boolean(timeMenu.config.enabled && timeMenu.slot);
@@ -894,7 +905,7 @@ router.get('/:slug/popular-products', async (req, res) => {
         name: getProductField(p.i18n, activeLang, 'name'),
         price: patch?.price ?? priced.price,
         currency: priced.currency,
-        imageUrl: parseProductImages(p)[0] ?? null,
+        imageUrl: parseProductImages(p)[0] ?? defaultImages.product,
         calories: p.calories ?? null,
         allergens: getProductField(p.i18n, activeLang, 'allergens'),
         allergenTags: parseAllergenTags(p.allergenTags),
@@ -946,6 +957,8 @@ router.get('/:slug/search', async (req, res) => {
     include: { group: true, currency: true },
   });
 
+  const defaultImages = await loadDefaultMenuImages(restaurant.id, 'product');
+
   const timeMenu = await getTimeMenuRuntime(restaurant.id);
 
   const available = products.filter((p) => {
@@ -981,7 +994,7 @@ router.get('/:slug/search', async (req, res) => {
         name: getProductField(p.i18n, activeLang, 'name'),
         price: patch?.price ?? priced.price,
         currency: priced.currency,
-        imageUrl: parseProductImages(p)[0] ?? null,
+        imageUrl: parseProductImages(p)[0] ?? defaultImages.product,
         allergens: getProductField(p.i18n, activeLang, 'allergens'),
         allergenTags: parseAllergenTags(p.allergenTags),
         isVegan: p.isVegan,

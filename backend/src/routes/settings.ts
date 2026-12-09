@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { randomUUID } from 'node:crypto';
 import { prisma } from '../lib/prisma.js';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
 import { config } from '../config.js';
@@ -27,6 +28,8 @@ import {
 import { explainSmtpError, sendSmtpTest, sendSms } from '../lib/integration-send.js';
 import { loginMailConfigured } from '../lib/login-mail.js';
 import { IMAGE_FIT_KEY, nextImageFit, parseImageFit } from '../lib/image-fit.js';
+import { DEFAULT_MENU_IMAGE_KEYS, loadDefaultMenuImages } from '../lib/default-menu-images.js';
+import { imageMime } from '../lib/image-mime.js';
 import {
   MENU_SERVICE_ITEMS_KEY,
   MENU_TABLE_SERVICE_KEY,
@@ -100,6 +103,63 @@ const storage = multer.diskStorage({
   },
 });
 const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 } });
+const uploadDefaultImage = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 },
+}).single('image');
+
+router.get('/default-menu-images', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store').json(await loadDefaultMenuImages((await getRestaurantId(req))!));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put('/default-menu-images/:kind', (req, res, next) => {
+  uploadDefaultImage(req, res, (error) => {
+    if (error) return res.status(400).json({ message: 'En fazla 5 MB boyutunda tek görsel yükleyin.' });
+    next();
+  });
+}, async (req, res, next) => {
+  const { kind } = req.params;
+  if (kind !== 'product' && kind !== 'group') return res.sendStatus(404);
+  const mime = req.file && imageMime(req.file.buffer);
+  if (!mime || !req.file) return res.status(400).json({ message: 'JPG, PNG veya WebP görsel yükleyin.' });
+  const key = DEFAULT_MENU_IMAGE_KEYS[kind];
+  const filename = `menu-default-${randomUUID()}.${mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1]}`;
+  const filePath = path.join(uploadDir, filename);
+  const imageUrl = `/uploads/${filename}`;
+  try {
+    const restaurantId = (await getRestaurantId(req))!;
+    await fs.promises.writeFile(filePath, req.file.buffer, { flag: 'wx' });
+    try {
+      await prisma.setting.upsert({
+        where: { restaurantId_key: { restaurantId, key } },
+        create: { restaurantId, key, value: imageUrl },
+        update: { value: imageUrl },
+      });
+    } catch (error) {
+      await fs.promises.unlink(filePath).catch(() => {});
+      throw error;
+    }
+    res.json({ imageUrl });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/default-menu-images/:kind', async (req, res, next) => {
+  const { kind } = req.params;
+  if (kind !== 'product' && kind !== 'group') return res.sendStatus(404);
+  try {
+    const restaurantId = (await getRestaurantId(req))!;
+    await prisma.setting.deleteMany({ where: { restaurantId, key: DEFAULT_MENU_IMAGE_KEYS[kind] } });
+    res.json({ imageUrl: null });
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.get('/', async (req, res) => {
   const restaurantId = await getRestaurantId(req);

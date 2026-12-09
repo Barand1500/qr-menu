@@ -74,6 +74,7 @@ import {
   supportWhatsAppUrl,
 } from '@/lib/supportContact';
 import ImageFitSettings from '@/components/admin/ImageFitSettings';
+import DefaultMenuImages from '@/components/admin/DefaultMenuImages';
 import IntegrationsSettings from '@/components/admin/IntegrationsSettings';
 import '@/admin-settings.css';
 
@@ -861,6 +862,9 @@ export default function SettingsPage() {
           <fieldset className="ast-workspace" disabled={busy} key={active}>
             {active === 'images' && (
               <>
+                <Section title="Varsayılan görseller" description="Kendi görseli olmayan ürün ve gruplar için menüde gösterilir.">
+                  <DefaultMenuImages onToast={toast} />
+                </Section>
                 <ImageFitSettings onToast={toast} />
                 <Section
                   title="Görsel arka planı"
