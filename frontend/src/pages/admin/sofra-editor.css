@@ -1,10 +1,11 @@
 .sofra-editor {
   color: var(--admin-text);
 }
-.sofra-editor-save {
+.sofra-editor-actions {
   display: flex;
-  justify-content: flex-end;
-  padding-top: 12px;
+  flex: none;
+  gap: 6px;
+  margin-inline-start: auto;
 }
 .sofra-editor-toolbar {
   display: flex;
@@ -69,15 +70,16 @@
   border-radius: 8px;
   font-size: 12px;
 }
-.sofra-editor-discard {
+.sofra-editor-actions > button {
   display: grid;
   place-items: center;
-  flex: none;
   width: 44px;
   height: 44px;
+  padding: 0;
+}
+.sofra-editor-discard {
   border: 1px solid var(--admin-card-border);
   border-radius: 12px;
-  margin-inline-start: auto;
   color: var(--admin-text-muted);
 }
 .sofra-editor button:disabled {

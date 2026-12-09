@@ -439,15 +439,29 @@ export default function SofraThemePage() {
             ))}
           </select>
         </label>
-        <button
-          className="sofra-editor-discard"
-          onClick={discard}
-          disabled={!dirty || saving}
-          title="Değişiklikleri geri al"
-          aria-label="Değişiklikleri geri al"
-        >
-          <RotateCcw size={16} aria-hidden />
-        </button>
+        <div className="sofra-editor-actions">
+          <button
+            type="button"
+            className="sofra-editor-discard"
+            onClick={discard}
+            disabled={!dirty || saving}
+            title="Değişiklikleri geri al"
+            aria-label="Değişiklikleri geri al"
+          >
+            <RotateCcw size={16} aria-hidden />
+          </button>
+          <Button
+            type="button"
+            className="sofra-editor-save"
+            disabled={!dirty || saving}
+            aria-busy={saving}
+            aria-label={saving ? 'Kaydediliyor…' : 'Kaydet'}
+            title={saving ? 'Kaydediliyor…' : 'Kaydet'}
+            onClick={() => void save()}
+          >
+            <Save size={16} aria-hidden />
+          </Button>
+        </div>
       </div>
       {message && (
         <p
@@ -734,12 +748,6 @@ export default function SofraThemePage() {
             gönderilmez.
           </p>
         </aside>
-      </div>
-      <div className="sofra-editor-save">
-        <Button disabled={!dirty || saving} onClick={() => void save()}>
-          <Save size={16} aria-hidden />
-          {saving ? 'Kaydediliyor…' : 'Kaydet'}
-        </Button>
       </div>
       <input
         ref={imageRef}
