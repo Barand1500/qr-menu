@@ -1,8 +1,8 @@
 import './visibility-toggle.css';
 
 /**
- * "Menüde göster / gizle" anahtarı. Çerçeveli hap + kaydıraç: tıklanabilir olduğu açıkça belli olur.
- * Durum yalnızca renkle değil, metinle de söylenir. Her yerde aynı görünüm: "Gizle [anahtar] Göster".
+ * Menü görünürlüğünü değiştiren ortak anahtar.
+ * Varsayılan görünüm: "Gizle [anahtar] Göster".
  */
 export default function VisibilityToggle({
   checked,

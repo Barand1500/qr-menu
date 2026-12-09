@@ -6,21 +6,13 @@
   min-height: 40px;
   padding: 0 12px 0 6px;
   color: var(--admin-text-muted);
-  background: var(--admin-card);
-  border: 1.5px solid var(--admin-input-border);
-  border-radius: 999px;
+  background: transparent;
+  border: 0;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background 0.18s,
-    border-color 0.18s,
-    color 0.18s,
-    transform 0.12s;
+  transition: color 0.18s, transform 0.12s;
   -webkit-tap-highlight-color: transparent;
-}
-.vt:hover:not(:disabled) {
-  border-color: var(--admin-accent);
 }
 .vt:active:not(:disabled) {
   transform: scale(0.96);
@@ -55,8 +47,6 @@
 }
 .vt.is-on {
   color: #1f7a56;
-  background: #41927214;
-  border-color: #41927266;
 }
 [data-theme='dark'] .vt.is-on {
   color: #5fd0a0;
