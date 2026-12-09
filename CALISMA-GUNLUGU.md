@@ -1423,6 +1423,11 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Raporlarda İstatistikler başa, Fiyat Geçmişi sona alındı. Müşteri menüsünde Beslenme Tercihleri yukarı, karşılama iletişim işlemleri Öneri, Şikâyet, Yönetici sırasına taşındı.
 - Chrome’da 320, 768 ve 1440 px genişliklerde önceki mavi kaydın geçişi, renk seçimi, açık ve koyu palet ve beslenme tercihlerinin açılması kontrol edildi. Sıralama ve ana vurgu kontrastı yerelde doğrulandı.
 
+## 2026-12-09 — İletişim Formları Yönetim altında birleştirildi
+
+- Öneri, Şikâyet ve Yönetici mesajları tek sayfada kategori seçicisinden açılır. Eski panel adresleri ilgili kategoriye yönlenir. Yönetici mesajları mevcut yetki kuralına tabidir. Okuma, yanıtlama ve silme için mevcut bileşenler ile API uçları kullanılır.
+- Tip kontrolü ve üretim derlemesi geçti. Chrome’da 320, 768 ve 1440 px genişliklerde eski adresler, kategori geçişi, klavye odağı, Yönetici yetkisi ve yatay taşma örnek yanıtlarla kontrol edildi. Canlı panel denenmedi.
+
 ## 2026-12-07 — Runner sayfası baştan tasarlandı
 - Amaç: Daha sade, modern (Apple tarzı), az düğmeli ve telefonda rahat bir Runner sayfası.
 - Yapı: `components/admin/SefimIntegration.tsx` artık yalnızca veri katmanı (tipler, yardımcılar, `useSefimState`); sunucu çağrıları ve davranış değişmedi. Görünüm yeni `components/admin/runner/RunnerPanel.tsx` + `runner.css`. Eski `sefim-integration.css` silindi.

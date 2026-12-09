@@ -7,10 +7,30 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
-.asg-page :is(button, input):focus-visible,
+.asg-page :is(button, input, select):focus-visible,
 .asg-reader-sheet button:focus-visible {
   outline: 2px solid var(--admin-accent);
   outline-offset: 3px;
+}
+.asg-category {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--admin-text-muted);
+}
+.asg-category select {
+  min-height: 44px;
+  min-width: min(150px, 100%);
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 12px;
+  color: var(--admin-text);
+  background: var(--admin-card);
 }
 .asg-toolbar {
   display: flex;

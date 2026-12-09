@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, Mail, ExternalLink, ChevronDown, RotateCcw, Puzzle, Construction, LayoutDashboard, Layers, Package, Images, ScanBarcode, Languages, Cable, Palette, Gamepad2, BarChart3, Lightbulb, MessageSquareWarning, UsersRound, UserCog, Settings, IdCard, ConciergeBell } from 'lucide-react';
+import { LogOut, Mail, ExternalLink, ChevronDown, RotateCcw, Puzzle, Construction, LayoutDashboard, Layers, Package, Images, ScanBarcode, Languages, Cable, Palette, Gamepad2, BarChart3, UsersRound, UserCog, Settings, IdCard, ConciergeBell } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDemoData } from '@/contexts/DemoDataContext';
 import { api } from '@/lib/api';
@@ -24,7 +24,7 @@ import AdminPageTransition from '@/components/admin/AdminPageTransition';
 import '@/admin-tour.css';
 import '@/admin-ai.css';
 
-function buildNav(manager: boolean) {
+function buildNav() {
   const base = adminPath();
   return {
     mainNavBase: [
@@ -41,12 +41,10 @@ function buildNav(manager: boolean) {
     ],
     reportNav: [
       { to: adminPath('stats'), label: 'İstatistikler', tourId: 'nav-stats' },
-      { to: adminPath('suggestions'), label: 'Öneri Kutusu', tourId: 'nav-suggestions' },
-      { to: adminPath('complaints'), label: 'Şikayet Kutusu', tourId: 'nav-complaints' },
-      ...(manager ? [{ to: adminPath('manager-messages'), label: 'Yönetici Mesajları', tourId: 'nav-manager-messages' }] : []),
       { to: adminPath('price-history'), label: 'Fiyat Geçmişi', tourId: 'nav-price-history' },
     ],
     managementNav: [
+      { to: adminPath('iletisim-formlari'), label: 'İletişim Formları', tourId: 'nav-contact-forms' },
       { to: adminPath('customers'), label: 'Müşteriler', tourId: 'nav-customers' },
       { to: adminPath('users'), label: 'Kullanıcılar', tourId: 'nav-users' },
       { to: adminPath('settings'), label: 'Ayarlar', tourId: 'nav-settings' },
@@ -149,7 +147,7 @@ export default function AdminLayout() {
   const navRef = useRef<HTMLElement>(null);
   const navIndicatorRef = useRef<HTMLDivElement>(null);
 
-  const { mainNavBase, startupNav, reportNav, managementNav } = buildNav(user?.role === 'admin');
+  const { mainNavBase, startupNav, reportNav, managementNav } = buildNav();
   const mainNav = [
     ...mainNavBase,
     ...(isOwned('lang-pack')
@@ -173,9 +171,7 @@ export default function AdminLayout() {
     'nav-contact-card': IdCard,
     'nav-stats': BarChart3,
     'nav-price-history': BarChart3,
-    'nav-suggestions': Lightbulb,
-    'nav-complaints': MessageSquareWarning,
-    'nav-manager-messages': Mail,
+    'nav-contact-forms': Mail,
     'nav-customers': UsersRound,
     'nav-users': UserCog,
     'nav-settings': Settings,
@@ -255,11 +251,9 @@ export default function AdminLayout() {
 
   const reportsActive =
     location.pathname.startsWith(adminPath('price-history')) ||
-    location.pathname.startsWith(adminPath('stats')) ||
-    location.pathname.startsWith(adminPath('suggestions')) ||
-    location.pathname.startsWith(adminPath('complaints')) ||
-    location.pathname.startsWith(adminPath('manager-messages'));
+    location.pathname.startsWith(adminPath('stats'));
   const managementActive =
+    location.pathname.startsWith(adminPath('iletisim-formlari')) ||
     location.pathname.startsWith(adminPath('users')) ||
     location.pathname.startsWith(adminPath('settings'));
   const startupActive =

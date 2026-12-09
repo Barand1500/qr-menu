@@ -37,7 +37,12 @@ import {
 type View = { filter: 'all' | 'unread'; query: string; page: number };
 const PAGE_SIZE = 20;
 
-export default function FeedbackInbox({ kind }: { kind: FeedbackKind }) {
+export default function FeedbackInbox({ kind, canReadManager, categoryRef, onCategoryChange }: {
+  kind: FeedbackKind;
+  canReadManager: boolean;
+  categoryRef: (select: HTMLSelectElement | null) => void;
+  onCategoryChange: (kind: FeedbackKind) => void;
+}) {
   const copy = FEEDBACK_COPY[kind];
   const NoteIcon = kind === 'manager' ? Mail : kind === 'complaint' ? MessageSquareText : Lightbulb;
   const { user } = useAuth();
@@ -217,7 +222,24 @@ export default function FeedbackInbox({ kind }: { kind: FeedbackKind }) {
   ) : null;
   return (
     <div className={'asg-page asg-page--' + kind}>
-      <PageHeader title={copy.title} />
+      <PageHeader
+        title="İletişim Formları"
+        actions={
+          <label className="asg-category">
+            <span>Kategori</span>
+            <select ref={categoryRef} value={kind} disabled={busy} onChange={(event) => {
+              const value = event.target.value;
+              if (value === 'suggestion' || value === 'complaint' || (canReadManager && value === 'manager')) {
+                onCategoryChange(value);
+              }
+            }}>
+              <option value="suggestion">Öneri</option>
+              <option value="complaint">Şikâyet</option>
+              {canReadManager && <option value="manager">Yönetici</option>}
+            </select>
+          </label>
+        }
+      />
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
       <div className="asg-toolbar">
         <div className="asg-filters" aria-label={copy.filterLabel}>

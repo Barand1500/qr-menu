@@ -14,8 +14,7 @@ import BarcodePage from '@/pages/admin/BarcodePage';
 import StatsPage from '@/pages/admin/StatsPage';
 import UsersPage from '@/pages/admin/UsersPage';
 import CustomersPage from '@/pages/admin/CustomersPage';
-import ComplaintsPage from '@/pages/admin/ComplaintsPage';
-import SuggestionsPage from '@/pages/admin/SuggestionsPage';
+import ContactFormsPage from '@/pages/admin/ContactFormsPage';
 import SettingsPage from '@/pages/admin/SettingsPage';
 import GamesScreenPage from '@/pages/admin/GamesScreenPage';
 import SofraThemePage from '@/pages/admin/SofraThemePage';
@@ -43,7 +42,6 @@ import {
   fetchAndCacheAdminPath,
   getAdminPathSlug,
 } from '@/lib/adminPath';
-import ManagerMessagesPage from '@/pages/admin/ManagerMessagesPage';
 import { fetchAndCacheSiteTitle } from '@/lib/siteTitle';
 
 function LegacyMenuRedirect({ to }: { to: 'welcome' | 'home' | 'group' | 'product' }) {
@@ -79,9 +77,10 @@ function AdminRoutes({ slug }: { slug: string }) {
         <Route path="startup/theme" element={<SofraThemePage />} />
         <Route path="contact-card" element={<ContactCardAdminPage />} />
         <Route path="stats" element={<StatsPage />} />
-        <Route path="complaints" element={<ComplaintsPage />} />
-        <Route path="suggestions" element={<SuggestionsPage />} />
-        <Route path="manager-messages" element={<ManagerMessagesPage />} />
+        <Route path="iletisim-formlari" element={<ContactFormsPage />} />
+        <Route path="complaints" element={<Navigate to={`${base}/iletisim-formlari?kategori=complaint`} replace />} />
+        <Route path="suggestions" element={<Navigate to={`${base}/iletisim-formlari?kategori=suggestion`} replace />} />
+        <Route path="manager-messages" element={<Navigate to={`${base}/iletisim-formlari?kategori=manager`} replace />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="settings" element={<SettingsPage />} />
