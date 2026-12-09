@@ -362,8 +362,8 @@
   text-align: center;
 }
 .cc-qr__box {
-  width: calc(var(--u) * 150);
-  height: calc(var(--u) * 150);
+  width: calc(var(--u) * 224);
+  height: calc(var(--u) * 224);
   padding: calc(var(--u) * 8);
   background: #fff;
   border-radius: calc(var(--u) * 14);
@@ -435,8 +435,8 @@
   margin-top: 0;
 }
 .cc[data-layout='landscape'] .cc-qr__box {
-  width: calc(var(--u) * 130);
-  height: calc(var(--u) * 130);
+  width: calc(var(--u) * 190);
+  height: calc(var(--u) * 190);
 }
 .cc[data-layout='landscape'] .cc-qr {
   padding-top: calc(var(--u) * 54);
@@ -465,6 +465,23 @@
   display: grid;
   grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr));
   gap: 8px;
+}
+.cc-save-contact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--cc-accent);
+  border-radius: 14px;
+  color: var(--cc-ink);
+  background: color-mix(in srgb, var(--cc-accent) 16%, var(--cc-paper));
+  font-weight: 750;
+  text-decoration: none;
+}
+.cc-save-contact:hover {
+  background: color-mix(in srgb, var(--cc-accent) 27%, var(--cc-paper));
 }
 .cc-quick a,
 .cc-share button {

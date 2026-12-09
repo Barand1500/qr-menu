@@ -5,7 +5,10 @@ export {
   SIGNATURE_BOX,
   contactCardHasContent,
   contactCardMapUrl,
+  contactCardPhoneNumber,
+  contactCardVcf,
   contactCardWhatsappUrl,
+  formatContactCardPhone,
   normalizeContactCard,
 } from '../../../backend/src/lib/contact-card';
 export type { ContactCardConfig, ContactCardTone } from '../../../backend/src/lib/contact-card';

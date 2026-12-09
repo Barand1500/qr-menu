@@ -61,7 +61,7 @@ import { ABOUT_PAGE_KEY, parseAboutPage } from '../lib/about-page.js';
 import { REVIEWS_KEY, parseReviews } from '../lib/reviews-config.js';
 import { loadDict, translateStoryName, translateAbout, translateCampaignName, translateContact, translateOptionGroups } from '../lib/translatable.js';
 import { buildPublicReviews } from '../lib/reviews-public.js';
-import { CONTACT_CARD_KEY, contactCardHasContent, parseContactCard } from '../lib/contact-card.js';
+import { CONTACT_CARD_KEY, contactCardHasContent, contactCardVcf, parseContactCard } from '../lib/contact-card.js';
 import { activeOptionGroups, computeUnitPrice, validateSelections, type OptionSelectionInput } from '../lib/product-options.js';
 import { queueSefimOrder } from '../lib/sefim-orders.js';
 
@@ -422,6 +422,36 @@ router.get('/:slug/products/:productId', async (req, res) => {
     },
     optionGroups: translateOptionGroups(activeOptionGroups(product.optionGroups), product.id, dict, activeLang),
   });
+});
+
+router.get('/:slug/contact.vcf', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { slug: req.params.slug },
+      select: { id: true, name: true, slug: true, welcomeI18n: true },
+    });
+    if (!restaurant) return res.sendStatus(404);
+    const setting = await prisma.setting.findUnique({
+      where: { restaurantId_key: { restaurantId: restaurant.id, key: CONTACT_CARD_KEY } },
+    });
+    const card = parseContactCard(setting?.value);
+    if (!card.enabled) return res.sendStatus(404);
+    const lang = getLangCode(req).toLowerCase();
+    const [dict, sofra] = await Promise.all([
+      loadDict(restaurant.id),
+      loadSofraConfig(restaurant.id, restaurant.welcomeI18n),
+    ]);
+    const contact = contactCardVcf(translateContact(card, dict, lang), sofra.brandName || restaurant.name);
+    if (!contact) return res.sendStatus(404);
+    const filename = restaurant.slug.replace(/[^\w-]/g, '') || 'restoran';
+    res.set({
+      'Content-Type': 'text/vcard; charset=utf-8',
+      'Content-Disposition': `inline; filename="${filename}.vcf"`,
+    }).send(contact);
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.get('/:slug', async (req, res) => {

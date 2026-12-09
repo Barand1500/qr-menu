@@ -14,6 +14,7 @@ import {
   CONTACT_CARD_PALETTES,
   CONTACT_CARD_TONES,
   contactCardHasContent,
+  formatContactCardPhone,
   normalizeContactCard,
   type ContactCardConfig,
 } from '@/lib/contactCard';
@@ -118,7 +119,7 @@ export default function ContactCardAdminPage() {
     );
   }
 
-  const phoneLike = { inputMode: 'tel' as const, autoComplete: 'off', maxLength: 30 };
+  const phoneLike = { type: 'tel', inputMode: 'tel' as const, autoComplete: 'off', maxLength: 30, placeholder: '+90 532 123 45 67' };
 
   const cardPreview = (layout: ContactCardLayout) => (
     <ContactCardView
@@ -199,8 +200,8 @@ export default function ContactCardAdminPage() {
           <section className="ccp__panel">
             <h2>İletişim</h2>
             <div className="ccp__row">
-              <Input label="Telefon" value={card.phone} {...phoneLike} onChange={(e) => set('phone', e.target.value)} />
-              <Input label="WhatsApp" value={card.whatsapp} {...phoneLike} onChange={(e) => set('whatsapp', e.target.value)} />
+              <Input label="Telefon" value={card.phone} {...phoneLike} onChange={(e) => set('phone', e.target.value)} onBlur={(e) => set('phone', formatContactCardPhone(e.currentTarget.value))} />
+              <Input label="WhatsApp" value={card.whatsapp} {...phoneLike} onChange={(e) => set('whatsapp', e.target.value)} onBlur={(e) => set('whatsapp', formatContactCardPhone(e.currentTarget.value))} />
             </div>
             <div className="ccp__row">
               <Input label="E-posta" type="email" value={card.email} maxLength={120} onChange={(e) => set('email', e.target.value)} />

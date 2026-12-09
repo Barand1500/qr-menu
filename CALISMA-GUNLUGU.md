@@ -1438,6 +1438,11 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Ayarlar’daki varsayılan para birimi işletme bazında kaydedilir. Yeni Şefim ürünleri bu birimi alır. Ayar yoksa veya seçilen birim pasifse ya da silinmişse TRY kullanılır. Mevcut ürünlerin para birimi ve aktarım tutarları korunur.
 - Ön yüz ve sunucu tip kontrolü, Vite derlemesi ile Şefim ve ayar HTTP testleri geçti. Chrome’da 320, 768 ve 1440 px genişliklerde varsayılan seçim, etkin birimler ve kaydetme isteği örnek verilerle doğrulandı. Canlı Şefim aktarımı denenmedi.
 
+## 2026-12-09 — İletişim Kartı rehber kaydı
+
+- Rehbere kaydet düğmesi işletmenin VCF dosyasını açar. Kartın arkasındaki QR, kişi bilgileri varsa vCard içerir. Telefon ve WhatsApp alanları odak çıkışında biçimlenir. VCF telefon, e-posta ve adresi ayrı alanlara koyar. Kapalı kartların dosyası sunulmaz.
+- Ön yüz ve sunucu tip kontrolleri, Vite derlemesi, vCard biçimi ve Express testleri geçti. Chrome’da 320, 768 ve 1440 px genişliklerde QR matrisi gösterim boyutunda okunarak telefon, e-posta, adres ve Türkçe karakterler kontrol edildi. Fiziksel iPhone ve Android’de kişi içe aktarma denenmedi.
+
 ## 2026-12-07 — Runner sayfası baştan tasarlandı
 - Amaç: Daha sade, modern (Apple tarzı), az düğmeli ve telefonda rahat bir Runner sayfası.
 - Yapı: `components/admin/SefimIntegration.tsx` artık yalnızca veri katmanı (tipler, yardımcılar, `useSefimState`); sunucu çağrıları ve davranış değişmedi. Görünüm yeni `components/admin/runner/RunnerPanel.tsx` + `runner.css`. Eski `sefim-integration.css` silindi.

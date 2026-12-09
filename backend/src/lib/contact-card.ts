@@ -172,11 +172,68 @@ export function contactCardMapUrl(
   return '';
 }
 
-/** WhatsApp bağlantısı: yalnızca rakamlar; 0 ile başlayan Türkiye numarası 90'a çevrilir. */
+export function contactCardPhoneNumber(value: string): string {
+  const input = value.trim();
+  const digits = input.replace(/\D/g, '');
+  if (!input.startsWith('+') && /^444\d{4}$/.test(digits)) return digits;
+  let international = input.startsWith('+') ? digits : digits.startsWith('00') ? digits.slice(2) : '';
+  if (!international && /^90[1-9]\d{9}$/.test(digits)) international = digits;
+  if (!international && /^0?[1-9]\d{9}$/.test(digits)) international = `90${digits.replace(/^0/, '')}`;
+  if (/^900[1-9]\d{9}$/.test(international)) international = `90${international.slice(3)}`;
+  return /^[1-9]\d{6,14}$/.test(international) ? `+${international}` : '';
+}
+
+export function formatContactCardPhone(value: string): string {
+  const number = contactCardPhoneNumber(value);
+  if (!number) return value.trim();
+  return number.replace(/^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/, '+90 $1 $2 $3 $4');
+}
+
 export function contactCardWhatsappUrl(value: string): string {
-  let digits = value.replace(/\D/g, '');
-  if (!digits) return '';
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  else if (digits.startsWith('0')) digits = `90${digits.slice(1)}`;
-  return `https://wa.me/${digits}`;
+  const number = contactCardPhoneNumber(value);
+  return number.startsWith('+') ? `https://wa.me/${number.slice(1)}` : '';
+}
+
+const vCardText = (value: string) => value
+  .replace(/\\/g, '\\\\')
+  .replace(/\r\n|[\r\n]/g, '\\n')
+  .replace(/([,;])/g, '\\$1');
+const vCardEncoder = new TextEncoder();
+
+function foldVCardLine(line: string) {
+  let width = 0;
+  let folded = '';
+  for (const character of line) {
+    const size = vCardEncoder.encode(character).length;
+    if (width + size > 75) {
+      folded += '\r\n ';
+      width = 1;
+    }
+    folded += character;
+    width += size;
+  }
+  return folded;
+}
+
+export function contactCardVcf(card: ContactCardConfig, restaurantName: string): string | null {
+  const phoneNumber = contactCardPhoneNumber(card.phone);
+  const whatsapp = contactCardPhoneNumber(card.whatsapp);
+  const address = card.address || card.placeLabel;
+  if (!(phoneNumber || whatsapp || card.email || address || card.website)) return null;
+
+  const name = vCardText(restaurantName.trim() || 'Restoran');
+  return [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    `FN:${name}`,
+    `N:${name};;;;`,
+    `ORG:${name}`,
+    phoneNumber && `TEL;TYPE=WORK,VOICE:${phoneNumber}`,
+    whatsapp && whatsapp !== phoneNumber && `TEL;TYPE=WORK,CELL:${whatsapp}`,
+    card.email && `EMAIL;TYPE=INTERNET,WORK:${vCardText(card.email)}`,
+    address && `ADR;TYPE=WORK:;;${vCardText(address)};;;;`,
+    card.website && `URL:${card.website}`,
+    'END:VCARD',
+  ].filter((line): line is string => typeof line === 'string' && line.length > 0)
+    .map(foldVCardLine).join('\r\n') + '\r\n';
 }

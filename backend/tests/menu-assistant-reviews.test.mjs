@@ -43,6 +43,16 @@ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listeni
 const auth={Authorization:'Bearer '+jwt.sign({userId:1},process.env.JWT_SECRET),'Content-Type':'application/json'};
 const req=async(p,method='GET',body)=>{const r=await fetch(base+p,{method,headers:auth,...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,headers:r.headers,data:await r.json()};};
 try{
+ const contactUrl=base+'/menu/test/contact.vcf';
+ assert.equal((await fetch(contactUrl)).status,404);
+ rows.set('1|contact_card',{value:JSON.stringify({enabled:true,phone:'0532 111 22 33',email:'info@example.test',address:'Merkez Mah. 20'})});
+ const vcfResponse=await fetch(contactUrl);
+ assert.equal(vcfResponse.status,200);
+ assert.match(vcfResponse.headers.get('content-type'),/^text\/vcard; charset=utf-8$/i);
+ assert.match(vcfResponse.headers.get('content-disposition'),/inline; filename="test.vcf"/);
+ assert.equal(vcfResponse.headers.get('cache-control'),'no-store');
+ assert.match(await vcfResponse.text(),/^TEL;TYPE=WORK,VOICE:\+905321112233\r?$/m);
+ assert.equal((await fetch(base+'/menu/other/contact.vcf')).status,404);
  assert.equal((await req('/admin/currencies','PUT',{defaultCurrencyCode:'USD',currencies:[{id:2,isActive:false}]})).status,400);
  assert.equal(currencies[1].isActive,true);
  assert.equal((await req('/admin/currencies','PUT',{defaultCurrencyCode:'USD'})).status,200);

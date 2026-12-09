@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type PointerEvent as ReactPointerEvent } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Check, Mail, MapPin, MessageCircle, Phone, RotateCw, Share2, Download } from 'lucide-react';
+import { Check, Mail, MapPin, MessageCircle, Phone, RotateCw, Share2, Download, UserRoundPlus } from 'lucide-react';
 import { imageUrl } from '@/lib/api';
 import {
   CONTACT_CARD_PALETTES,
   cardNumber,
   contactCardMapUrl,
+  contactCardPhoneNumber,
+  contactCardVcf,
   contactCardWhatsappUrl,
+  formatContactCardPhone,
   signatureTimeline,
   type ContactCardConfig,
 } from '@/lib/contactCard';
@@ -26,8 +29,8 @@ export type ContactCardField = { key: string; label: string; value: string; sub?
 /** Kartta görünen alanlar: boş olanlar hiç gösterilmez. */
 export function contactCardFields(card: ContactCardConfig, t: ContactCardCopy): ContactCardField[] {
   const rows: ContactCardField[] = [
-    { key: 'phone', label: t.phone, value: card.phone },
-    { key: 'whatsapp', label: t.whatsapp, value: card.whatsapp },
+    { key: 'phone', label: t.phone, value: formatContactCardPhone(card.phone) },
+    { key: 'whatsapp', label: t.whatsapp, value: formatContactCardPhone(card.whatsapp) },
     { key: 'email', label: t.email, value: card.email },
     { key: 'web', label: t.web, value: card.website.replace(/^https?:\/\//, '').replace(/\/$/, '') },
     { key: 'address', label: t.address, value: card.address || card.placeLabel },
@@ -46,7 +49,7 @@ type Props = {
   layout: ContactCardLayout;
   /** Kaydet / Paylaş / Ara düğmeleri (yönetim önizlemesinde kapalı) */
   actions?: boolean;
-  /** Menü adresi (arka yüzdeki QR) */
+  /** Menü adresi, iletişim verisi olmayan kartın QR hedefi */
   menuUrl: string;
   /** Paylaşılan bağlantı (doğrudan iletişim kartını açar); yoksa menuUrl */
   shareUrl?: string;
@@ -57,6 +60,10 @@ export default function ContactCardView({ card, restaurant, lang = 'tr', layout,
   const t = contactCardCopy(lang);
   const palette = CONTACT_CARD_PALETTES[card.tone];
   const fields = useMemo(() => contactCardFields(card, t), [card, t]);
+  const vcf = useMemo(() => contactCardVcf(card, restaurant.name), [card, restaurant.name]);
+  const vcfUrl = vcf && restaurant.slug
+    ? `${import.meta.env.VITE_API_URL || ''}/api/menu/${encodeURIComponent(restaurant.slug)}/contact.vcf?lang=${encodeURIComponent(lang)}`
+    : '';
   const [flipped, setFlipped] = useState(false);
   const [playKey, setPlayKey] = useState(0);
   const [status, setStatus] = useState<'' | 'save' | 'share' | 'copy' | 'fail'>('');
@@ -194,7 +201,8 @@ export default function ContactCardView({ card, restaurant, lang = 'tr', layout,
 
   const mapUrl = contactCardMapUrl(card);
   const whatsappUrl = contactCardWhatsappUrl(card.whatsapp);
-  const phoneHref = card.phone ? `tel:${card.phone.replace(/[^\d+]/g, '')}` : '';
+  const phoneNumber = contactCardPhoneNumber(card.phone);
+  const phoneHref = phoneNumber ? `tel:${phoneNumber}` : '';
   const quick = [
     phoneHref && { key: 'call', href: phoneHref, label: t.call, icon: <Phone size={18} /> },
     whatsappUrl && { key: 'wa', href: whatsappUrl, label: t.write, icon: <MessageCircle size={18} /> },
@@ -301,9 +309,9 @@ export default function ContactCardView({ card, restaurant, lang = 'tr', layout,
                   <span className="cc-stripe" aria-hidden="true" />
                   <div className="cc-qr">
                     <div className="cc-qr__box">
-                      <QRCodeSVG value={menuUrl} size={256} level="M" marginSize={2} fgColor="#161210" bgColor="#ffffff" />
+                      <QRCodeSVG value={vcf || menuUrl} title={vcf ? t.contactQr : t.backTitle} size={256} level="M" marginSize={4} fgColor="#161210" bgColor="#ffffff" />
                     </div>
-                    <p>{t.backTitle}</p>
+                    <p>{vcf ? t.contactQr : t.backTitle}</p>
                     <strong>{restaurant.name}</strong>
                   </div>
                   <i className="cc-glare" aria-hidden="true" />
@@ -319,6 +327,11 @@ export default function ContactCardView({ card, restaurant, lang = 'tr', layout,
 
         {actions ? (
           <div className="cc-actions">
+            {vcfUrl && (
+              <a className="cc-save-contact" href={vcfUrl}>
+                <UserRoundPlus size={19} aria-hidden /> {t.saveContact}
+              </a>
+            )}
             {quick.length ? (
               <div className="cc-quick" style={{ ['--n' as string]: quick.length }}>
                 {quick.map((q) => (
