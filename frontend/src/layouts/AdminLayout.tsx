@@ -40,11 +40,11 @@ function buildNav(manager: boolean) {
       { to: adminPath('startup', 'games'), label: 'Oyun Ekranı', tourId: 'nav-games-screen' },
     ],
     reportNav: [
-      { to: adminPath('price-history'), label: 'Fiyat Geçmişi', tourId: 'nav-price-history' },
       { to: adminPath('stats'), label: 'İstatistikler', tourId: 'nav-stats' },
       { to: adminPath('suggestions'), label: 'Öneri Kutusu', tourId: 'nav-suggestions' },
       { to: adminPath('complaints'), label: 'Şikayet Kutusu', tourId: 'nav-complaints' },
       ...(manager ? [{ to: adminPath('manager-messages'), label: 'Yönetici Mesajları', tourId: 'nav-manager-messages' }] : []),
+      { to: adminPath('price-history'), label: 'Fiyat Geçmişi', tourId: 'nav-price-history' },
     ],
     managementNav: [
       { to: adminPath('customers'), label: 'Müşteriler', tourId: 'nav-customers' },

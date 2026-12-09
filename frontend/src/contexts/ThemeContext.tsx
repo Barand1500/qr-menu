@@ -3,7 +3,7 @@ import { morphAdminAccent, clearAdminAccentInlineVars } from '@/lib/adminAccentM
 
 export type ThemeMode = 'light' | 'dark';
 
-export type AdminAccentId = 'blue' | 'emerald' | 'violet';
+export type AdminAccentId = 'orange' | 'blue' | 'emerald' | 'violet';
 
 export const ADMIN_ACCENT_OPTIONS: {
   id: AdminAccentId;
@@ -11,6 +11,7 @@ export const ADMIN_ACCENT_OPTIONS: {
   /** Combobox önizleme rengi */
   swatch: string;
 }[] = [
+  { id: 'orange', label: 'Turuncu', swatch: '#c2410c' },
   { id: 'blue', label: 'Mavi', swatch: '#2563eb' },
   { id: 'emerald', label: 'Yeşil', swatch: '#059669' },
   { id: 'violet', label: 'Mor', swatch: '#7c3aed' },
@@ -27,12 +28,12 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | null>(null);
 
 const THEME_KEY = 'menu_qr_theme';
-const ACCENT_KEY = 'menu_qr_admin_accent';
+// The new default applies once to browsers with an earlier palette selection.
+const ACCENT_KEY = 'menu_qr_admin_accent_v2';
 
 function readAccent(): AdminAccentId {
   const raw = localStorage.getItem(ACCENT_KEY);
-  if (raw === 'emerald' || raw === 'violet' || raw === 'blue') return raw;
-  return 'blue';
+  return ADMIN_ACCENT_OPTIONS.find(({ id }) => id === raw)?.id ?? 'orange';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

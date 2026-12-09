@@ -244,6 +244,20 @@ export default function SahneMore({
                   <p className="sh-interlude__eyebrow">
                     {en ? 'WHERE TO?' : 'NEREYE BAKALIM?'}
                   </p>
+                  {onDietaryPrefsChange && (
+                    <button
+                      className="sh-interlude__tool sh-interlude__tool--preferences"
+                      onClick={(e) => utility('preferences', e.currentTarget)}
+                    >
+                      <Leaf size={18} />
+                      <span>{ui.sideTitle}</span>
+                      {prefCount > 0 ? (
+                        <b>{prefCount}</b>
+                      ) : (
+                        <ArrowUpRight size={15} />
+                      )}
+                    </button>
+                  )}
                   <button
                     className="sh-interlude__nav"
                     onClick={() => navigate('home')}
@@ -494,26 +508,6 @@ export default function SahneMore({
                 <Star size={18} />
                 <span>{reviewsCopy(activeLang).title}</span>
                 {reviews.rating !== null ? <b>{formatRating(reviews.rating, activeLang)}</b> : <ArrowUpRight size={15} />}
-              </button>
-            )}
-            {onDietaryPrefsChange && (
-              <button
-                className={`sh-interlude__tool ${view === 'preferences' ? 'is-active' : ''}`}
-                onClick={(e) =>
-                  utility(
-                    view === 'preferences' ? 'explore' : 'preferences',
-                    e.currentTarget,
-                  )
-                }
-                aria-expanded={view === 'preferences'}
-              >
-                <Leaf size={18} />
-                <span>{ui.sideTitle}</span>
-                {prefCount > 0 ? (
-                  <b>{prefCount}</b>
-                ) : (
-                  <ArrowUpRight size={15} />
-                )}
               </button>
             )}
           </div>

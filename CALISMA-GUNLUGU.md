@@ -1417,6 +1417,12 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Ürünlerde tek seçenek ikonu mevcut varyant penceresini açar. Ürün ve vitrin satırlarında silme doğrudan mevcut onayı açar. Şefim kilitli ürünlerde silme gösterilmez.
 - Tip kontrolü ve üretim derlemesi geçti. Chrome’da örnek verilerle üç ekranın 320, 768 ve 1440 px genişliklerinde ilgili düğmeler, pencereler, yatay taşma ve onaydan önce silme isteği çıkmaması kontrol edildi. Fiziksel telefon ve canlı panel denenmedi.
 
+## 2026-12-09 — Turuncu panel ve menü sıralamaları
+
+- Turuncu panelde ilk seçenek ve varsayılan oldu. Önceki yerel renk seçimleri bir kez turuncuya geçer, yeni seçimler normal şekilde saklanır. Gece modu koyu yüzeylerde turuncu vurgu kullanır.
+- Raporlarda İstatistikler başa, Fiyat Geçmişi sona alındı. Müşteri menüsünde Beslenme Tercihleri yukarı, karşılama iletişim işlemleri Öneri, Şikâyet, Yönetici sırasına taşındı.
+- Chrome’da 320, 768 ve 1440 px genişliklerde önceki mavi kaydın geçişi, renk seçimi, açık ve koyu palet ve beslenme tercihlerinin açılması kontrol edildi. Sıralama ve ana vurgu kontrastı yerelde doğrulandı.
+
 ## 2026-12-07 — Runner sayfası baştan tasarlandı
 - Amaç: Daha sade, modern (Apple tarzı), az düğmeli ve telefonda rahat bir Runner sayfası.
 - Yapı: `components/admin/SefimIntegration.tsx` artık yalnızca veri katmanı (tipler, yardımcılar, `useSefimState`); sunucu çağrıları ve davranış değişmedi. Görünüm yeni `components/admin/runner/RunnerPanel.tsx` + `runner.css`. Eski `sefim-integration.css` silindi.

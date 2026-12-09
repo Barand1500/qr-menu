@@ -426,11 +426,6 @@ function PublicWelcomePageInner({
           entering={entering}
           tableLabel={tableText}
           actions={[
-            ...(managerContact.enabled ? [{
-              id: 'manager', icon: <Mail size={16} aria-hidden/>,
-              label: selectedLang.startsWith('tr') ? 'Yöneticiye yaz' : 'Write to manager',
-              onClick: () => setManagerOpen(true),
-            }] : []),
             {
               id: 'prefs',
               icon: <Salad size={16} aria-hidden />,
@@ -449,6 +444,11 @@ function PublicWelcomePageInner({
               label: selectedLang === 'en' ? 'Complaint Box' : 'Şikayet Kutusu',
               onClick: () => setComplaintOpen(true),
             },
+            ...(managerContact.enabled ? [{
+              id: 'manager', icon: <Mail size={16} aria-hidden/>,
+              label: selectedLang.startsWith('tr') ? 'Yöneticiye yaz' : 'Write to manager',
+              onClick: () => setManagerOpen(true),
+            }] : []),
           ]}
           music={
             data.welcomeMusicUrl

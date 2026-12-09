@@ -6,7 +6,7 @@
   --font-sans: "Inter", system-ui, sans-serif;
 }
 
-/* Gündüz modu — beyaz + vurgu (varsayılan mavi) */
+/* Gündüz modu — beyaz + vurgu (varsayılan turuncu) */
 :root,
 [data-theme="light"] {
   --admin-bg: #eef1f6;
@@ -15,22 +15,22 @@
   --admin-text: #0f172a;
   --admin-text-muted: #64748b;
   --admin-text-subtle: #94a3b8;
-  --admin-accent: #2563eb;
-  --admin-accent-hover: #1d4ed8;
-  --admin-accent-soft: #dbeafe;
-  --admin-accent-text: #1e40af;
-  --admin-sidebar: #1a73e8;
-  --admin-sidebar-dark: #1557b0;
+  --admin-accent: #c2410c;
+  --admin-accent-hover: #9a3412;
+  --admin-accent-soft: #ffedd5;
+  --admin-accent-text: #9a3412;
+  --admin-sidebar: #ae370c;
+  --admin-sidebar-dark: #7c2d12;
   --admin-sidebar-text: rgba(255, 255, 255, 0.78);
   --admin-sidebar-active-bg: #ffffff;
-  --admin-sidebar-active-text: #1a56c4;
+  --admin-sidebar-active-text: #9a3412;
   --admin-header-bg: #ffffff;
   --admin-header-border: #e2e8f0;
   --admin-input-bg: #f8fafc;
   --admin-input-border: #e2e8f0;
   --admin-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
   --admin-chart-secondary: #f59e0b;
-  --admin-badge: #2563eb;
+  --admin-badge: #c2410c;
   --admin-btn-primary-text: #ffffff;
 }
 
@@ -42,14 +42,14 @@
   --admin-text: #f5f5f5;
   --admin-text-muted: #a3a3a3;
   --admin-text-subtle: #737373;
-  --admin-accent: #60a5fa;
-  --admin-accent-hover: #3b82f6;
-  --admin-accent-soft: rgba(96, 165, 250, 0.15);
-  --admin-accent-text: #93c5fd;
+  --admin-accent: #fb923c;
+  --admin-accent-hover: #f97316;
+  --admin-accent-soft: rgba(251, 146, 60, 0.15);
+  --admin-accent-text: #fdba74;
   --admin-sidebar: #141414;
   --admin-sidebar-dark: #0a0a0a;
   --admin-sidebar-text: rgba(255, 255, 255, 0.72);
-  --admin-sidebar-active-bg: #60a5fa;
+  --admin-sidebar-active-bg: #fb923c;
   --admin-sidebar-active-text: #0c0c0c;
   --admin-header-bg: #111111;
   --admin-header-border: #2a2a2a;
@@ -57,7 +57,7 @@
   --admin-input-border: #333333;
   --admin-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   --admin-chart-secondary: #fbbf24;
-  --admin-badge: #60a5fa;
+  --admin-badge: #fb923c;
   --admin-btn-primary-text: #0c0c0c;
 }
 

@@ -16,6 +16,18 @@ export type AccentPalette = {
 
 export const ADMIN_ACCENT_PALETTES: Record<ThemeMode, Record<AdminAccentId, AccentPalette>> = {
   light: {
+    orange: {
+      accent: '#c2410c',
+      hover: '#9a3412',
+      soft: '#ffedd5',
+      text: '#9a3412',
+      sidebar: '#ae370c',
+      sidebarDark: '#7c2d12',
+      sidebarActiveBg: '#ffffff',
+      sidebarActiveText: '#9a3412',
+      badge: '#c2410c',
+      btnText: '#ffffff',
+    },
     blue: {
       accent: '#2563eb',
       hover: '#1d4ed8',
@@ -54,6 +66,18 @@ export const ADMIN_ACCENT_PALETTES: Record<ThemeMode, Record<AdminAccentId, Acce
     },
   },
   dark: {
+    orange: {
+      accent: '#fb923c',
+      hover: '#f97316',
+      soft: 'rgba(251, 146, 60, 0.15)',
+      text: '#fdba74',
+      sidebar: '#141414',
+      sidebarDark: '#0a0a0a',
+      sidebarActiveBg: '#fb923c',
+      sidebarActiveText: '#0c0c0c',
+      badge: '#fb923c',
+      btnText: '#0c0c0c',
+    },
     blue: {
       accent: '#60a5fa',
       hover: '#3b82f6',

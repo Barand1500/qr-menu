@@ -8,10 +8,10 @@
     <script>
       (function () {
         try {
-          var a = localStorage.getItem('menu_qr_admin_accent');
+          var a = localStorage.getItem('menu_qr_admin_accent_v2');
           document.documentElement.setAttribute(
             'data-accent',
-            a === 'emerald' || a === 'violet' || a === 'blue' ? a : 'blue'
+            a === 'emerald' || a === 'violet' || a === 'blue' ? a : 'orange'
           );
           var t = localStorage.getItem('menu_qr_theme');
           if (t === 'dark' || t === 'light') {

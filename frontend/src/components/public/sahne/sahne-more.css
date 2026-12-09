@@ -475,6 +475,11 @@
 .sh-interlude__tool > svg {
   flex-shrink: 0;
 }
+.sh-interlude__tool--preferences {
+  max-width: 100%;
+  margin-block-end: 8px;
+  text-align: start;
+}
 .sh-interlude__tool > b {
   display: grid;
   place-items: center;
