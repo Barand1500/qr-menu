@@ -56,7 +56,9 @@
   line-height: 1.4;
 }
 .ccp__save {
-  min-height: 40px;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
 }
 
 /* renk seçimi */
@@ -280,13 +282,6 @@
 /* Girdi kutuları boşlukları kendi ızgarasıyla verir */
 .ccp__panel .float-field {
   margin: 0;
-}
-
-/* Telefonda Kaydet altta sabit çubukta; başlıkta tekrar etmesin */
-@media (max-width: 1099px) {
-  .ccp__save {
-    display: none;
-  }
 }
 
 /* konum seçici */

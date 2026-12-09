@@ -865,41 +865,37 @@ export default function BarcodePage() {
         onClose={() => setNotice(null)}
         className="bq-toast"
       />
-      <header className="bq-head">
-        <PageHeading title="Barkod Yazdır" />
+      <PageHeading title="Barkod Yazdır" />
+      <div className="bq-toolbar">
+        <div
+          className="bq-modes"
+          role="group"
+          aria-label="Barkod türü"
+          style={{ '--i': modeIndex, '--n': MODES.length } as React.CSSProperties}
+        >
+          <i className="bq-modes__pill" aria-hidden="true" />
+          {MODES.map((m) => (
+            <button
+              type="button"
+              key={m.id}
+              aria-pressed={mode === m.id}
+              onClick={() => setMode(m.id)}
+            >
+              <m.Icon size={18} />
+              <span>{narrow ? m.short : m.label}</span>
+              {m.premium && locked && (
+                <Lock size={13} aria-label="QR paketi gerekli" />
+              )}
+            </button>
+          ))}
+        </div>
         {narrow && spec && !locked && !lockedMode && colorControl}
         {!narrow && (
-          <button
-            type="button"
-            className="bq-primary"
-            disabled={!spec}
-            onClick={() => setPrintOpen(true)}
-          >
-            <Printer size={18} /> {printLabel}
+          <button type="button" className="bq-primary bq-toolbar__print" disabled={!spec}
+            aria-label={printLabel} title={printLabel} onClick={() => setPrintOpen(true)}>
+            <Printer size={18} aria-hidden />
           </button>
         )}
-      </header>
-      <div
-        className="bq-modes"
-        role="group"
-        aria-label="Barkod türü"
-        style={{ '--i': modeIndex, '--n': MODES.length } as React.CSSProperties}
-      >
-        <i className="bq-modes__pill" aria-hidden="true" />
-        {MODES.map((m) => (
-          <button
-            type="button"
-            key={m.id}
-            aria-pressed={mode === m.id}
-            onClick={() => setMode(m.id)}
-          >
-            <m.Icon size={18} />
-            <span>{narrow ? m.short : m.label}</span>
-            {m.premium && locked && (
-              <Lock size={13} aria-label="QR paketi gerekli" />
-            )}
-          </button>
-        ))}
       </div>
       {lockedMode ? (
         <Upsell what={upsellWhat} />

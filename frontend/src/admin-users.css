@@ -1,4 +1,4 @@
-﻿/* Ekip erişimi. Dar ekranlarda satırlar iletişim kartlarına dönüşür. */
+/* Ekip erişimi. Dar ekranlarda satırlar iletişim kartlarına dönüşür. */
 .au-page {
   color: var(--admin-text);
   min-width: 0;
@@ -64,15 +64,18 @@
   padding: 20px 24px;
   border-bottom: 1px solid var(--admin-card-border);
 }
-.au-toolbar > span {
+.au-toolbar-actions {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--admin-text-muted);
-  font-size: 11px;
-  white-space: nowrap;
+  flex: none;
+  gap: 6px;
+}
+.au-toolbar-actions .au-button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
 }
 .au-search {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -641,9 +644,7 @@
 @media (max-width: 767px) {
   .au-toolbar {
     padding: 16px;
-  }
-  .au-toolbar > span {
-    display: none;
+    gap: 8px;
   }
   .au-search {
     width: 100%;
@@ -752,17 +753,5 @@
   .au-settings * {
     animation: none !important;
     transition: none !important;
-  }
-}
-
-.au-heading-actions {
-  display: flex;
-  gap: 8px;
-}
-@media (max-width: 767px) {
-  .au-heading-actions .au-button {
-    font-size: 11px;
-    padding-inline: 11px;
-    gap: 7px;
   }
 }

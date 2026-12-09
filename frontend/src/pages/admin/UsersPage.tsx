@@ -345,23 +345,7 @@ export default function UsersPage() {
 
   return (
     <div className="au-page">
-      <PageHeader
-        title="Kullanıcılar"
-        actions={
-          <div className="au-heading-actions">
-            <button className="au-button" onClick={() => setSettingsOpen(true)}>
-              <Settings2 size={17} /> Panel ayarları
-            </button>
-            <button
-              className="au-button is-primary"
-              disabled={saving || toggling !== null}
-              onClick={() => openUser()}
-            >
-              <Plus size={18} /> Kullanıcı ekle
-            </button>
-          </div>
-        }
-      />
+      <PageHeader title="Kullanıcılar" />
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
       <section className="au-directory" aria-label="Kullanıcı listesi">
         <div className="au-toolbar">
@@ -375,9 +359,15 @@ export default function UsersPage() {
               onChange={(e) => setSearchDraft(e.target.value)}
             />
           </label>
-          <span>
-            <UsersRound size={16} /> Ekip erişimi
-          </span>
+          <div className="au-toolbar-actions">
+            <button type="button" className="au-button" title="Panel ayarları" aria-label="Panel ayarları" onClick={() => setSettingsOpen(true)}>
+              <Settings2 size={17} aria-hidden />
+            </button>
+            <button type="button" className="au-button is-primary" title="Kullanıcı ekle" aria-label="Kullanıcı ekle"
+              disabled={saving || toggling !== null} onClick={() => openUser()}>
+              <Plus size={18} aria-hidden />
+            </button>
+          </div>
         </div>
         <div className="au-column-head" aria-hidden="true">
           <span>Kullanıcı</span>

@@ -153,7 +153,10 @@ export default function AdminLayout() {
   const navRef = useRef<HTMLElement>(null);
   const navIndicatorRef = useRef<HTMLDivElement>(null);
 
-  const { mainNavBase, startupNav, contactNav, reportNav, managementNav } = buildNav();
+  const { mainNavBase, startupNav: startupNavBase, contactNav, reportNav, managementNav } = buildNav();
+  const startupNav = user?.role === 'admin'
+    ? [...startupNavBase, { to: adminPath('menu-setup'), label: 'Menü kurulumu', tourId: 'nav-menu-setup' }]
+    : startupNavBase;
   const contactItems = contactNav.filter((item) => item.tourId !== 'nav-contact-manager' || user?.role === 'admin');
   const mainNav = [
     ...mainNavBase,
@@ -176,6 +179,7 @@ export default function AdminLayout() {
     'nav-games-screen': Gamepad2,
     'nav-sofra-theme': Palette,
     'nav-contact-card': IdCard,
+    'nav-menu-setup': Images,
     'nav-stats': BarChart3,
     'nav-price-history': BarChart3,
     'nav-contact-suggestion': Mail,
@@ -275,6 +279,7 @@ export default function AdminLayout() {
     location.pathname.startsWith(adminPath('settings'));
   const startupActive =
     location.pathname.startsWith(adminPath('startup')) ||
+    location.pathname === adminPath('menu-setup') ||
     location.pathname.startsWith(adminPath('contact-card'));
   const extensionsActive = location.pathname.startsWith(adminPath('extensions'));
 

@@ -86,7 +86,7 @@ export function getAdminTourSteps(): TourStep[] {
       title: 'Şimdi bir ürün',
       body: 'Ürünler fotoğraf, fiyat ve açıklamayla menüde görünür.',
       path: adminPath('products'),
-      find: () => byText('.ap-head__actions button', /ürün ekle/i),
+      find: () => document.querySelector<HTMLButtonElement>('.ap-toolbar .ap-add'),
       task: 'Ürün ekle’ye dokun',
       wait: { click: true },
       placement: 'bottom',

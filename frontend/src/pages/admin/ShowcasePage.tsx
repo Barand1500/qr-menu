@@ -106,7 +106,7 @@ export default function ShowcasePage() {
     if (busy || !refocusAdd.current) return;
     refocusAdd.current = false;
     pageRef.current
-      ?.querySelector<HTMLButtonElement>('.sc-head > button')
+      ?.querySelector<HTMLButtonElement>('.sc-add')
       ?.focus({ preventScroll: true });
   }, [busy]);
   function open(item?: ShowcaseItem) {
@@ -302,41 +302,39 @@ export default function ShowcasePage() {
         onClose={() => setNotice(null)}
         className={editor || deleteTarget ? 'sc-modal-toast' : ''}
       />
-      <header className="sc-head">
-        <PageHeading title="Vitrin Görselleri" />
-        <Button
-          onClick={() => open()}
-          disabled={busy || loading || Boolean(loadError)}
-        >
-          <Plus size={18} />
-          <span>{activeTab === 'banner' ? 'Afiş ekle' : 'Hikâye ekle'}</span>
+      <PageHeading title="Vitrin Görselleri" />
+      <div className="sc-toolbar">
+        <nav className="sc-tabs" aria-label="Vitrin türü">
+          {(['banner', 'story'] as const).map((type) => (
+            <button
+              type="button"
+              key={type}
+              aria-pressed={activeTab === type}
+              disabled={busy}
+              onClick={() => {
+                setActiveTab(type);
+                setDrag(null);
+                setDrop(null);
+                dragRef.current = null;
+              }}
+              className={activeTab === type ? 'is-active' : ''}
+            >
+              {type === 'banner' ? (
+                <Monitor size={18} />
+              ) : (
+                <CirclePlay size={18} />
+              )}
+              <span>{type === 'banner' ? 'Afişler' : 'Hikâyeler'}</span>
+              <small>{items.filter((i) => i.displayType === type).length}</small>
+            </button>
+          ))}
+        </nav>
+        <Button className="sc-add" onClick={() => open()} disabled={busy || loading || Boolean(loadError)}
+          aria-label={activeTab === 'banner' ? 'Afiş ekle' : 'Hikâye ekle'}
+          title={activeTab === 'banner' ? 'Afiş ekle' : 'Hikâye ekle'}>
+          <Plus size={18} aria-hidden />
         </Button>
-      </header>
-      <nav className="sc-tabs" aria-label="Vitrin türü">
-        {(['banner', 'story'] as const).map((type) => (
-          <button
-            type="button"
-            key={type}
-            aria-pressed={activeTab === type}
-            disabled={busy}
-            onClick={() => {
-              setActiveTab(type);
-              setDrag(null);
-              setDrop(null);
-              dragRef.current = null;
-            }}
-            className={activeTab === type ? 'is-active' : ''}
-          >
-            {type === 'banner' ? (
-              <Monitor size={18} />
-            ) : (
-              <CirclePlay size={18} />
-            )}
-            <span>{type === 'banner' ? 'Afişler' : 'Hikâyeler'}</span>
-            <small>{items.filter((i) => i.displayType === type).length}</small>
-          </button>
-        ))}
-      </nav>
+      </div>
       {demoEnabled && (
         <p className="sc-demo">
           Örnek müşteri görünümü açık; burada gerçek görselleri düzenliyorsun.

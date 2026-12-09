@@ -37,6 +37,17 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+.admin-customers__action-row,
+.admin-customers__access-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-customers__action-row {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.admin-customers__access-actions { flex: none; }
 .admin-customers__header-action {
   display: flex;
   align-items: center;
@@ -61,7 +72,6 @@
   padding: 4px;
   width: fit-content;
   max-width: 100%;
-  margin-bottom: 20px;
   border: 1px solid var(--admin-card-border);
   border-radius: 13px;
   background: var(--admin-card);
@@ -1417,19 +1427,20 @@
   .admin-customers__workspace {
     width: 100%;
     gap: 4px;
-    margin-bottom: 16px;
   }
+  .admin-customers__action-row { margin-bottom: 16px; }
   .admin-customers__workspace > button {
     flex: 1;
-    padding: 10px 8px;
-    gap: 6px;
+    padding: 10px 4px;
+    gap: 4px;
     font-size: 11px;
   }
   .admin-customers__header-action {
-    min-height: 44px;
-    font-size: 12px;
-    padding: 10px 13px;
+    width: 44px;
+    padding: 0;
   }
+  .admin-customers__header-action span { display: none; }
+  .admin-customers__workspace > button svg { display: none; }
   .admin-customers__list-panel {
     border-radius: 16px;
   }

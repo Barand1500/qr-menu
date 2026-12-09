@@ -753,15 +753,7 @@ export default function ProductsPage() {
         onClose={() => setNotice(null)}
         className={`admin-toast--bottom${modalOpen ? ' pe-modal-toast' : ''}`}
       />
-      <header className="ap-head">
-        <PageHeading title="Ürünler" />
-        <div className="ap-head__actions">
-          <Button disabled={busy} onClick={() => openCreate()}>
-            <Plus size={18} />
-            Ürün ekle
-          </Button>
-        </div>
-      </header>
+      <PageHeading title="Ürünler" />
       <div className="ap-workspace">
         <div className="ap-canvas">
           <div className="ap-toolbar">
@@ -889,6 +881,9 @@ export default function ProductsPage() {
                   </div>
                 )}
               </div>
+              <Button className="ap-add" title="Ürün ekle" aria-label="Ürün ekle" disabled={busy} onClick={() => openCreate()}>
+                <Plus size={18} aria-hidden />
+              </Button>
             </div>
           </div>
           <div className={`ap-section-head${query.search ? ' is-search' : ''}`}>

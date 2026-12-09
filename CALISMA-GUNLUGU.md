@@ -1469,3 +1469,10 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Karşılamada beslenme tercihleri dil seçicinin yanına taşındı. Varsayılan görselin simgesi doğrudan dosya seçiciyi açıyor. Para birimi açıklaması bilgi simgesine taşındı.
 - İletişim Formları, Başlangıç Ayarları'nın altında ayrı kategori oldu. Öneri, Şikâyet ve Yönetici ayrı adreslerden açılıyor. Eski adresler yönlendiriliyor ve Yönetici erişim kuralı korunuyor.
 - Chrome yerleşim örneğinde ürün işlemleri, görsel kartı, bilgi ipucu ve karşılama başlığı 320, 768 ve 1440 pikselde kontrol edildi. Canlı panel ve fiziksel telefon denenmedi.
+
+## 2026-12-09 — Panel işlem düğmeleri aynı satıra alındı
+
+- Ürün ve vitrin ekleme artı simgeleri araç çubuklarına, masaüstünde barkod yazdırma simgesi tür seçicilerin yanına taşındı. Telefonun alt yazdırma alanı korunuyor.
+- Tema ve İletişim Kartı kaydetme eylemleri alta alındı. Tema durum yazısı kaldırıldı ve geri alma simgeleştirildi. Müşteri işlemleri sekmelerle, kullanıcı işlemleri aramayla aynı satıra yerleştirildi.
+- Menü kurulumu yönetici için Başlangıç Ayarları altına taşındı. Otomatik ilk kurulum yönlendirmesi korunuyor.
+- Ön yüz tip kontrolü ve Vite derlemesi geçti. Chrome yerleşim örneğinde 320, 768 ve 1440 pikselde işlem satırları kontrol edildi. Canlı panel, gerçek yazıcı ve fiziksel telefon denenmedi.

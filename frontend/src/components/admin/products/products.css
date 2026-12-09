@@ -5,21 +5,6 @@
 .ap-page * {
   box-sizing: border-box;
 }
-.ap-head {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 20px;
-  margin: 0 0 26px;
-}
-.ap-head__actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-.ap-head__actions > button {
-  min-height: 44px;
-}
 .ap-workspace {
   min-width: 0;
 }
@@ -568,20 +553,6 @@
   .ap-product:first-child {
     border-top: 0;
   }
-  .ap-head {
-    margin-bottom: 22px;
-    align-items: flex-end;
-    gap: 10px;
-  }
-  .ap-head__actions {
-    gap: 5px;
-  }
-  .ap-head__actions > button {
-    min-height: 46px;
-    padding-inline: 12px;
-    font-size: 12px;
-    border-radius: 13px;
-  }
   .ap-canvas {
     border-radius: 16px;
   }
@@ -731,6 +702,12 @@
 .ap-status-wrap > .ap-filter:hover {
   background: var(--admin-accent-soft);
   color: var(--admin-accent-text);
+}
+.ap-toolbar__actions > .ap-add,
+.ap-toolbar__actions > .ap-add:hover:not(:disabled) {
+  padding: 0;
+  color: var(--admin-btn-primary-text, #fff);
+  background: var(--admin-accent);
 }
 .ap-status-wrap > .ap-filter-panel {
   top: calc(100% + 4px);

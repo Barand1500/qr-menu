@@ -1,5 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { adminPath } from '@/lib/adminPath';
+import { useSearchParams } from 'react-router-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
@@ -222,7 +221,6 @@ const errorMessage = (err: unknown) =>
 
 export default function SettingsPage() {
   const { user, refreshUser } = useAuth();
-  const navigate = useNavigate();
   const { isOwned, isEnabled, setEnabled } = useAddons();
   const [searchParams, setSearchParams] = useSearchParams();
   const [active, setActive] = useState<SectionId>(() =>
@@ -814,14 +812,7 @@ export default function SettingsPage() {
   );
   return (
     <div className={`ast-page${dirty.length ? ' has-draft' : ''}`}>
-      <PageHeader
-        title="Ayarlar"
-        actions={user?.role === 'admin' && (
-          <button type="button" onClick={() => navigate(adminPath('menu-setup'))} className="min-h-11 rounded-xl border border-[var(--admin-card-border)] bg-[var(--admin-card)] px-4 text-sm font-semibold text-[var(--admin-text)] hover:bg-[var(--admin-accent-soft)]">
-            Menü kurulumu
-          </button>
-        )}
-      />
+      <PageHeader title="Ayarlar" />
       <div className="ast-layout">
         <aside className="ast-nav" aria-label="Ayar bölümleri">
           <div className="ast-nav-identity">

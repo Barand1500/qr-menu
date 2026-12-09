@@ -133,14 +133,7 @@ export default function ContactCardAdminPage() {
 
   return (
     <div className="ccp">
-      <PageHeader
-        title="İletişim Kartı"
-        actions={
-          <Button onClick={() => void save()} disabled={saving || !dirty} className="ccp__save">
-            <Save size={16} aria-hidden="true" /> {saving ? 'Kaydediliyor…' : 'Kaydet'}
-          </Button>
-        }
-      />
+      <PageHeader title="İletişim Kartı" />
 
       <div className="ccp__grid">
         <div className="ccp__form">
@@ -283,7 +276,13 @@ export default function ContactCardAdminPage() {
             <Save size={16} aria-hidden="true" /> {saving ? 'Kaydediliyor…' : 'Kaydet'}
           </Button>
         </div>
-      ) : null}
+      ) : (
+        <div className="ccp__save">
+          <Button onClick={() => void save()} disabled={saving || !dirty}>
+            <Save size={16} aria-hidden /> {saving ? 'Kaydediliyor…' : 'Kaydet'}
+          </Button>
+        </div>
+      )}
 
       {sheet && !wide ? (
         <AdminOverlay label="Kart önizlemesi" className="ccp-overlay" onClose={() => setSheet(false)}>

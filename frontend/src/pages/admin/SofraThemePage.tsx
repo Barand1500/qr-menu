@@ -388,20 +388,7 @@ export default function SofraThemePage() {
   const welcomePhotos = [...new Set([hero, ...mediaPhotos])].slice(0, 9);
   return (
     <div className="sofra-editor">
-      <PageHeader
-        title="Tema Ayarları"
-        actions={
-          <>
-            <span className={`sofra-editor-status${dirty ? ' is-dirty' : ''}`}>
-              {dirty ? 'Kaydedilmemiş değişiklikler' : 'Yayındaki tasarım'}
-            </span>
-            <Button disabled={!dirty || saving} onClick={() => void save()}>
-              <Save size={16} />
-              {saving ? 'Kaydediliyor…' : 'Kaydet'}
-            </Button>
-          </>
-        }
-      />
+      <PageHeader title="Tema Ayarları" />
       <div className="sofra-editor-toolbar">
         <div className="sofra-editor-segments" aria-label="Düzenlenecek ekran">
           <button
@@ -456,8 +443,10 @@ export default function SofraThemePage() {
           className="sofra-editor-discard"
           onClick={discard}
           disabled={!dirty || saving}
+          title="Değişiklikleri geri al"
+          aria-label="Değişiklikleri geri al"
         >
-          <RotateCcw size={14} /> Değişiklikleri geri al
+          <RotateCcw size={16} aria-hidden />
         </button>
       </div>
       {message && (
@@ -745,6 +734,12 @@ export default function SofraThemePage() {
             gönderilmez.
           </p>
         </aside>
+      </div>
+      <div className="sofra-editor-save">
+        <Button disabled={!dirty || saving} onClick={() => void save()}>
+          <Save size={16} aria-hidden />
+          {saving ? 'Kaydediliyor…' : 'Kaydet'}
+        </Button>
       </div>
       <input
         ref={imageRef}

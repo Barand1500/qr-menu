@@ -1,23 +1,10 @@
 .sofra-editor {
   color: var(--admin-text);
 }
-.sofra-editor-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--admin-text-muted);
-  font-size: 11px;
-  margin-inline-end: 12px;
-}
-.sofra-editor-status::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #739471;
-}
-.sofra-editor-status.is-dirty::before {
-  background: #c8954c;
+.sofra-editor-save {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
 }
 .sofra-editor-toolbar {
   display: flex;
@@ -83,12 +70,15 @@
   font-size: 12px;
 }
 .sofra-editor-discard {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 12px;
   margin-inline-start: auto;
   color: var(--admin-text-muted);
-  font-size: 11px;
 }
 .sofra-editor button:disabled {
   opacity: 0.45;
@@ -280,15 +270,8 @@
     gap: 12px;
     padding: 10px;
   }
-  .sofra-editor-discard {
-    margin: 0;
-  }
-
   .sofra-editor-details {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .sofra-editor-status {
-    margin: 0;
   }
 }
 

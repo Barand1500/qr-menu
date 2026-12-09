@@ -1771,59 +1771,59 @@ export default function CustomersPage() {
 
   return (
     <div className="admin-customers">
-      <PageHeader
-        title="Müşteriler"
-        actions={
-          <>
-            <button
-              type="button"
-              className="admin-customers__header-action"
-              disabled={busy || deleteBusy}
-              onClick={() => {
-                setUnlockMode('scan');
-                setUnlockOpen(true);
-              }}
-            >
-              <Camera size={17} /> QR okut
-            </button>
-            <button
-              type="button"
-              className="admin-customers__header-action is-primary"
-              disabled={busy || deleteBusy}
-              onClick={() => {
-                setUnlockMode('code');
-                setUnlockOpen(true);
-              }}
-            >
-              <Hash size={17} /> Kod ile aç
-            </button>
-          </>
-        }
-      />
-
-      <div
-        className="admin-customers__workspace"
-        role="group"
-        aria-label="Müşteri yönetimi"
-      >
-        <button
-          type="button"
-          disabled={busy || deleteBusy}
-          aria-pressed={workspace === 'customers'}
-          onClick={() => setWorkspace('customers')}
+      <PageHeader title="Müşteriler" />
+      <div className="admin-customers__action-row">
+        <div
+          className="admin-customers__workspace"
+          role="group"
+          aria-label="Müşteri yönetimi"
         >
-          <UserRound size={16} /> Müşteri listesi
-        </button>
-        <button
-          type="button"
-          disabled={busy || deleteBusy}
-          aria-pressed={workspace === 'rewards'}
-          onClick={() => setWorkspace('rewards')}
-        >
-          <Gift size={16} /> Puan ödülleri
-        </button>
+          <button
+            type="button"
+            disabled={busy || deleteBusy}
+            aria-pressed={workspace === 'customers'}
+            onClick={() => setWorkspace('customers')}
+          >
+            <UserRound size={16} /> Müşteri listesi
+          </button>
+          <button
+            type="button"
+            disabled={busy || deleteBusy}
+            aria-pressed={workspace === 'rewards'}
+            onClick={() => setWorkspace('rewards')}
+          >
+            <Gift size={16} /> Puan ödülleri
+          </button>
+        </div>
+        <div className="admin-customers__access-actions">
+          <button
+            type="button"
+            className="admin-customers__header-action"
+            aria-label="QR okut"
+            title="QR okut"
+            disabled={busy || deleteBusy}
+            onClick={() => {
+              setUnlockMode('scan');
+              setUnlockOpen(true);
+            }}
+          >
+            <Camera size={17} aria-hidden /> <span>QR okut</span>
+          </button>
+          <button
+            type="button"
+            className="admin-customers__header-action is-primary"
+            aria-label="Kod ile aç"
+            title="Kod ile aç"
+            disabled={busy || deleteBusy}
+            onClick={() => {
+              setUnlockMode('code');
+              setUnlockOpen(true);
+            }}
+          >
+            <Hash size={17} aria-hidden /> <span>Kod ile aç</span>
+          </button>
+        </div>
       </div>
-
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
 
       <div
