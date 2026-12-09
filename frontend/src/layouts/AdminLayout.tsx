@@ -43,8 +43,12 @@ function buildNav() {
       { to: adminPath('stats'), label: 'İstatistikler', tourId: 'nav-stats' },
       { to: adminPath('price-history'), label: 'Fiyat Geçmişi', tourId: 'nav-price-history' },
     ],
+    contactNav: [
+      { to: adminPath('iletisim-formlari', 'oneri'), label: 'Öneri', tourId: 'nav-contact-suggestion' },
+      { to: adminPath('iletisim-formlari', 'sikayet'), label: 'Şikâyet', tourId: 'nav-contact-complaint' },
+      { to: adminPath('iletisim-formlari', 'yonetici'), label: 'Yönetici', tourId: 'nav-contact-manager' },
+    ],
     managementNav: [
-      { to: adminPath('iletisim-formlari'), label: 'İletişim Formları', tourId: 'nav-contact-forms' },
       { to: adminPath('customers'), label: 'Müşteriler', tourId: 'nav-customers' },
       { to: adminPath('users'), label: 'Kullanıcılar', tourId: 'nav-users' },
       { to: adminPath('settings'), label: 'Ayarlar', tourId: 'nav-settings' },
@@ -70,6 +74,7 @@ function NavGroup({
       <button
         type="button"
         onClick={onToggle}
+        aria-expanded={open}
         data-tour={tourId}
         className={`sidebar-nav-group-btn ${open ? 'sidebar-nav-group-btn--open' : ''}`}
       >
@@ -138,6 +143,7 @@ export default function AdminLayout() {
   const [reportsOpen, setReportsOpen] = useState(false);
   const [managementOpen, setManagementOpen] = useState(false);
   const [startupOpen, setStartupOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [resettingAddons, setResettingAddons] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -147,7 +153,8 @@ export default function AdminLayout() {
   const navRef = useRef<HTMLElement>(null);
   const navIndicatorRef = useRef<HTMLDivElement>(null);
 
-  const { mainNavBase, startupNav, reportNav, managementNav } = buildNav();
+  const { mainNavBase, startupNav, contactNav, reportNav, managementNav } = buildNav();
+  const contactItems = contactNav.filter((item) => item.tourId !== 'nav-contact-manager' || user?.role === 'admin');
   const mainNav = [
     ...mainNavBase,
     ...(isOwned('lang-pack')
@@ -171,7 +178,9 @@ export default function AdminLayout() {
     'nav-contact-card': IdCard,
     'nav-stats': BarChart3,
     'nav-price-history': BarChart3,
-    'nav-contact-forms': Mail,
+    'nav-contact-suggestion': Mail,
+    'nav-contact-complaint': Mail,
+    'nav-contact-manager': Mail,
     'nav-customers': UsersRound,
     'nav-users': UserCog,
     'nav-settings': Settings,
@@ -181,11 +190,11 @@ export default function AdminLayout() {
   const mobileSections: MobileNavSection[] = [
     {
       id: 'ozet',
-      label: 'Özet',
-      hint: 'Genel durum',
+      label: 'Sayfalar',
+      hint: '',
       icon: LayoutDashboard,
       tone: '#38bdf8',
-      items: toMobileItems(mainNav.filter((i) => i.tourId === 'nav-ozet')),
+      items: toMobileItems(mainNavBase.filter((i) => i.tourId !== 'nav-barcode')),
     },
     {
       id: 'gorunum',
@@ -196,9 +205,17 @@ export default function AdminLayout() {
       items: toMobileItems(startupNav),
     },
     {
+      id: 'iletisim',
+      label: 'İletişim Formları',
+      hint: 'Öneri, şikâyet ve yönetici',
+      icon: Mail,
+      tone: '#ea580c',
+      items: toMobileItems(contactItems),
+    },
+    {
       id: 'rapor',
       label: 'Raporlar',
-      hint: 'Sayılar ve geri bildirim',
+      hint: 'İstatistikler ve fiyatlar',
       icon: BarChart3,
       tone: '#10b981',
       items: toMobileItems(reportNav),
@@ -252,8 +269,8 @@ export default function AdminLayout() {
   const reportsActive =
     location.pathname.startsWith(adminPath('price-history')) ||
     location.pathname.startsWith(adminPath('stats'));
+  const contactActive = location.pathname.startsWith(adminPath('iletisim-formlari'));
   const managementActive =
-    location.pathname.startsWith(adminPath('iletisim-formlari')) ||
     location.pathname.startsWith(adminPath('users')) ||
     location.pathname.startsWith(adminPath('settings'));
   const startupActive =
@@ -272,6 +289,10 @@ export default function AdminLayout() {
   useLayoutEffect(() => {
     if (startupActive) setStartupOpen(true);
   }, [startupActive]);
+
+  useLayoutEffect(() => {
+    if (contactActive) setContactOpen(true);
+  }, [contactActive]);
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -314,6 +335,7 @@ export default function AdminLayout() {
   }, [
     location.pathname,
     startupOpen,
+    contactOpen,
     reportsOpen,
     managementOpen,
     mainNav.length,
@@ -398,6 +420,16 @@ export default function AdminLayout() {
           onToggle={() => setStartupOpen(!startupOpen)}
         >
           {startupNav.map(({ to, label, tourId }) => (
+            <NavItem key={to} to={to} label={label} tourId={tourId} sub onNavigate={closeMobile} />
+          ))}
+        </NavGroup>
+
+        <NavGroup
+          label="İletişim Formları"
+          open={contactOpen}
+          onToggle={() => setContactOpen(!contactOpen)}
+        >
+          {contactItems.map(({ to, label, tourId }) => (
             <NavItem key={to} to={to} label={label} tourId={tourId} sub onNavigate={closeMobile} />
           ))}
         </NavGroup>

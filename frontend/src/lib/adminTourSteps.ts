@@ -66,7 +66,7 @@ export function getAdminTourSteps(): TourStep[] {
       title: 'Önce bir grup',
       body: 'Gruplar menünün başlıklarıdır: Burgerler, İçecekler…',
       path: adminPath('groups'),
-      find: () => byText('.ag-head button', /grup ekle/i),
+      find: () => document.querySelector<HTMLButtonElement>('.ag-toolbar .ag-add'),
       task: 'Grup ekle’ye dokun',
       wait: { click: true },
       placement: 'bottom',

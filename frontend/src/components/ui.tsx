@@ -217,7 +217,7 @@ export function PageHeading({
   subtitle?: ReactNode;
 }) {
   return (
-    <div className="admin-page-heading">
+    <div className="admin-page-heading sr-only">
       <h1 className="admin-page-title">{title}</h1>
       {subtitle && <p className="admin-page-subtitle">{subtitle}</p>}
     </div>
@@ -233,8 +233,9 @@ export function PageHeader({
   subtitle?: ReactNode;
   actions?: ReactNode;
 }) {
+  if (!actions) return <PageHeading title={title} subtitle={subtitle} />;
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
       <PageHeading title={title} subtitle={subtitle} />
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

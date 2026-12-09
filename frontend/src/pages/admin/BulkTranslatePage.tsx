@@ -503,11 +503,6 @@ export default function BulkTranslatePage() {
         </aside>
 
         <div className="translate-content">
-          <div className="translate-content__heading">
-            <h3>Çeviri bekleyenler</h3>
-            <span className="translate-source"><Languages size={15} /> Kaynak: Türkçe</span>
-          </div>
-
           {targetLang && !loadingGaps && !gapsFailed ? (
             <div className="translate-summary">
               <div className="translate-summary__bar" aria-hidden="true">

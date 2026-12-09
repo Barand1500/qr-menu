@@ -78,9 +78,12 @@ function AdminRoutes({ slug }: { slug: string }) {
         <Route path="contact-card" element={<ContactCardAdminPage />} />
         <Route path="stats" element={<StatsPage />} />
         <Route path="iletisim-formlari" element={<ContactFormsPage />} />
-        <Route path="complaints" element={<Navigate to={`${base}/iletisim-formlari?kategori=complaint`} replace />} />
-        <Route path="suggestions" element={<Navigate to={`${base}/iletisim-formlari?kategori=suggestion`} replace />} />
-        <Route path="manager-messages" element={<Navigate to={`${base}/iletisim-formlari?kategori=manager`} replace />} />
+        <Route path="iletisim-formlari/oneri" element={<ContactFormsPage key="suggestion" kind="suggestion" />} />
+        <Route path="iletisim-formlari/sikayet" element={<ContactFormsPage key="complaint" kind="complaint" />} />
+        <Route path="iletisim-formlari/yonetici" element={<ContactFormsPage key="manager" kind="manager" />} />
+        <Route path="complaints" element={<Navigate to={`${base}/iletisim-formlari/sikayet`} replace />} />
+        <Route path="suggestions" element={<Navigate to={`${base}/iletisim-formlari/oneri`} replace />} />
+        <Route path="manager-messages" element={<Navigate to={`${base}/iletisim-formlari/yonetici`} replace />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="settings" element={<SettingsPage />} />

@@ -1462,3 +1462,10 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 
 - Son istek listesi Git geçmişiyle karşılaştırıldı. Gruplar sayfasında filtre paneli kendi simgesinin altına hizalandı ve dar ekranda araç çubuğuna sığacak şekilde sınırlandı. Mobil filtre sayacı tema metin rengini kullanıyor.
 - Ön yüz tip kontrolü ve Vite derlemesi geçti. Filtre hizası Chrome'da CSS örneğiyle 320, 768 ve 1440 pikselde doğrulandı. Canlı panel, fiziksel cihaz ve Şefim bağlantısı bu turda test edilmedi.
+
+## 2026-12-09 — Panel ve karşılama ekranı geri bildirimleri
+
+- Ortak panel sayfa başlıkları görsel akıştan kaldırıldı. Mobil Sayfalar bölümüne Gruplar, Ürünler ve Vitrin Görselleri döndü. Ürün seçenekleri satırın işlem alanına taşındı. Toplu Çeviri'deki kaynak başlık satırı çıkarıldı.
+- Karşılamada beslenme tercihleri dil seçicinin yanına taşındı. Varsayılan görselin simgesi doğrudan dosya seçiciyi açıyor. Para birimi açıklaması bilgi simgesine taşındı.
+- İletişim Formları, Başlangıç Ayarları'nın altında ayrı kategori oldu. Öneri, Şikâyet ve Yönetici ayrı adreslerden açılıyor. Eski adresler yönlendiriliyor ve Yönetici erişim kuralı korunuyor.
+- Chrome yerleşim örneğinde ürün işlemleri, görsel kartı, bilgi ipucu ve karşılama başlığı 320, 768 ve 1440 pikselde kontrol edildi. Canlı panel ve fiziksel telefon denenmedi.

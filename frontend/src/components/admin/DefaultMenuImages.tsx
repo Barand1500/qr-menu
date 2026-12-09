@@ -77,26 +77,21 @@ export default function DefaultMenuImages({ onToast }: {
         const src = images[kind];
         return (
           <div className="dmi-card" key={kind}>
-            <div className="dmi-preview">
+            <button type="button" className="dmi-preview" disabled={Boolean(busy)} aria-busy={busy === kind} onClick={() => {
+              target.current = kind;
+              fileInput.current?.click();
+            }} aria-label={`${label}: ${src ? 'değiştir' : 'yükle'}`}>
               {src ? <img src={imageUrl(src)} alt={`Varsayılan ${label.toLocaleLowerCase('tr')}`} /> : <ImagePlus size={23} aria-hidden />}
-            </div>
+            </button>
             <div className="dmi-detail">
               <h3>{label}</h3>
-              <p>{src ? 'Varsayılan seçili' : 'Görsel seçilmedi'}</p>
-              <div className="dmi-actions">
-                <Button type="button" variant="secondary" disabled={Boolean(busy)} onClick={() => {
-                  target.current = kind;
-                  fileInput.current?.click();
-                }} aria-label={`${label}: ${src ? 'değiştir' : 'görsel seç'}`}>
-                  {busy === kind ? 'Kaydediliyor…' : src ? 'Değiştir' : 'Görsel seç'}
-                </Button>
-                {src && (
-                  <button type="button" className="dmi-remove" disabled={Boolean(busy)} title="Varsayılan görseli kaldır" aria-label={`${label}: varsayılanı kaldır`} onClick={() => void update(kind)}>
-                    <Trash2 size={17} aria-hidden />
-                  </button>
-                )}
-              </div>
+              <p>{busy === kind ? 'Kaydediliyor…' : src ? 'Varsayılan seçili' : 'Görsel yüklenmedi'}</p>
             </div>
+            {src && (
+              <button type="button" className="dmi-remove" disabled={Boolean(busy)} title="Varsayılan görseli kaldır" aria-label={`${label}: varsayılanı kaldır`} onClick={() => void update(kind)}>
+                <Trash2 size={17} aria-hidden />
+              </button>
+            )}
           </div>
         );
       })}

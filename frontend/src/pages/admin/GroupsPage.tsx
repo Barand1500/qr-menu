@@ -351,9 +351,7 @@ export default function GroupsPage() {
     );
   return (
     <section className="ag-page" aria-label="Grup yönetimi">
-      <header className="ag-head">
-        <PageHeading title="Gruplar" />
-      </header>
+      <PageHeading title="Gruplar" />
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
       <div className="ag-board">
         <div className="ag-toolbar">

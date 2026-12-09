@@ -1,34 +1,21 @@
-import { useCallback, useRef } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import FeedbackInbox from '@/components/admin/feedback/FeedbackInbox';
+import type { FeedbackKind } from '@/components/admin/feedback/feedback-model';
 import { useAuth } from '@/contexts/AuthContext';
+import { adminPath } from '@/lib/adminPath';
 
-export default function ContactFormsPage() {
+export default function ContactFormsPage({ kind }: { kind?: FeedbackKind }) {
   const { user, loading } = useAuth();
-  const [params, setParams] = useSearchParams();
-  const restoreCategoryFocus = useRef(false);
-  const categoryRef = useCallback((select: HTMLSelectElement | null) => {
-    if (select && restoreCategoryFocus.current) {
-      restoreCategoryFocus.current = false;
-      select.focus({ preventScroll: true });
-    }
-  }, []);
-  const category = params.get('kategori');
-  const canReadManager = user?.role === 'admin';
+  const [params] = useSearchParams();
   if (loading) return null;
-  if (category === 'manager' && !canReadManager) return <Navigate to="?kategori=suggestion" replace />;
-  const kind = category === 'complaint' || category === 'manager' ? category : 'suggestion';
 
-  return (
-    <FeedbackInbox
-      key={kind}
-      kind={kind}
-      canReadManager={canReadManager}
-      categoryRef={categoryRef}
-      onCategoryChange={(next) => {
-        restoreCategoryFocus.current = true;
-        setParams({ kategori: next });
-      }}
-    />
-  );
+  if (!kind) {
+    const category = params.get('kategori');
+    const page = category === 'complaint' ? 'sikayet' : category === 'manager' ? 'yonetici' : 'oneri';
+    return <Navigate to={adminPath('iletisim-formlari', page)} replace />;
+  }
+  if (kind === 'manager' && user?.role !== 'admin') {
+    return <Navigate to={adminPath('iletisim-formlari', 'oneri')} replace />;
+  }
+  return <FeedbackInbox kind={kind} />;
 }

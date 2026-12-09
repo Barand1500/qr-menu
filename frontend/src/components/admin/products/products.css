@@ -8,28 +8,9 @@
 .ap-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 20px;
   margin: 0 0 26px;
-}
-.ap-head h1 {
-  font-size: clamp(32px, 3vw, 42px);
-  font-weight: 650;
-  letter-spacing: -0.055em;
-  line-height: 1.1;
-  margin: 6px 0 8px;
-}
-.ap-head h1 span {
-  color: var(--admin-accent);
-}
-.ap-head p {
-  color: var(--admin-text-muted);
-  font-size: 12px;
-}
-.ap-head .ag-eyebrow {
-  color: var(--admin-accent);
-  font-size: 10px;
-  letter-spacing: 0.16em;
 }
 .ap-head__actions {
   display: flex;
@@ -366,7 +347,7 @@
 .ap-product {
   position: relative;
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) 128px max-content 44px;
+  grid-template-columns: 68px minmax(0, 1fr) 128px max-content max-content;
   align-items: center;
   gap: 16px;
   padding: 22px 12px;
@@ -481,6 +462,12 @@
   font-size: 12px;
   font-weight: 650;
 }
+.ap-product__actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
 .ap-variants.has-options {
   background: var(--admin-accent-soft);
 }
@@ -555,13 +542,13 @@
 
 @media (max-width: 1200px) and (min-width: 768px) {
   .ap-product {
-    grid-template-columns: 58px minmax(0, 1fr) 122px 44px;
+    grid-template-columns: 58px minmax(0, 1fr) 122px max-content;
     gap: 12px;
   }
   .ap-product__availability {
     grid-column: 2/4;
   }
-  .ap-product__delete {
+  .ap-product__actions {
     grid-column: 4;
     grid-row: 1;
   }
@@ -575,9 +562,6 @@
   }
 }
 @media (max-width: 767px) {
-  .ap-head h1 {
-    margin-bottom: 0;
-  }
   .ap-section-head:not(.is-search) {
     display: none;
   }
@@ -588,9 +572,6 @@
     margin-bottom: 22px;
     align-items: flex-end;
     gap: 10px;
-  }
-  .ap-head h1 {
-    font-size: 34px;
   }
   .ap-head__actions {
     gap: 5px;
@@ -649,8 +630,8 @@
     padding: 0 7px;
   }
   .ap-product {
-    grid-template-columns: 62px minmax(0, 1fr) 44px;
-    grid-template-areas: 'photo identity more' 'photo price price' 'availability availability availability';
+    grid-template-columns: 62px minmax(0, 1fr) max-content;
+    grid-template-areas: 'photo identity identity' 'photo price price' 'availability availability more';
     gap: 4px 10px;
     padding: 18px 8px 8px;
   }
@@ -698,9 +679,9 @@
     margin-top: 10px;
     padding: 3px 0;
   }
-  .ap-product__delete {
+  .ap-product__actions {
     grid-area: more;
-    align-self: start;
+    align-self: end;
   }
 
 

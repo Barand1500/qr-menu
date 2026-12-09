@@ -12,6 +12,7 @@ import {
   Globe,
   HandHelping,
   ImagePlus,
+  Info,
   Disc3,
   Footprints,
   KeyRound,
@@ -1070,7 +1071,7 @@ export default function SettingsPage() {
                     </button>
                   }
                 >
-                  <div className="mb-4 grid max-w-sm gap-2">
+                  <div className="ast-default-currency">
                     <Select
                       label="Varsayılan para birimi"
                       value={effectiveDefaultCurrencyCode}
@@ -1078,15 +1079,19 @@ export default function SettingsPage() {
                         value: c.code,
                         label: `${c.name} (${c.code})`,
                       }))}
-                      aria-describedby="ast-sefim-currency-note"
                       onChange={(event) => {
                         setDefaultCurrencyCode(event.target.value);
                         mark('localization');
                       }}
                     />
-                    <p id="ast-sefim-currency-note" className="text-sm text-[var(--admin-text-muted)]">
-                      Şefim’den yeni eklenen ürünlere uygulanır. Fiyat tutarı aynı kalır.
-                    </p>
+                    <div className="ast-currency-help">
+                      <button type="button" aria-label="Para birimi hakkında bilgi" aria-describedby="ast-sefim-currency-note">
+                        <Info size={16} aria-hidden />
+                      </button>
+                      <span id="ast-sefim-currency-note" role="tooltip">
+                        Şefim’den yeni eklenen ürünlere uygulanır. Fiyat tutarı aynı kalır.
+                      </span>
+                    </div>
                   </div>
                   <div className="ast-catalog-list">
                     {[...currencies]

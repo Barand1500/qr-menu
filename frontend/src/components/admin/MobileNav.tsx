@@ -170,7 +170,7 @@ export default function MobileNav({ sections }: { sections: MobileNavSection[] }
                 <span>
                   <pickedSection.icon size={18} aria-hidden /> {pickedSection.label}
                 </span>
-                <small>{pickedSection.hint}</small>
+                {pickedSection.hint && <small>{pickedSection.hint}</small>}
               </h2>
               <div className="mnav__grid" key={pickedSection.id}>
                 {pickedSection.items.map((item, i) => (

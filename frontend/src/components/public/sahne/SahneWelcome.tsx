@@ -625,10 +625,18 @@ export default function SahneWelcome(p: SofraWelcomeProps) {
     p.onEnter();
   }
 
+  const preferencesAction = p.actions?.find((action) => action.id === 'prefs');
+  const footerActions = p.actions?.filter((action) => action.id !== 'prefs') ?? [];
   const header = (
     <header className="sh-top">
       <SofraBrand {...p} />
       <div className="sh-top__tools">
+        {preferencesAction && (
+          <button type="button" className="sh-chip sh-top__preferences" aria-label={preferencesAction.label} onClick={preferencesAction.onClick}>
+            {preferencesAction.icon}
+            <span>{preferencesAction.label}</span>
+          </button>
+        )}
         <SahneLanguage
           lang={p.lang}
           languages={p.languages}
@@ -694,12 +702,12 @@ export default function SahneWelcome(p: SofraWelcomeProps) {
         </span>
       )}
       {mobile ? (
-        <ActionTray actions={p.actions || []} extra={p.extra} en={en} />
+        <ActionTray actions={footerActions} extra={p.extra} en={en} />
       ) : (
-        (p.music || p.actions?.length || p.extra) && (
+        (p.music || footerActions.length > 0 || p.extra) && (
           <div className="sh-foot__links">
             {p.music && <MusicControl music={p.music} />}
-            {p.actions?.map((action) => (
+            {footerActions.map((action) => (
               <button
                 type="button"
                 className="sh-chip"

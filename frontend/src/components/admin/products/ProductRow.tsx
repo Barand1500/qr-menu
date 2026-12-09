@@ -125,9 +125,6 @@ export default function ProductRow({
           >
             {p.name}
           </button>
-          <button type="button" className={`ap-variants${p.optionGroups?.length ? ' has-options' : ''}`} disabled={busy} aria-haspopup="dialog" aria-label={`${p.name} seçenekleri`} title="Seçenekler" onClick={() => onVariants(p)}>
-            <Layers3 size={17} aria-hidden />
-          </button>
         </div>
         <div className="ap-product__notes">
           {p.sefimLocked && (
@@ -181,17 +178,24 @@ export default function ProductRow({
           />
         </div>
       </div>
-      {!p.sefimLocked && <button
-        type="button"
-        className="ag-icon ap-product__delete ag-delete-trigger"
-        disabled={busy}
-        aria-label={`${p.name} ürününü sil`}
-        title="Ürünü sil"
-        aria-haspopup="dialog"
-        onClick={() => onDelete(p)}
-      >
-        <Trash2 size={18} aria-hidden />
-      </button>}
+      <div className="ap-product__actions">
+        <button type="button" className={`ap-variants${p.optionGroups?.length ? ' has-options' : ''}`} disabled={busy} aria-haspopup="dialog" aria-label={`${p.name} seçenekleri`} title="Seçenekler" onClick={() => onVariants(p)}>
+          <Layers3 size={17} aria-hidden />
+        </button>
+        {!p.sefimLocked && (
+          <button
+            type="button"
+            className="ag-icon ag-delete-trigger"
+            disabled={busy}
+            aria-label={`${p.name} ürününü sil`}
+            title="Ürünü sil"
+            aria-haspopup="dialog"
+            onClick={() => onDelete(p)}
+          >
+            <Trash2 size={18} aria-hidden />
+          </button>
+        )}
+      </div>
     </article>
   );
 }

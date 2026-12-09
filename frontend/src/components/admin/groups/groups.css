@@ -7,33 +7,6 @@
 .ag-dialog * {
   box-sizing: border-box;
 }
-.ag-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 26px;
-}
-.ag-head h1 {
-  font-size: clamp(30px, 3vw, 42px);
-  line-height: 1.1;
-  font-weight: 650;
-  letter-spacing: -0.055em;
-  margin: 5px 0 9px;
-}
-.ag-head h1 span {
-  color: var(--admin-accent);
-}
-.ag-head p {
-  color: var(--admin-text-muted);
-  font-size: 12px;
-}
-.ag-head .ag-eyebrow {
-  font-size: 10px;
-  letter-spacing: 0.17em;
-  color: var(--admin-accent);
-  font-weight: 650;
-}
 .ag-board {
   border: 1px solid var(--admin-card-border);
   background: var(--admin-card);
@@ -588,20 +561,6 @@
   }
 }
 @media (max-width: 767px) {
-  .ag-head {
-    margin-bottom: 20px;
-    align-items: flex-end;
-  }
-  .ag-head h1 {
-    font-size: 34px;
-  }
-  .ag-head > button {
-    min-height: 46px;
-    border-radius: 13px;
-    padding-inline: 14px;
-    font-size: 12px;
-    white-space: nowrap;
-  }
   .ag-board {
     border-radius: 16px;
   }

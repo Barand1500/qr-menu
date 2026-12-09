@@ -1634,3 +1634,36 @@
     animation: none;
   }
 }
+.ast-default-currency {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) 44px;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.ast-currency-help { position: relative; }
+.ast-currency-help button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--admin-text-muted);
+  border-radius: 12px;
+}
+.ast-currency-help button:is(:hover, :focus-visible) { color: var(--admin-accent-text); }
+.ast-currency-help [role="tooltip"] {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  top: 100%;
+  width: min(216px, 65vw);
+  padding: 9px 12px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 10px;
+  background: var(--admin-card);
+  color: var(--admin-text);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 14%);
+  font-size: 12px;
+  visibility: hidden;
+}
+.ast-currency-help:is(:hover, :focus-within) [role="tooltip"] { visibility: visible; }
