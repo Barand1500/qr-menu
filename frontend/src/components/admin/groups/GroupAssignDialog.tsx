@@ -155,7 +155,7 @@ export default function GroupAssignDialog({
               <input
                 type="text"
                 value={query}
-                placeholder="Ürün veya grup ara…"
+                placeholder="Ürün veya kategori ara…"
                 aria-label="Ürün ara"
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -166,9 +166,9 @@ export default function GroupAssignDialog({
               )}
             </label>
             <label className="aga-from">
-              <span>Hangi gruptan</span>
-              <select aria-label="Hangi gruptan" value={from} onChange={(e) => setFrom(e.target.value)}>
-                <option value="all">Tüm gruplar ({products.filter((p) => p.groupId !== targetId && !p.sefimLocked).length})</option>
+              <span>Hangi kategoriden</span>
+              <select aria-label="Hangi kategoriden" value={from} onChange={(e) => setFrom(e.target.value)}>
+                <option value="all">Tüm kategoriler ({products.filter((p) => p.groupId !== targetId && !p.sefimLocked).length})</option>
                 {sources.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.count})
@@ -179,7 +179,7 @@ export default function GroupAssignDialog({
             <div className="aga-bar">
               <span>
                 {selectable.length} ürün listeleniyor
-                {inTarget > 0 && ` · ${inTarget} ürün zaten bu grupta`}
+                {inTarget > 0 && ` · ${inTarget} ürün zaten bu kategoride`}
               </span>
               <button type="button" disabled={!selectable.length || busy} onClick={toggleVisible}>
                 {allVisibleSelected ? 'Seçimi kaldır' : `Görünenlerin hepsini seç`}
@@ -209,7 +209,7 @@ export default function GroupAssignDialog({
                     <span className="aga-text">
                       <strong>{p.name}</strong>
                       <small>
-                        {here ? 'Bu grupta' : p.groupName}
+                        {here ? 'Bu kategoride' : p.groupName}
                         {p.sefimLocked && ' · Şefim'}
                         {!p.isActive && ' · Gizli'}
                       </small>
@@ -230,7 +230,7 @@ export default function GroupAssignDialog({
 
           <footer className="aga-foot">
             <p className="aga-note">
-              Bir ürün tek grupta bulunur: seçilenler eski grubundan buraya taşınır.
+              Bir ürün tek kategoride bulunur: seçilenler eski kategorisinden buraya taşınır.
             </p>
             {submitError && (
               <p role="alert" className="ag-form-error">

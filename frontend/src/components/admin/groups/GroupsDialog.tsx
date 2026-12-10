@@ -22,7 +22,7 @@ export default function GroupsDialog({
   headerActions,
 }: {
   open: boolean;
-  title: string;
+  title: ReactNode;
   subtitle?: string;
   busy?: boolean;
   onClose: () => void;

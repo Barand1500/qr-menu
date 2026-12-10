@@ -53,15 +53,34 @@ export default function GroupModal({
           'tr',
       );
   }, [open, languages]);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Yeni kategoride açılır açılmaz ad alanına odaklan; yazılan ad başlıkta canlı görünür
+  useEffect(() => {
+    if (!open || mode !== 'create') return;
+    const id = requestAnimationFrame(() =>
+      formRef.current?.querySelector<HTMLInputElement>('input:not([type]), input[type="text"]')?.focus(),
+    );
+    return () => cancelAnimationFrame(id);
+  }, [open, mode]);
   const current = sorted.find((l) => l.code === activeLang) || sorted[0];
   return (
     <GroupsDialog
       open={open}
-      title={mode === 'edit' ? form.translations.tr?.trim() || 'Kategori' : 'Yeni Grup'}
+      title={
+        mode === 'edit' ? (
+          form.translations.tr?.trim() || 'Kategori'
+        ) : (
+          <span className={`ag-live-title${form.translations.tr?.trim() ? '' : ' is-empty'}`}>
+            {form.translations.tr?.trim() || 'Yeni Kategori'}
+            <span className="ag-live-title__caret" aria-hidden="true" />
+          </span>
+        )
+      }
       busy={saving}
       onClose={onClose}
     >
       <form
+        ref={formRef}
         className="ag-form"
         onSubmit={(e) => {
           e.preventDefault();
@@ -84,7 +103,7 @@ export default function GroupModal({
           {current && (
             <TranslatableInput
               key={current.code}
-              label="Grup adı"
+              label="Kategori adı"
               maxLength={200}
               sourceText={form.translations.tr || ''}
               targetLang={current.code}
@@ -102,7 +121,7 @@ export default function GroupModal({
             type="file"
             accept="image/*"
             hidden
-            aria-label="Grup görseli seç"
+            aria-label="Kategori görseli seç"
             onChange={(e) => {
               onImageChange(e.target.files?.[0] || null);
               e.target.value = '';
@@ -114,12 +133,12 @@ export default function GroupModal({
             onClick={() => fileRef.current?.click()}
           >
             {imagePreview ? (
-              <img src={imagePreview} alt="Grup görseli önizlemesi" />
+              <img src={imagePreview} alt="Kategori görseli önizlemesi" />
             ) : (
               <ImagePlus size={30} />
             )}
             <span>
-              {imagePreview ? 'Görseli değiştir' : 'Gruba bir görsel ekle'}
+              {imagePreview ? 'Görseli değiştir' : 'Kategoriye bir görsel ekle'}
               <small>İsteğe bağlı · En fazla 5 MB</small>
             </span>
           </button>

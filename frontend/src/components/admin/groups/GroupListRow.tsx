@@ -103,7 +103,7 @@ export default function GroupListRow({
         }}
       />
       <div className="ag-row__identity">
-        <button type="button" className="ag-name" title="Grup ayrıntılarını düzenle" aria-haspopup="dialog" disabled={busy} onClick={() => onEdit(group)}>
+        <button type="button" className="ag-name" title="Kategori ayrıntılarını düzenle" aria-haspopup="dialog" disabled={busy} onClick={() => onEdit(group)}>
           {group.name}
         </button>
       </div>

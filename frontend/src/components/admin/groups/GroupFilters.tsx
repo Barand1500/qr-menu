@@ -73,7 +73,7 @@ export default function GroupFilters({
           id={id}
           className="ag-filter-panel"
           role="region"
-          aria-label="Grup filtreleri"
+          aria-label="Kategori filtreleri"
         >
           <fieldset className="ag-filter-options">
             <legend>Menüde Görünürlük</legend>

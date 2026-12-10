@@ -1582,3 +1582,10 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - "Kontrol gerekli" ürünler amber zemin ve solda şeritle ayrışıyor.
 - Doğrulama: tsc, vite build; 375 ve 1440 px ekran görüntüleri (satırlar, filtre panelleri), yatay taşma yok. Fiziksel cihazda denenmedi; yıldız isteği sahte API ile değil, kod incelemesiyle doğrulandı (gerçek sunucuda denenmeli).
 - Kalan: Grup C ve D.
+
+## 2026-12-10 — Kategoriler: "grup" yazıları, Göster/Gizle, pencere başlığı
+- Kategoriler sayfası, kategori penceresi, ürün atama penceresi ve bildirimlerde görünen "grup" yazıları "kategori" oldu (Kategori Ara, Kategori adı, Kategoriye bir görsel ekle, Kategoriyi sil…). Kod adları değişmedi. Ürünler sayfasındaki "Tüm Gruplar" seçicisi henüz aynı.
+- Göster/Gizle anahtarı büyüdü (134px, 12px yazı, 30×18 ray); ortak bileşen olduğu için Ürünler'de de büyük.
+- Pencere başlığı X düğmesiyle dikeyde ortalı.
+- Yeni kategoride ad alanı açılışta odaklanıyor; yazılan ad başlıkta canlı görünüyor, sonunda yanıp sönen imleç var (boşken soluk "Yeni Kategori"; hareket azaltmada imleç sabit).
+- Doğrulama: tsc, vite build; 375/1440px ekran görüntüleri (yazarken başlık, satırlar). Fiziksel cihazda denenmedi.

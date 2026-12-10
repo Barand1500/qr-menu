@@ -365,13 +365,37 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
   padding: 22px 24px 18px;
   border-bottom: 1px solid var(--admin-card-border);
   flex-shrink: 0;
 }
 .ag-dialog__head > div {
   min-width: 0;
+}
+/* Yeni kategori: yazılan ad başlıkta canlı belirir, sonunda yanıp sönen imleç */
+.ag-live-title.is-empty {
+  color: var(--admin-text-subtle);
+}
+.ag-live-title__caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-inline-start: 3px;
+  vertical-align: -0.14em;
+  border-radius: 1px;
+  background: var(--admin-accent);
+  animation: ag-caret 1s steps(1) infinite;
+}
+@keyframes ag-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-live-title__caret {
+    animation: none;
+  }
 }
 .ag-dialog h2 {
   font-size: 21px;

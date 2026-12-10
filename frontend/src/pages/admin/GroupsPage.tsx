@@ -104,7 +104,7 @@ export default function GroupsPage() {
     try {
       await load();
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Gruplar yüklenemedi.');
+      setLoadError(e instanceof Error ? e.message : 'Kategoriler yüklenemedi.');
     } finally {
       setLoading(false);
     }
@@ -216,7 +216,7 @@ export default function GroupsPage() {
     });
   }
   async function quickImage(group: Group, chosen: File) {
-    const prepared = await prepareImages([chosen], { subject: 'Grup görseli' });
+    const prepared = await prepareImages([chosen], { subject: 'Kategori görseli' });
     if (!prepared || !begin()) return;
     try {
       const updated = await upload(group.id, prepared[0]);
@@ -238,7 +238,7 @@ export default function GroupsPage() {
     try {
       const primary = languages.find((l) => l.code === 'tr') || languages[0];
       if (!primary || !form.translations[primary.code]?.trim())
-        throw new Error('Grup adını yazın.');
+        throw new Error('Kategori adını yazın.');
       if (imageFile) validateImage(imageFile);
       const translations = languages.map((l) => ({
         languageId: l.id,
@@ -266,7 +266,7 @@ export default function GroupsPage() {
       await load();
       setModalMode(null);
       setImageFile(null);
-      setNotice({ error: false, text: 'Grup kaydedildi.' });
+      setNotice({ error: false, text: 'Kategori kaydedildi.' });
     } catch (e) {
       setFormError(
         e instanceof Error
@@ -328,10 +328,10 @@ export default function GroupsPage() {
       await api(`/api/admin/groups/${deleteTarget.id}`, { method: 'DELETE' });
       setGroups((list) => list.filter((g) => g.id !== deleteTarget.id));
       setDeleteTarget(null);
-      setNotice({ error: false, text: 'Grup silindi.' });
+      setNotice({ error: false, text: 'Kategori silindi.' });
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : 'Grup silinemedi.');
-      error(e, 'Grup silinemedi.');
+      setDeleteError(e instanceof Error ? e.message : 'Kategori silinemedi.');
+      error(e, 'Kategori silinemedi.');
     } finally {
       end();
     }
@@ -344,13 +344,13 @@ export default function GroupsPage() {
   if (loadError)
     return (
       <section className="ag-page ag-empty" role="alert">
-        <h1>Gruplar yüklenemedi</h1>
+        <h1>Kategoriler yüklenemedi</h1>
         <p>{loadError}</p>
         <Button onClick={() => void reload()}>Tekrar dene</Button>
       </section>
     );
   return (
-    <section className="ag-page" aria-label="Grup yönetimi">
+    <section className="ag-page" aria-label="Kategori yönetimi">
       <PageHeading title="Kategoriler" />
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
       <div className="ag-board">
@@ -358,8 +358,8 @@ export default function GroupsPage() {
           <label className="ag-search">
             <Search size={19} />
             <input
-              aria-label="Gruplarda ara"
-              placeholder="Grup Ara"
+              aria-label="Kategorilerde ara"
+              placeholder="Kategori Ara"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -377,7 +377,7 @@ export default function GroupsPage() {
             status={status}
             onStatusChange={setStatus}
           />
-          <Button className="ag-add" onClick={() => openForm(null)} disabled={busy} aria-label="Grup ekle" title="Grup ekle">
+          <Button className="ag-add" onClick={() => openForm(null)} disabled={busy} aria-label="Kategori ekle" title="Kategori ekle">
             <Plus size={20} aria-hidden />
           </Button>
         </div>
@@ -428,7 +428,7 @@ export default function GroupsPage() {
                   <FolderPlus size={28} />
                   <h2>
                     {groups.length
-                      ? 'Bu aramada grup yok'
+                      ? 'Bu aramada kategori yok'
                       : 'Menünüzün ilk başlığını açın'}
                   </h2>
                   <p>
@@ -479,7 +479,7 @@ export default function GroupsPage() {
         onFormChange={setForm}
         onImageChange={(file) => {
           if (!file) return setImageFile(null);
-          void prepareImages([file], { subject: 'Grup görseli' }).then((out) => {
+          void prepareImages([file], { subject: 'Kategori görseli' }).then((out) => {
             if (out) setImageFile(out[0]);
           });
         }}
@@ -505,21 +505,21 @@ export default function GroupsPage() {
           setNotice({
             error: false,
             text: moved
-              ? `${moved} ürün ${name} grubuna eklendi.`
-              : 'Seçilen ürünler zaten bu grupta.',
+              ? `${moved} ürün ${name} kategorisine eklendi.`
+              : 'Seçilen ürünler zaten bu kategoride.',
           });
           void reload();
         }}
       />
       <GroupsDialog
         open={Boolean(deleteTarget)}
-        title="Bu grubu silelim mi?"
+        title="Bu kategoriyi silelim mi?"
         subtitle={deleteTarget?.name}
         busy={busy}
         onClose={() => setDeleteTarget(null)}
       >
         <p className="ag-delete-copy">
-          Bu işlem geri alınamaz. İçinde ürün bulunan gruplar
+          Bu işlem geri alınamaz. İçinde ürün bulunan kategoriler
           silinemez; önce onları taşıyın veya kaldırın.
         </p>
         {deleteError && (
@@ -533,7 +533,7 @@ export default function GroupsPage() {
             disabled={busy}
             onClick={() => void remove()}
           >
-            {busy ? 'Siliniyor…' : 'Grubu sil'}
+            {busy ? 'Siliniyor…' : 'Kategoriyi sil'}
           </Button>
         </div>
       </GroupsDialog>

@@ -64,12 +64,12 @@
 .vt--labeled {
   box-sizing: border-box;
   display: inline-grid;
-  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
-  width: 112px;
+  grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+  width: 134px;
   min-height: 44px;
-  gap: 3px;
+  gap: 5px;
   padding: 0 4px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .vt--labeled .vt__side {
   text-align: center;
@@ -85,15 +85,15 @@
   color: var(--admin-text);
 }
 .vt--labeled .vt__track {
-  width: 22px;
-  height: 14px;
+  width: 30px;
+  height: 18px;
 }
 .vt--labeled .vt__knob {
-  width: 10px;
-  height: 10px;
+  width: 14px;
+  height: 14px;
 }
 .vt--labeled.is-on .vt__knob {
-  transform: translateX(8px);
+  transform: translateX(12px);
 }
 @media (prefers-reduced-motion: reduce) {
   .vt,
