@@ -91,6 +91,9 @@ export default function ShowcaseCard({
                 <span>{title.title2}</span>
               </span>
             )}
+          <span className="sc-card__edit" aria-hidden="true">
+            <Pencil size={14} /> Düzenle
+          </span>
         </button>
         <span className="sc-card__number" aria-hidden="true">
           {String(index + 1).padStart(2, '0')}
@@ -172,16 +175,6 @@ export default function ShowcaseCard({
               Tamamla
             </button>
           )}
-          <button
-            type="button"
-            className="sc-card__edit-btn"
-            aria-label={`${item.name} düzenle`}
-            disabled={busy}
-            onClick={onEdit}
-          >
-            <Pencil size={14} aria-hidden />
-            Düzenle
-          </button>
         </div>
       </div>
     </article>
