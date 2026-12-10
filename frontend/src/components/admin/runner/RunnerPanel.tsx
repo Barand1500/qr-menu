@@ -181,7 +181,7 @@ const ORDER_STATUS: Record<OrderRow['status'], { label: string; tone: string }> 
 
 function useHeadline(h: SefimHook): { tone: 'ok' | 'warn' | 'off'; title: string; sub: string } {
   const s = h.state!;
-  if (!s.linked) return { tone: 'off', title: 'Bağlı değil', sub: 'Runner ile iki dakikada kurulur' };
+  if (!s.linked) return { tone: 'off', title: 'Bağlı Değil', sub: 'Runner ile iki dakikada kurulur' };
   if (!s.settings.enabled) return { tone: 'warn', title: 'Duraklatıldı', sub: 'Menünüz olduğu gibi kalır' };
   if (s.closed) return { tone: 'warn', title: 'Runner kapalı', sub: 'Runner’ı ana bilgisayarda açın' };
   if (s.online && s.bridgeNote) return { tone: 'warn', title: 'Şefim okunamıyor', sub: 'Şefim açık mı bakın' };
@@ -1251,7 +1251,7 @@ export default function RunnerPanel({ h }: { h: SefimHook }) {
     );
   }
   const s = h.state;
-  // Bağlı değilken Gelenler/Siparişler/Geçmiş yok: kurulum ve ayarlar
+  // Bağlı Değilken Gelenler/Siparişler/Geçmiş yok: kurulum ve ayarlar
   const current: View = !s.linked && (view === 'review' || view === 'orders' || view === 'history') ? 'device' : view;
   const counts = (f: Filter) => (!items ? 0 : f === 'all' ? items.length : f === 'pending' ? pendingCount : items.filter((i) => i.status === f).length);
   const openSettings = (p: Pane) => {

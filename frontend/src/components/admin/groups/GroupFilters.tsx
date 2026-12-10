@@ -76,7 +76,7 @@ export default function GroupFilters({
           aria-label="Grup filtreleri"
         >
           <fieldset className="ag-filter-options">
-            <legend>Menüde görünürlük</legend>
+            <legend>Menüde Görünürlük</legend>
             {(
               [
                 ['all', 'Tümü'],

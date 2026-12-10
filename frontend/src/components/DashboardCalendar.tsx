@@ -496,7 +496,7 @@ export default function DashboardCalendar({ showTitle = false }: { showTitle?: b
           </div>
           <button type="button" className="dash-cal-fullscreen-link" onClick={openFullscreen}>
             <Maximize2 className="w-3.5 h-3.5" />
-            Tam ekran
+            Tam Ekran
           </button>
         </div>
       )}
@@ -531,7 +531,7 @@ export default function DashboardCalendar({ showTitle = false }: { showTitle?: b
         {!showTitle && (
           <button type="button" className="dash-cal-fullscreen-link" onClick={openFullscreen}>
             <Maximize2 className="w-3.5 h-3.5" />
-            Tam ekran
+            Tam Ekran
           </button>
         )}
       </div>
@@ -571,7 +571,7 @@ export default function DashboardCalendar({ showTitle = false }: { showTitle?: b
               onClick={openFullscreen}
             >
               <Maximize2 className="w-3.5 h-3.5" />
-              Tam ekranda aç
+              Tam Ekranda aç
             </button>
           </div>
         </div>

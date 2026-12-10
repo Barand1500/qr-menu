@@ -39,9 +39,9 @@ const FILLS: { id: FitFill; label: string }[] = [
 ];
 
 const FRAMES = [
-  { id: 'square', label: 'Ürün kartı', ratio: '1 / 1', n: 1 },
+  { id: 'square', label: 'Ürün Kartı', ratio: '1 / 1', n: 1 },
   { id: 'wide', label: 'Vitrin', ratio: '16 / 9', n: 16 / 9 },
-  { id: 'tall', label: 'Ürün detayı', ratio: '4 / 5', n: 0.8 },
+  { id: 'tall', label: 'Ürün Detayı', ratio: '4 / 5', n: 0.8 },
 ] as const;
 
 const TARGETS: { id: FitKind; label: string }[] = [
@@ -135,11 +135,11 @@ export default function ImageFitSettings({ onToast }: { onToast: (text: string, 
 
   return (
     <div className="ifs">
-      {/* Canlı önizleme: masaüstünde solda yapışkan, telefonda üstte */}
-      <aside className="ifs-preview" aria-label="Canlı önizleme">
+      {/* Canlı Önizleme: masaüstünde solda yapışkan, telefonda üstte */}
+      <aside className="ifs-preview" aria-label="Canlı Önizleme">
         <div className="ifs-preview__top">
           <div>
-            <h2>Canlı önizleme</h2>
+            <h2>Canlı Önizleme</h2>
             <p>{cfg.enabled ? 'Seçimlerin burada anında görünür.' : 'Kapalı: tema kendi görünümünü kullanıyor.'}</p>
           </div>
           <button
@@ -200,10 +200,10 @@ export default function ImageFitSettings({ onToast }: { onToast: (text: string, 
 
           <section className="ifs-block ifs-block--split">
             <div>
-              <h3>Odak noktası</h3>
+              <h3>Odak Noktası</h3>
               <p>{contain ? 'Küçük kalırsa nereye yaslansın?' : 'Kesilirken hangi bölge korunsun?'}</p>
             </div>
-            <div className="ifs-focus" role="radiogroup" aria-label="Odak noktası">
+            <div className="ifs-focus" role="radiogroup" aria-label="Odak Noktası">
               {FOCUS.map((f) => (
                 <button key={f.id} type="button" role="radio" aria-checked={cfg.focus === f.id} aria-label={f.label} title={f.label} onClick={() => set({ focus: f.id })}>
                   <i />

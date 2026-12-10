@@ -95,7 +95,7 @@ export function ProductList({
     <div className={`phx-list${compact ? ' is-compact' : ''}`}>
       <label className="phx-search">
         <Search size={16} aria-hidden />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ürün ara…" aria-label="Ürün ara" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ürün Ara…" aria-label="Ürün Ara" />
       </label>
       <div className="phx-sorts" role="group" aria-label="Sıralama">
         {(Object.keys(SORT_LABELS) as HistorySort[]).map((s) => (

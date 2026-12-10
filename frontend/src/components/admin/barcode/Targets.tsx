@@ -266,7 +266,7 @@ export function CampaignTargets({
           <span className="bq-tile__qr">
             <Plus size={26} />
           </span>
-          <span className="bq-tile__name">Yeni kampanya</span>
+          <span className="bq-tile__name">Yeni Kampanya</span>
         </button>
       </div>
       {selected && (

@@ -209,9 +209,9 @@ export function CampaignDialog({
   if (!open) return null;
   return (
     <Shell
-      label="Yeni kampanya"
+      label="Yeni Kampanya"
       eyebrow="KAMPANYA"
-      title="Yeni kampanya"
+      title="Yeni Kampanya"
       busy={saving}
       onClose={onClose}
       onSubmit={(e) => {
@@ -226,7 +226,7 @@ export function CampaignDialog({
     >
       <div className="bq-form">
         <label className="bq-input">
-          <span>Kampanya adı</span>
+          <span>Kampanya Adı</span>
           <input
             autoFocus
             value={name}

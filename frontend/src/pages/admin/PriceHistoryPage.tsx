@@ -196,10 +196,10 @@ export default function PriceHistoryPage() {
                 </div>
                 <div className="phg-kpis">
                   <span>
-                    <b>{data.totals.changes}</b> işlem
+                    <b>{data.totals.changes}</b> İşlem
                   </span>
                   <span>
-                    <b>{data.totals.products}</b> ürün
+                    <b>{data.totals.products}</b> Ürün
                   </span>
                 </div>
               </div>
@@ -269,7 +269,7 @@ export default function PriceHistoryPage() {
             ) : null}
             {wide || tab === 'feed' ? (
               <div className="phg-board__feed">
-                {wide ? <h3>Son hareketler</h3> : null}
+                {wide ? <h3>Son Hareketler</h3> : null}
                 <Feed items={data.recent} onOpen={setOpen} />
               </div>
             ) : null}

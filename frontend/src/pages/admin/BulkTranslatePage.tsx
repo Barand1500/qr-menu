@@ -512,7 +512,7 @@ export default function BulkTranslatePage() {
                 <strong>%{percentAll}</strong> tamam · {gaps.length ? `${gaps.length} alan eksik` : 'her şey çevrili'} · toplam {totalAll} alan
               </span>
               <button type="button" className="translate-reset" disabled={busy} onClick={() => setResetOpen(true)}>
-                <RotateCcw size={14} /> Çevirileri sıfırla
+                <RotateCcw size={14} /> Çevirileri Sıfırla
               </button>
             </div>
           ) : null}

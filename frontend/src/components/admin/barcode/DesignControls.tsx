@@ -319,7 +319,7 @@ export function TextControls({
         </label>
       )}
       <label className="bq-input">
-        <span>Çağrı yazısı</span>
+        <span>Çağrı Yazısı</span>
         <input
           value={cta}
           maxLength={60}

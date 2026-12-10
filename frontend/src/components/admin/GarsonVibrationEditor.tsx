@@ -88,7 +88,7 @@ export default function GarsonVibrationEditor({
                 </span>
                 <span className="ast-vib-name">
                   <strong>{label}</strong>
-                  <small>{current === 'off' ? 'Titreşim yok' : `${VIBRATION_LABEL[current]} titreşim`}</small>
+                  <small>{current === 'off' ? 'Titreşim Yok' : `${VIBRATION_LABEL[current]} Titreşim`}</small>
                 </span>
                 <button type="button" className={`ast-vib-try${isPlaying ? ' is-on' : ''}`} onClick={() => test(id)} aria-label={`${label} titreşimini dene`}>
                   <Play size={14} fill="currentColor" aria-hidden="true" /> Dene

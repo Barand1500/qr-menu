@@ -360,7 +360,7 @@ export default function UsersPage() {
             />
           </label>
           <div className="au-toolbar-actions">
-            <button type="button" className="au-button" title="Panel ayarları" aria-label="Panel ayarları" onClick={() => setSettingsOpen(true)}>
+            <button type="button" className="au-button" title="Panel Ayarları" aria-label="Panel Ayarları" onClick={() => setSettingsOpen(true)}>
               <Settings2 size={17} aria-hidden />
             </button>
             <button type="button" className="au-button is-primary" title="Kullanıcı ekle" aria-label="Kullanıcı ekle"
@@ -650,7 +650,7 @@ export default function UsersPage() {
                     ? 'Kaydediliyor…'
                     : editing
                       ? 'Değişiklikleri kaydet'
-                      : 'Kullanıcıyı ekle'}
+                      : 'Kullanıcıyı Ekle'}
                   <ArrowUpRight size={18} />
                 </button>
               </footer>
@@ -660,7 +660,7 @@ export default function UsersPage() {
       )}
       {settingsOpen && (
         <AdminOverlay
-          label="Panel ayarları"
+          label="Panel Ayarları"
           busy={settingsBusy}
           onClose={() => {
             if (!settingsLock.current) setSettingsOpen(false);
@@ -673,7 +673,7 @@ export default function UsersPage() {
                 <Settings2 size={22} />
               </span>
               <div>
-                <h2>Panel ayarları</h2>
+                <h2>Panel Ayarları</h2>
                 <p>Giriş adresiniz ve tarayıcı sekmeniz.</p>
               </div>
               <button

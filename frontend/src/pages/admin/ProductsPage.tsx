@@ -789,7 +789,7 @@ export default function ProductsPage() {
                 <span>
                   {selectedGroup
                     ? selectedGroup.name
-                    : 'Tüm gruplar'}
+                    : 'Tüm Gruplar'}
                 </span>
                 <small>{refreshing ? '…' : `${total} ürün`}</small>
                 <ChevronDown size={15} className={categoryOpen ? 'is-open' : ''} />
@@ -892,7 +892,7 @@ export default function ProductsPage() {
               <h2>
                 {query.search
                   ? `“${query.search}”`
-                  : selectedGroup?.name || 'Tüm ürünler'}
+                  : selectedGroup?.name || 'Tüm Ürünler'}
               </h2>
             </div>
             <span aria-live="polite">

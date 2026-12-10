@@ -581,7 +581,7 @@ export default function GarsonCallsPanel({
               <section className="garson-panel__section">
                 <header className="garson-panel__section-head">
                   <h3>Aktif çağrılar</h3>
-                  <p>Okundu işaretleyebilirsiniz</p>
+                  <p>Okundu İşaretleyebilirsiniz</p>
                 </header>
                 <ul className="garson-panel__list">
                   {mineLive.map((item) => renderCallItem(item, true))}

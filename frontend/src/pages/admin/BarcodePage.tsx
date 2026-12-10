@@ -637,7 +637,7 @@ export default function BarcodePage() {
               : c,
           ),
         );
-      notify(message(error, 'Kampanya adı güncellenemedi.'), true);
+      notify(message(error, 'Kampanya Adı güncellenemedi.'), true);
     }
   }
 
@@ -790,7 +790,7 @@ export default function BarcodePage() {
   function textControls() {
     return (
       <TextControls
-        titleLabel={mode === 'tables' ? 'Masa adı' : 'Kampanya adı'}
+        titleLabel={mode === 'tables' ? 'Masa Adı' : 'Kampanya Adı'}
         title={mode === 'tables' ? tableStyle?.name : campaign?.name}
         onTitle={
           mode === 'tables' && selectedTable

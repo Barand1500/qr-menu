@@ -393,9 +393,9 @@ export default function GroupsPage() {
           </div>
         )}
         <div className="ag-list-label">
-          <span>Menüdeki sıra</span>
+          <span>Menüdeki Sıra.</span>
           <span className="ag-desktop-hint">
-            Ayrıntıları açmak için ada tıkla · Sürükleyerek sırala
+            Ayrıntıları açmak için ada tıkla · Sürükleyerek Sırala.
           </span>
         </div>
         <DndContext

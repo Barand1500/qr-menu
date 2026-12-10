@@ -34,27 +34,27 @@ const GAMES: {
   {
     id: 'memory',
     name: 'Hafıza',
-    mode: 'Tek kişilik',
+    mode: 'Tek Kişilik',
     description: 'Bir kart, bir eş. İsterseniz tamamen sizin görsellerinizle.',
     settings: 'Kartları Düzenle',
   },
   {
     id: 'xox',
     name: 'XOX',
-    mode: 'Aynı masa',
+    mode: 'Aynı Masa',
     description: 'İki misafir, dokuz kare. Masada küçük bir rekabet.',
   },
   {
     id: 'detective',
     name: 'Menü Dedektifi',
-    mode: 'Tek kişilik',
+    mode: 'Tek Kişilik',
     description: 'Merak eden kazanır. Kendi sorularınızla oyuna renk katın.',
     settings: 'Soruları düzenle',
   },
   {
     id: 'blitz',
     name: 'Sipariş Blitz',
-    mode: 'Tek kişilik',
+    mode: 'Tek Kişilik',
     description: 'Siparişi aklında tut, doğru lezzetleri süre dolmadan bul.',
   },
 ];
@@ -159,7 +159,7 @@ export default function GamesScreenPage() {
               <Gamepad2 size={23} />
             </span>
             <div className="ags-master__copy">
-              <strong>Menüde oyunlar</strong>
+              <strong>Menüde Oyunlar</strong>
               <p>
                 {config.enabled
                   ? activeCount + ' oyun misafirlerinize açık'

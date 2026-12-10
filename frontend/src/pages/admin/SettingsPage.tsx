@@ -11,7 +11,6 @@ import {
   Globe,
   HandHelping,
   ImagePlus,
-  Info,
   Disc3,
   Footprints,
   KeyRound,
@@ -31,7 +30,7 @@ import {
 } from 'lucide-react';
 import { api, imageUrl } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { PageHeader, Select, Spinner } from '@/components/ui';
+import { PageHeader, Spinner } from '@/components/ui';
 import AdminOverlay from '@/components/admin/AdminOverlay';
 import { useImageBackground } from '@/components/admin/ImageBackgroundProvider';
 import type { ImageBackgroundMode } from '@/components/admin/ImageBackgroundRemover';
@@ -119,13 +118,13 @@ const SECTIONS: {
   },
   {
     id: 'menu',
-    title: 'Menü deneyimi',
+    title: 'Menü Deneyimi',
     description: 'Karşılama, servis ve konum',
     icon: HandHelping,
   },
   {
     id: 'images',
-    title: 'Görsel ayarları',
+    title: 'Görsel Ayarları',
     description: 'Kırpma, yerleşim ve arka plan',
     icon: Crop,
   },
@@ -150,7 +149,7 @@ const SECTIONS: {
   {
     id: 'connections',
     title: 'Bağlantılar',
-    description: 'Yapay zekâ ve lisans',
+    description: 'Yapay Zekâ ve lisans',
     icon: Plug,
   },
 ];
@@ -261,7 +260,6 @@ export default function SettingsPage() {
     [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<AdminToastNotice>(null);
   const [picker, setPicker] = useState<'language' | 'currency' | null>(null),
-    [defaultCurrencyCode, setDefaultCurrencyCode] = useState('TRY'),
     [catalogQuery, setCatalogQuery] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{
     kind: 'language' | 'currency';
@@ -283,9 +281,6 @@ export default function SettingsPage() {
     assistantBusy ||
     uploadingIcon ||
     translating !== null;
-  const effectiveDefaultCurrencyCode = currencies.some((currency) => currency.code === defaultCurrencyCode && currency.isActive)
-    ? defaultCurrencyCode
-    : 'TRY';
   const toast = (text: string, error = false) => setNotice({ text, error });
   const { mode: imageMode, prepare: prepareImages, setMode: setImageMode } = useImageBackground();
   async function chooseImageMode(next: ImageBackgroundMode) {
@@ -318,7 +313,6 @@ export default function SettingsPage() {
         setData(d);
         setLanguages(d.languages);
         setCurrencies(curs);
-        setDefaultCurrencyCode(d.settings.default_currency_code || 'TRY');
         setCompanyName(d.restaurant.name);
         setCompanyAbout(d.settings.company_about || '');
         aboutPage.current = parseAboutPage(
@@ -429,7 +423,7 @@ export default function SettingsPage() {
     if (actionLock.current || !data || !dirty.length) return;
     if (dirty.includes('business') && !companyName.trim()) {
       setActive('business');
-      toast('İşletme adı gerekli.', true);
+      toast('İşletme Adı gerekli.', true);
       return;
     }
     if (dirty.includes('menu') && /spotify\.com/i.test(welcomeMusicUrl)) {
@@ -470,13 +464,11 @@ export default function SettingsPage() {
         });
         partial = true;
         await put('currencies', {
-          defaultCurrencyCode: effectiveDefaultCurrencyCode,
           currencies: currencies.map((c) => ({
             id: c.id,
             isActive: c.isActive,
           })),
         });
-        setDefaultCurrencyCode(effectiveDefaultCurrencyCode);
       }
       if (dirty.includes('menu')) {
         await put('welcome-messages', {
@@ -861,7 +853,7 @@ export default function SettingsPage() {
           <fieldset className="ast-workspace" disabled={busy} key={active}>
             {active === 'images' && (
               <>
-                <Section title="Varsayılan görseller" description="Kendi görseli olmayan ürün ve gruplar için menüde gösterilir.">
+                <Section title="Varsayılan Görseller" description="Kendi görseli olmayan ürün ve gruplar için menüde gösterilir.">
                   <DefaultMenuImages onToast={toast} />
                 </Section>
                 <ImageFitSettings onToast={toast} />
@@ -904,7 +896,7 @@ export default function SettingsPage() {
             {active === 'business' && (
               <>
                 <Section
-                  title="İşletmenin kimliği"
+                  title="İşletmenin Kimliği"
                   description="Misafirleriniz sizi bu isim ve logoyla tanısın."
                 >
                   <div className="ast-brand-edit">
@@ -925,7 +917,7 @@ export default function SettingsPage() {
                     </button>
                     <div>
                       <label>
-                        İşletme adı
+                        İşletme Adı
                         <input
                           value={companyName}
                           onChange={(e) => {
@@ -973,7 +965,7 @@ export default function SettingsPage() {
             {active === 'localization' && (
               <>
                 <Section
-                  title="Menünün dilleri"
+                  title="Menünün Dilleri"
                   description="Türkçe sabit kalır; diğer dilleri dilediğinizde açabilirsiniz."
                   action={
                     <button
@@ -1050,7 +1042,7 @@ export default function SettingsPage() {
                   </div>
                 </Section>
                 <Section
-                  title="Para birimleri"
+                  title="Para Birimleri"
                   description="Ürünlerin fiyatlarında kullanabileceğiniz para birimleri."
                   action={
                     <button
@@ -1062,28 +1054,6 @@ export default function SettingsPage() {
                     </button>
                   }
                 >
-                  <div className="ast-default-currency">
-                    <Select
-                      label="Varsayılan para birimi"
-                      value={effectiveDefaultCurrencyCode}
-                      options={currencies.filter((c) => c.isActive).map((c) => ({
-                        value: c.code,
-                        label: `${c.name} (${c.code})`,
-                      }))}
-                      onChange={(event) => {
-                        setDefaultCurrencyCode(event.target.value);
-                        mark('localization');
-                      }}
-                    />
-                    <div className="ast-currency-help">
-                      <button type="button" aria-label="Para birimi hakkında bilgi" aria-describedby="ast-sefim-currency-note">
-                        <Info size={16} aria-hidden />
-                      </button>
-                      <span id="ast-sefim-currency-note" role="tooltip">
-                        Şefim’den yeni eklenen ürünlere uygulanır. Fiyat tutarı aynı kalır.
-                      </span>
-                    </div>
-                  </div>
                   <div className="ast-catalog-list">
                     {[...currencies]
                       .sort((a, b) =>
@@ -1197,7 +1167,7 @@ export default function SettingsPage() {
                   </div>
                 </Section>
                 <Section
-                  title="Menüdeki servisler"
+                  title="Menüdeki Servisler"
                   description="Müşterinin menüden çağırabileceği servisleri açın, kapatın ve sıralayın."
                 >
                   <ServiceItemsEditor
@@ -1315,11 +1285,11 @@ export default function SettingsPage() {
                   />
                 </Section>
                 <Section
-                  title="Karşılama müziği"
+                  title="Karşılama Müziği"
                   description="YouTube bağlantısı veya doğrudan MP3, M4A, OGG dosyası."
                 >
                   <label>
-                    Müzik bağlantısı
+                    Müzik Bağlantısı
                     <input
                       type="url"
                       value={welcomeMusicUrl}
@@ -1336,11 +1306,11 @@ export default function SettingsPage() {
                   </p>
                 </Section>
                 <Section
-                  title="Konum kilidi"
+                  title="Konum Kilidi"
                   description="Menü erişimini işletmenizin çevresiyle sınırlandırın."
                 >
                   <Toggle
-                    label="Konum kilidini kullan"
+                    label="Konum Kilidini kullan"
                     icon={MapPinned}
                     description="Açıkken bölge dışında veya konum izni olmadan menü açılmaz."
                     checked={geoLock.enabled}
@@ -1411,7 +1381,7 @@ export default function SettingsPage() {
             {active === 'connections' && (
               <>
                 <Section
-                  title="Yapay zekâ"
+                  title="Yapay Zekâ"
                   description="Otomatik çeviri ve öneriler için."
                 >
                   <label className="ast-key-label">

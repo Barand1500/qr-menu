@@ -36,7 +36,7 @@ export default function StatsPage() {
   const [revision, setRevision] = useState(0);
   const reduced = useReducedMotion();
   const label = period.annual
-    ? period.year + ' · Tüm yıl'
+    ? period.year + ' · Tüm Yıl'
     : MONTH_NAMES[period.month - 1] + ' ' + period.year;
   const reportKey =
     period.year +
@@ -122,7 +122,7 @@ export default function StatsPage() {
                 setPeriod((p) => (p.annual ? p : { ...p, annual: true }))
               }
             >
-              Tüm yıl
+              Tüm Yıl
             </button>
           </div>
           <label className="ast-select">

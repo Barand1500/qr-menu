@@ -22,7 +22,7 @@ export default function GroupTreePicker({
   onSelect,
 }: {
   groups: Group[];
-  /** Seçili grup id'si; boşsa "Tüm ürünler". */
+  /** Seçili grup id'si; boşsa "Tüm Ürünler". */
   selectedId: string;
   onSelect: (id: string) => void;
 }) {
@@ -54,7 +54,7 @@ export default function GroupTreePicker({
           <span className="apg-thumb apg-allicon" aria-hidden="true">
             <LayoutGrid size={17} />
           </span>
-          <span className="apg-name">Tüm ürünler</span>
+          <span className="apg-name">Tüm Ürünler</span>
           {total != null && <em>{total}</em>}
         </button>
       )}

@@ -55,7 +55,7 @@ export function getAdminTourSteps(): TourStep[] {
   return [
     {
       id: 'welcome',
-      title: 'Birlikte deneyelim',
+      title: 'Birlikte Deneyelim',
       body: 'Şimdi menüye gerçekten bir grup, bir ürün ve bir çalışan ekleyeceğiz; ürünü gruba da atayacağız. Bitirince denemelerin hepsi kendiliğinden silinir.',
       placement: 'center',
     },
@@ -73,7 +73,7 @@ export function getAdminTourSteps(): TourStep[] {
     },
     {
       id: 'group-form',
-      title: 'Adını yaz',
+      title: 'Adını Yaz',
       body: 'Örneğin “Deneme Grubu” yaz ve kaydet.',
       mode: 'coach',
       find: (ctx) => openDialog(ctx, 'dialog[open]'),
@@ -115,7 +115,7 @@ export function getAdminTourSteps(): TourStep[] {
     },
     {
       id: 'group-assign-menu',
-      title: 'Ürün ata',
+      title: 'Ürün Ata',
       body: 'Mevcut ürünleri gruba toplu eklemek için bunu seç.',
       mode: 'coach',
       find: (ctx) => openDialog(ctx, 'dialog[open]'),
@@ -124,7 +124,7 @@ export function getAdminTourSteps(): TourStep[] {
     },
     {
       id: 'group-assign',
-      title: 'Ürünü seç',
+      title: 'Ürünü Seç',
       body: 'Yalnızca az önce eklediğin ürünü işaretle ve gruba ekle.',
       mode: 'coach',
       find: (ctx) => openDialog(ctx, 'dialog[open]'),
@@ -134,7 +134,7 @@ export function getAdminTourSteps(): TourStep[] {
     // ── Çalışan ekle
     {
       id: 'user-add',
-      title: 'Çalışan ekleyelim',
+      title: 'Çalışan Ekleyelim',
       body: 'Her çalışan kendi hesabıyla girer; yetkisini siz belirlersiniz.',
       path: adminPath('users'),
       find: () => byText('button', /kullanıcı ekle/i),
@@ -144,7 +144,7 @@ export function getAdminTourSteps(): TourStep[] {
     },
     {
       id: 'user-form',
-      title: 'Bilgilerini yaz',
+      title: 'Bilgilerini Yaz',
       body: 'Ad, e-posta ve şifre gir (örn. deneme@ornek.com), rolü seç ve kaydet.',
       mode: 'coach',
       find: (ctx) => openDialog(ctx, '[role="dialog"]'),
@@ -154,7 +154,7 @@ export function getAdminTourSteps(): TourStep[] {
     // ── Bitiş
     {
       id: 'menu-preview',
-      title: 'Sonucu gör',
+      title: 'Sonucu Gör',
       body: 'Müşterinin telefonunda gördüğü menü burada. Yeni grup ve ürününü orada bulabilirsin.',
       path: adminPath(),
       target: 'menu-preview',

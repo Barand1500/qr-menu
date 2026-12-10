@@ -164,7 +164,7 @@ export default function FeedbackReader({
               onClick={onRead}
             >
               <CheckCheck size={17} />
-              {item.isRead ? 'Okundu' : 'Okundu işaretle'}
+              {item.isRead ? 'Okundu' : 'Okundu İşaretle'}
             </button>
             <button
               className="asg-delete"

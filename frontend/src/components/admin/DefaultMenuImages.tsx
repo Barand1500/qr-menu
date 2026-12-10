@@ -6,8 +6,8 @@ import './default-menu-images.css';
 
 const endpoint = '/api/admin/settings/default-menu-images';
 const slots = [
-  { kind: 'product', label: 'Ürün görseli' },
-  { kind: 'group', label: 'Grup görseli' },
+  { kind: 'product', label: 'Ürün Görseli' },
+  { kind: 'group', label: 'Grup Görseli' },
 ] as const;
 type Kind = (typeof slots)[number]['kind'];
 type Images = Record<Kind, string | null>;
@@ -60,11 +60,11 @@ export default function DefaultMenuImages({ onToast }: {
 
   if (failed) return (
     <div className="dmi-error" role="alert">
-      <p>Varsayılan görseller yüklenemedi.</p>
+      <p>Varsayılan Görseller yüklenemedi.</p>
       <Button type="button" variant="secondary" onClick={() => { setFailed(false); setRetry((value) => value + 1); }}>Tekrar dene</Button>
     </div>
   );
-  if (!images) return <p role="status">Varsayılan görseller yükleniyor…</p>;
+  if (!images) return <p role="status">Varsayılan Görseller yükleniyor…</p>;
 
   return (
     <div className="dmi-grid">

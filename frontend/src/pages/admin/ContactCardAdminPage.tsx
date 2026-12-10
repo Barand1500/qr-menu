@@ -139,7 +139,7 @@ export default function ContactCardAdminPage() {
         <div className="ccp__form">
           <section className="ccp__panel ccp__switch">
             <div>
-              <strong>Menüde göster</strong>
+              <strong>Menüde Göster</strong>
               <small>
                 {empty
                   ? 'Önce en az bir bilgi doldurun; boş kart müşteriye gösterilmez.'
@@ -223,7 +223,7 @@ export default function ContactCardAdminPage() {
           </section>
 
           <section className="ccp__panel">
-            <h2>Kart görünümü</h2>
+            <h2>Kart Görünümü</h2>
             <Input label="Slogan" value={card.tagline} maxLength={80} onChange={(e) => set('tagline', e.target.value)} />
             <div className="ccp__tones" role="radiogroup" aria-label="Kart rengi">
               {CONTACT_CARD_TONES.map((tone) => {

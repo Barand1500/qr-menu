@@ -1784,7 +1784,7 @@ export default function CustomersPage() {
             aria-pressed={workspace === 'customers'}
             onClick={() => setWorkspace('customers')}
           >
-            <UserRound size={16} /> Müşteri listesi
+            <UserRound size={16} /> Müşteri Listesi
           </button>
           <button
             type="button"
@@ -1792,35 +1792,35 @@ export default function CustomersPage() {
             aria-pressed={workspace === 'rewards'}
             onClick={() => setWorkspace('rewards')}
           >
-            <Gift size={16} /> Puan ödülleri
+            <Gift size={16} /> Puan Ödülleri
           </button>
         </div>
         <div className="admin-customers__access-actions">
           <button
             type="button"
             className="admin-customers__header-action"
-            aria-label="QR okut"
-            title="QR okut"
+            aria-label="QR Okut"
+            title="QR Okut"
             disabled={busy || deleteBusy}
             onClick={() => {
               setUnlockMode('scan');
               setUnlockOpen(true);
             }}
           >
-            <Camera size={17} aria-hidden /> <span>QR okut</span>
+            <Camera size={17} aria-hidden /> <span>QR Okut</span>
           </button>
           <button
             type="button"
             className="admin-customers__header-action is-primary"
-            aria-label="Kod ile aç"
-            title="Kod ile aç"
+            aria-label="Kodu Aç"
+            title="Kodu Aç"
             disabled={busy || deleteBusy}
             onClick={() => {
               setUnlockMode('code');
               setUnlockOpen(true);
             }}
           >
-            <Hash size={17} aria-hidden /> <span>Kod ile aç</span>
+            <Hash size={17} aria-hidden /> <span>Kodu Aç</span>
           </button>
         </div>
       </div>
@@ -2019,7 +2019,7 @@ export default function CustomersPage() {
           <div>
             <h2>
               <Gift className="w-4 h-4" />
-              Puan ödülleri
+              Puan Ödülleri
             </h2>
             <p>Müşterilerin puanlarıyla kullanabileceği ödülleri düzenleyin.</p>
           </div>

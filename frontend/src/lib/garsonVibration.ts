@@ -20,10 +20,10 @@ export const VIBRATION_LABEL: Record<VibrationId, string> = {
   long: 'Uzun',
 };
 export const VIBRATION_SERVICES: { id: VibrationService; label: string }[] = [
-  { id: 'waiter', label: 'Garson çağrısı' },
-  { id: 'bill', label: 'Hesap isteği' },
-  { id: 'hookah', label: 'Nargileci çağrısı' },
-  { id: 'valet', label: 'Vale çağrısı' },
+  { id: 'waiter', label: 'Garson Çağrısı' },
+  { id: 'bill', label: 'Hesap İsteği' },
+  { id: 'hookah', label: 'Nargileci Çağrısı' },
+  { id: 'valet', label: 'Vale Çağrısı' },
   { id: 'order', label: 'Sipariş' },
 ];
 export const DEFAULT_VIBRATION: VibrationMap = { waiter: 'double', bill: 'short', hookah: 'triple', valet: 'long', order: 'double' };

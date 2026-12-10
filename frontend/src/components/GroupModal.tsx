@@ -57,7 +57,7 @@ export default function GroupModal({
   return (
     <GroupsDialog
       open={open}
-      title={mode === 'edit' ? 'Grup ayrıntıları' : 'Yeni grup'}
+      title={mode === 'edit' ? 'Grup ayrıntıları' : 'Yeni Grup'}
       busy={saving}
       onClose={onClose}
     >
@@ -131,7 +131,7 @@ export default function GroupModal({
                 onFormChange({ ...form, isActive: e.target.checked })
               }
             />
-            Menüde göster
+            Menüde Göster
           </label>
         </fieldset>
         <div className="ag-form-actions">
