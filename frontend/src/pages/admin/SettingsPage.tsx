@@ -941,9 +941,9 @@ export default function SettingsPage() {
                   description="Mekânınızı en iyi siz anlatırsınız."
                 >
                   <label className="ast-about-label">
-                    İşletmenizin hikâyesi
+                    İşletmenizin Hikâyesi:
                     <textarea
-                      aria-label="İşletmenizin hikâyesi"
+                      aria-label="İşletmenizin Hikâyesi"
                       rows={9}
                       value={companyAbout}
                       onChange={(e) => {
