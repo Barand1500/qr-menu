@@ -10,6 +10,7 @@ import { imageUrl } from '@/lib/api';
 import MenuMediaPlaceholder from '@/components/public/MenuMediaPlaceholder';
 import type { AdminGroup } from './types';
 import VisibilityToggle from '@/components/admin/VisibilityToggle';
+import ClocheAddIcon from './ClocheAddIcon';
 
 export default function GroupListRow({
   group,
@@ -108,13 +109,14 @@ export default function GroupListRow({
       </div>
       <button
         type="button"
-        className="ag-products" title="Ürünleri gör veya ata" aria-haspopup="dialog"
+        className="ag-products"
+        title={`${group.productCount} ürün · Ürünleri Gör / Ürün Ata`}
+        aria-haspopup="dialog"
         disabled={busy}
-        aria-label={`${group.name} ürünlerini gör veya ata`}
+        aria-label={`${group.name}: ${group.productCount} ürün. Ürünleri gör veya ürün ata`}
         onClick={() => onProducts(group)}
       >
-        <b>{group.productCount}</b>
-        <span>ürün</span>
+        <ClocheAddIcon size={26} />
       </button>
       <div className="ag-visibility">
         <VisibilityToggle

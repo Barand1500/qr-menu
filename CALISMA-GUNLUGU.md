@@ -1573,3 +1573,12 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Arama: Ürünler'de "ARAMA SONUÇLARI / “…”" başlığı, Gruplar'da "N eşleşme" satırı kaldırıldı; Gruplar'da yalnızca görünürlük filtresi açıkken temizleme satırı kalır.
 - Sil düğmesi 40px, hafif kırmızı zemin ve çerçeve, üzerine gelince dolu kırmızı (Gruplar ve Ürünler). Şefim kilitlisi soluk.
 - Doğrulama: tsc, vite build, 375px/1440px ekran görüntüsü.
+
+## 2026-12-10 — Patron listesi 2, Grup B (Kategoriler / Ürünler satırları)
+
+- Kategori satırındaki "3 ürün" yazısı kaldırıldı; yerine `ClocheAddIcon` (artı rozetli servis tabağı) düğmesi geldi. Ürün sayısı title ve aria-label'da duruyor; tıklayınca yine Ürünleri Gör / Ürün Ata açılıyor.
+- Kategoriler filtre paneli artık araç çubuğunun solunda (arama altında) açılıyor. Ürünler paneli zaten sağda açılıyordu; konumu korundu. Ürünler filtre düğmesindeki eksik boşluk (`ap-filteris-active`) düzeltildi.
+- Ürün satırına "Önerilen" yıldızı eklendi: tek dokunuşla `PUT /api/admin/products/:id { isRecommended }`; açılışta kısa zıplama/halka animasyonu, hareket azaltma tercihinde animasyon yok. Eski "Önerilen" çipi kaldırıldı. Mobilde yıldız kartın sağ üst köşesinde.
+- "Kontrol gerekli" ürünler amber zemin ve solda şeritle ayrışıyor.
+- Doğrulama: tsc, vite build; 375 ve 1440 px ekran görüntüleri (satırlar, filtre panelleri), yatay taşma yok. Fiziksel cihazda denenmedi; yıldız isteği sahte API ile değil, kod incelemesiyle doğrulandı (gerçek sunucuda denenmeli).
+- Kalan: Grup C ve D.

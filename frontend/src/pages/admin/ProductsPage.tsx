@@ -421,6 +421,28 @@ export default function ProductsPage() {
       end();
     }
   }
+  async function toggleRecommended(product: Product) {
+    if (!begin()) return;
+    const next = !product.isRecommended;
+    try {
+      merge(
+        await api<Product>(`/api/admin/products/${product.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ isRecommended: next }),
+        }),
+      );
+      setNotice({
+        error: false,
+        text: next
+          ? `${product.name} önerilen ürünlere eklendi.`
+          : `${product.name} önerilenlerden çıkarıldı.`,
+      });
+    } catch (e) {
+      setNotice({ error: true, text: message(e) });
+    } finally {
+      end();
+    }
+  }
   function validateFiles(files: File[]) {
     if (
       files.length > 12 ||
@@ -834,7 +856,7 @@ export default function ProductsPage() {
               </Link>
               <div className="ap-status-wrap" ref={statusRoot}>
                 <button
-                  className={`ap-filter${query.status !== 'all' ? 'is-active' : ''}`}
+                  className={`ap-filter${query.status !== 'all' ? ' is-active' : ''}`}
                   aria-label="Ürün filtreleri"
                   title="Filtreler"
                   aria-expanded={statusOpen}
@@ -929,6 +951,7 @@ export default function ProductsPage() {
                   onEdit={openEdit}
                   onQuickEdit={quickEdit}
                   onToggle={toggle}
+                  onRecommend={(target) => void toggleRecommended(target)}
                   onVariants={(product) => {
                     setNotice(null);
                     setVariantProduct(product);

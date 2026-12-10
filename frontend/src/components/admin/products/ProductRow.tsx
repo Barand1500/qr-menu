@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import DeleteIconButton from '@/components/admin/DeleteIconButton';
-import { LockKeyhole, Sparkles } from 'lucide-react';
+import { LockKeyhole, Star } from 'lucide-react';
 import ProductImageCell from '@/components/admin/ProductImageCell';
 import { formatMoney } from '@/lib/api';
 import type { Product } from './types';
@@ -14,6 +14,7 @@ export default function ProductRow({
   onEdit,
   onQuickEdit,
   onToggle,
+  onRecommend,
   onVariants,
   onDelete,
   onUpload,
@@ -28,6 +29,7 @@ export default function ProductRow({
   onEdit: (p: Product) => void;
   onQuickEdit: (p: Product, value: string) => Promise<boolean>;
   onToggle: (p: Product) => void;
+  onRecommend: (p: Product) => void;
   onVariants: (p: Product) => void;
   onDelete: (p: Product) => void;
   onUpload: (files: File[]) => Promise<void>;
@@ -93,7 +95,7 @@ export default function ProductRow({
   );
   return (
     <article
-      className={`ap-product${!p.isActive ? ' is-hidden' : ''}`}
+      className={`ap-product${!p.isActive ? ' is-hidden' : ''}${!p.isValid ? ' is-check' : ''}`}
       data-product-row={p.id}
       onDoubleClick={(e) => {
         if (busy || (e.target as Element).closest('button,input,form,a')) return;
@@ -135,12 +137,6 @@ export default function ProductRow({
             </span>
           )}
           {!p.isValid && <span className="is-warning">Kontrol gerekli</span>}
-          {p.isRecommended && (
-            <span>
-              <Sparkles size={12} />
-              Önerilen
-            </span>
-          )}
           <button type="button" className="ap-variants" disabled={busy} aria-haspopup="dialog"
             aria-label={`${p.name} seçenekleri`} onClick={() => onVariants(p)}>
             Seçenekler
@@ -175,6 +171,17 @@ export default function ProductRow({
       </div>
       <div className="ap-product__availability">
         <div className="ap-product__controls">
+          <button
+            type="button"
+            className={`ap-star${p.isRecommended ? ' is-on' : ''}`}
+            aria-pressed={Boolean(p.isRecommended)}
+            aria-label={`${p.name} önerilen ürün`}
+            title={p.isRecommended ? 'Önerilenlerden çıkar' : 'Önerilen yap'}
+            disabled={busy}
+            onClick={() => onRecommend(p)}
+          >
+            <Star size={20} aria-hidden="true" />
+          </button>
           <VisibilityToggle
             checked={p.isActive}
             label={`${p.name} menüde görünür`}

@@ -208,23 +208,37 @@
   filter: grayscale(0.6);
   opacity: 0.7;
 }
+/* Ürünleri gör / ata: yalnızca şef tabağı ikonu (sayı title ve aria-label'da) */
 .ag-products {
-  display: flex;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 5px;
-  min-height: 44px;
-  padding: 10px 4px;
-  color: var(--admin-text-muted);
-  font-size: 12px;
+  --cloche-plus: var(--admin-card);
+  display: inline-grid;
+  place-items: center;
+  justify-self: end;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--admin-accent) 22%, transparent);
+  border-radius: 12px;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.25, 1.2), background-color 0.15s, color 0.15s, border-color 0.15s;
 }
-.ag-products b {
-  font-size: 15px;
-  color: var(--admin-text);
-  font-weight: 550;
+.ag-products:hover:not(:disabled) {
+  --cloche-plus: var(--admin-accent);
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+  color: var(--admin-btn-primary-text, #fff);
+  transform: translateY(-1px);
 }
-.ag-products:hover {
-  color: var(--admin-accent-text);
+.ag-products:hover:not(:disabled) .cloche-plus-bg {
+  fill: var(--admin-btn-primary-text, #fff);
+}
+.ag-products:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+.ag-products:disabled {
+  opacity: 0.55;
 }
 .ag-icon {
   min-width: 44px;
@@ -261,7 +275,7 @@
   --ag-filter-offset: calc(var(--ag-toolbar-inset) + var(--ag-action-size) + var(--ag-toolbar-gap));
   position: absolute;
   top: calc(100% - 4px);
-  right: var(--ag-filter-offset);
+  left: var(--ag-toolbar-inset);
   z-index: 10;
   width: 320px;
   max-width: calc(100% - var(--ag-filter-offset) - var(--ag-toolbar-inset));
@@ -634,16 +648,9 @@
   }
   .ag-products {
     grid-area: products;
-    justify-content: flex-start;
-    align-items: center;
     justify-self: start;
-    padding: 0 4px 0 0;
-    min-height: 44px;
-    white-space: nowrap;
-    font-size: 11px;
-  }
-  .ag-products b {
-    font-size: 12px;
+    width: 40px;
+    height: 40px;
   }
   .ag-visibility {
     grid-area: visibility;
