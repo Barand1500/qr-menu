@@ -432,23 +432,63 @@
   gap: 6px;
 }
 
-/* Kontrol gerekli: amber zemin ve solda ince şerit */
+/* Kontrol gerekli: satır sade kalır; dikkat, nefes alan rozette ve görselin etrafında */
 .ap-product.is-check {
-  --ap-check: #e08a1e;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ap-check) 9%, var(--admin-card));
-  box-shadow: inset 3px 0 0 var(--ap-check);
+  --ap-check: #e8891c;
 }
-.ap-product.is-check:hover,
-.ap-product.is-check:focus-within {
-  background: color-mix(in srgb, var(--ap-check) 14%, var(--admin-card));
+.ap-product.is-check .ap-product__photo {
+  position: relative;
+  border-radius: 14px;
+}
+.ap-product.is-check .ap-product__photo::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 16px;
+  border: 2px solid color-mix(in srgb, var(--ap-check) 55%, transparent);
+  pointer-events: none;
+  animation: ap-check-ring 2.4s ease-in-out infinite;
 }
 .ap-product.is-check .ap-product__notes .is-warning {
-  padding: 1px 7px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 0 9px 0 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ap-check) 18%, transparent);
-  color: color-mix(in srgb, var(--ap-check) 70%, var(--admin-text));
-  font-weight: 600;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ap-check) 20%, transparent), color-mix(in srgb, #f5b301 14%, transparent));
+  color: color-mix(in srgb, var(--ap-check) 72%, var(--admin-text));
+  font-weight: 650;
+  animation: ap-check-breathe 2.4s ease-in-out infinite;
+}
+.ap-product.is-check .ap-product__notes .is-warning::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ap-check);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ap-check) 60%, transparent);
+  animation: ap-check-dot 2.4s ease-in-out infinite;
+}
+@keyframes ap-check-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ap-check) 0%, transparent); transform: scale(1); }
+  50% { box-shadow: 0 0 14px 1px color-mix(in srgb, var(--ap-check) 35%, transparent); transform: scale(1.04); }
+}
+@keyframes ap-check-dot {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ap-check) 55%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ap-check) 0%, transparent); }
+}
+@keyframes ap-check-ring {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-product.is-check .ap-product__photo::after,
+  .ap-product.is-check .ap-product__notes .is-warning,
+  .ap-product.is-check .ap-product__notes .is-warning::before {
+    animation: none;
+  }
 }
 
 /* Önerilen yıldızı: tek dokunuşla açılır/kapanır */

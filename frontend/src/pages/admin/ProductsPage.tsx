@@ -421,6 +421,25 @@ export default function ProductsPage() {
       end();
     }
   }
+  async function createGroupInline(name: string) {
+    const tr = languages.find((l) => l.code === 'tr') || languages[0];
+    if (!tr) return null;
+    try {
+      const saved = await api<Group>('/api/admin/groups', {
+        method: 'POST',
+        body: JSON.stringify({
+          translations: languages.map((l) => ({ languageId: l.id, name: l.id === tr.id ? name : '' })),
+          isActive: true,
+        }),
+      });
+      setGroups((list) => [...list, saved]);
+      setNotice({ error: false, text: `${saved.name} kategorisi eklendi.` });
+      return saved.id;
+    } catch (e) {
+      setNotice({ error: true, text: message(e) });
+      return null;
+    }
+  }
   async function toggleRecommended(product: Product) {
     if (!begin()) return;
     const next = !product.isRecommended;
@@ -1048,6 +1067,7 @@ export default function ProductsPage() {
         onClose={closeForm}
         onSave={() => void saveForm()}
         onFormChange={setForm}
+        onCreateGroup={createGroupInline}
         onRecommendationChange={(recommended) =>
           setNotice({
             error: false,

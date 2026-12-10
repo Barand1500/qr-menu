@@ -94,6 +94,69 @@
   height: 54px;
   margin: 0;
 }
+/* Ürün penceresinden yeni kategori: seçicinin yerinde tek satır */
+.pe-new-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 54px;
+  padding: 0 6px 0 14px;
+  border: 1.5px solid var(--admin-accent);
+  border-radius: 14px;
+  background: var(--admin-input-bg);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--admin-accent) 14%, transparent);
+  animation: pe-new-group-in 0.2s ease both;
+}
+.pe-new-group label {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.pe-new-group label span {
+  color: var(--admin-accent-text);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+.pe-new-group input {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+.pe-new-group button {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+.pe-new-group__ok {
+  background: var(--admin-accent);
+  color: var(--admin-btn-primary-text, #fff);
+}
+.pe-new-group__ok:disabled {
+  opacity: 0.4;
+}
+.pe-new-group__cancel {
+  color: var(--admin-text-muted);
+}
+.pe-new-group__cancel:hover:not(:disabled) {
+  background: var(--admin-card-border);
+}
+@keyframes pe-new-group-in {
+  from { opacity: 0; transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pe-new-group { animation: none; }
+}
+@media (max-width: 767px) {
+  .pe-new-group input { font-size: 16px; }
+}
 .pe-price {
   display: flex;
   align-items: center;

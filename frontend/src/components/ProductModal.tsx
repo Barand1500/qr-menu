@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Plus, Pencil, Trash2, Star } from 'lucide-react';
+import { X, Plus, Pencil, Trash2, Star, Check } from 'lucide-react';
 import { imageUrl } from '@/lib/api';
 import { Button, Input, Select } from '@/components/ui';
 import LanguageTabs, { type Language } from '@/components/LanguageTabs';
@@ -250,6 +250,8 @@ interface ProductModalProps {
   onSave: () => void;
   onFormChange: (form: ProductFormState) => void;
   onRecommendationChange: (recommended: boolean) => void;
+  /** Pencereden çıkmadan yeni kategori açar; başarılıysa yeni kategorinin id'si döner */
+  onCreateGroup?: (name: string) => Promise<number | null>;
   onAddImages: (files: FileList | null) => void;
   onRemoveImage: (url: string) => void;
   onRemovePending: (id: string) => void;
@@ -263,6 +265,7 @@ export default function ProductModal({
   languages,
   currencies,
   groups,
+  onCreateGroup,
   prefCatalog,
   onPrefCatalogChange,
   form,
@@ -322,6 +325,11 @@ export default function ProductModal({
     if (activeTab !== 'translations') setPoolPickerOpen(false);
   }, [activeTab]);
 
+  const [newGroup, setNewGroup] = useState<string | null>(null);
+  const [newGroupBusy, setNewGroupBusy] = useState(false);
+  useEffect(() => {
+    if (!open) setNewGroup(null);
+  }, [open]);
   if (!open) return null;
 
   const currentLang =
@@ -353,11 +361,24 @@ export default function ProductModal({
     });
   }
 
-  const groupOptions = groups.map((g) => ({
-    value: g.id.toString(),
-    label:
-      g.name,
-  }));
+  const groupOptions = [
+    ...groups.map((g) => ({ value: g.id.toString(), label: g.name })),
+    ...(onCreateGroup ? [{ value: '__new__', label: '+ Yeni Kategori' }] : []),
+  ];
+  async function createGroup() {
+    const name = newGroup?.trim();
+    if (!name || !onCreateGroup || newGroupBusy) return;
+    setNewGroupBusy(true);
+    try {
+      const id = await onCreateGroup(name);
+      if (id != null) {
+        onFormChange({ ...form, groupId: String(id) });
+        setNewGroup(null);
+      }
+    } finally {
+      setNewGroupBusy(false);
+    }
+  }
   const missingAllergens = autoFill.current
     ? form.allergenTags.filter(
         (id) => !prefCatalog.allergens.some((tag) => tag.id === id),
@@ -557,15 +578,62 @@ export default function ProductModal({
                     />
                   )}
                   <div className="pe-primary-grid">
-                    <Select
-                      label="Grubu"
-                      disabled={sefimLocked}
-                      value={form.groupId}
-                      options={groupOptions}
-                      onChange={(event) =>
-                        onFormChange({ ...form, groupId: event.target.value })
-                      }
-                    />
+                    {newGroup !== null ? (
+                      <div className="pe-new-group">
+                        <label>
+                          <span>Yeni Kategori</span>
+                          <input
+                            autoFocus
+                            maxLength={200}
+                            placeholder="Kategori adı"
+                            value={newGroup}
+                            disabled={newGroupBusy}
+                            onChange={(event) => setNewGroup(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault();
+                                void createGroup();
+                              } else if (event.key === 'Escape') {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                setNewGroup(null);
+                              }
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className="pe-new-group__ok"
+                          aria-label="Kategoriyi ekle"
+                          title="Ekle"
+                          disabled={!newGroup.trim() || newGroupBusy}
+                          onClick={() => void createGroup()}
+                        >
+                          <Check size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          className="pe-new-group__cancel"
+                          aria-label="Yeni kategoriden vazgeç"
+                          title="Vazgeç"
+                          disabled={newGroupBusy}
+                          onClick={() => setNewGroup(null)}
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
+                    ) : (
+                      <Select
+                        label="Kategori"
+                        disabled={sefimLocked}
+                        value={form.groupId}
+                        options={groupOptions}
+                        onChange={(event) => {
+                          if (event.target.value === '__new__') setNewGroup('');
+                          else onFormChange({ ...form, groupId: event.target.value });
+                        }}
+                      />
+                    )}
                     <fieldset className="pe-price" disabled={sefimLocked}>
                       <legend>Fiyat</legend>
                       <input

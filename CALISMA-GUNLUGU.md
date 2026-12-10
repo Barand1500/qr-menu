@@ -1589,3 +1589,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Pencere başlığı X düğmesiyle dikeyde ortalı.
 - Yeni kategoride ad alanı açılışta odaklanıyor; yazılan ad başlıkta canlı görünüyor, sonunda yanıp sönen imleç var (boşken soluk "Yeni Kategori"; hareket azaltmada imleç sabit).
 - Doğrulama: tsc, vite build; 375/1440px ekran görüntüleri (yazarken başlık, satırlar). Fiziksel cihazda denenmedi.
+
+## 2026-12-10 — Kontrol gerekli yeni görünüm + C1 ürün penceresinden kategori ekleme
+- "Kontrol gerekli": amber satır zemini ve sol şerit kaldırıldı. Satır sade; ürün görselinin çevresinde nefes alan amber halka, rozette nefes alan nokta ve hafif parıltı (2,4 sn döngü; hareket azaltmada sabit).
+- C1: Ürün penceresindeki "Grubu" alanı "Kategori" oldu; listenin sonunda "+ Yeni Kategori". Seçince alan yerinde tek satırlık giriş kutusuna dönüşür (Enter/✓ ekler, Esc/× vazgeçer). Kategori `POST /api/admin/groups` ile yalnız Türkçe adla, menüde görünür açılır ve ürüne seçilir.
+- Doğrulama: tsc, vite build; 375/1440px ekran görüntüleri. Gerçek sunucuda kategori oluşturma denenmedi (sahte API ile yalnızca görünüm kontrol edildi).
+- Kalan: C2–C5, D1–D2.
