@@ -1179,11 +1179,11 @@ export default function SettingsPage() {
                   />
                 </Section>
                 <Section
-                  title="Ürün ve kategori görünümü"
+                  title="Ürün ve Kategori Görünümü"
                   description="Müşterinin gördüğü kategori ve ürün sayfalarının görünümü."
                 >
                   <Toggle
-                    label="Tabak görünümü"
+                    label="Tabak Görünümü"
                     description="Açıkken ürün yuvarlak bir tabak sahnesinde durur: fareyle eğilir, parmakla döner, malzemeler çevresinde dolanır, seçimlere tepki verir. Kapalıyken mevcut tasarım korunur. En iyi sonucu yukarıdan çekilmiş tabak fotoğrafları verir."
                     icon={Disc3}
                     checked={plateView}
@@ -1193,7 +1193,7 @@ export default function SettingsPage() {
                     }}
                   />
                   <Toggle
-                    label="Sushi bandı (kategori sayfası)"
+                    label="Sushi Bandı (kategori sayfası)"
                     description="Açıkken kategoriye girince ürünler dönen bir bant üzerindeki tabaklar olarak görünür: üstüne gelince bant durur, çevirebilir, tabağa dokununca ayrıntısı büyür. Telefonda yatay kayan bant olur. Kapalıyken ürünler her zamanki kartlarla listelenir. 4–24 ürünlü kategorilerde çalışır."
                     icon={Disc3}
                     checked={beltView}
@@ -1204,7 +1204,7 @@ export default function SettingsPage() {
                   />
                 </Section>
                 <Section
-                  title="Garson titreşimi"
+                  title="Garson Titreşimi"
                   description="Garson panelinde yeni çağrı gelince telefonun nasıl titreyeceği."
                 >
                   <GarsonVibrationEditor
@@ -1216,11 +1216,11 @@ export default function SettingsPage() {
                   />
                 </Section>
                 <Section
-                  title="Masa ve asistan"
+                  title="Masa ve Asistan"
                   description="Masa erişimi ve menü asistanı."
                 >
                   <Toggle
-                    label="Masa erişim kodu"
+                    label="Masa Erişim Kodu"
                     description="Masa oturumuna kodla erişim."
                     icon={KeyRound}
                     checked={tableCodeEnabled}
@@ -1246,7 +1246,7 @@ export default function SettingsPage() {
                     </label>
                   )}
                   <Toggle
-                    label="Masaya uğrama hatırlatması"
+                    label="Masaya Uğrama Hatırlatması"
                     description="Dolu bir masaya belirlenen süre uğranmazsa garson panelinde uyarı verir; masa sahipsiz kalmaz."
                     icon={Footprints}
                     checked={visitMinutes > 0}
