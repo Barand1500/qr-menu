@@ -15,7 +15,9 @@ import {
   MessageCircleHeart,
   ListChecks,
   ShoppingBag,
+  ChevronDown,
 } from 'lucide-react';
+import LanguageFlag from '@/components/LanguageFlag';
 import VisibilityToggle from '@/components/admin/VisibilityToggle';
 import { Button, Input, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -326,20 +328,20 @@ export default function SofraThemePage() {
   const fields: { key: SofraTextField; label: string; multiline?: boolean }[] =
     page === 'welcome'
       ? [
-          { key: 'welcomeTitle', label: 'Ana başlık', multiline: true },
+          { key: 'welcomeTitle', label: 'Ana Başlık', multiline: true },
           {
             key: 'welcomeSubtitle',
-            label: 'Karşılama yazısı',
+            label: 'Karşılama Yazısı',
             multiline: true,
           },
-          { key: 'enterLabel', label: 'Menüye giriş düğmesi' },
-          { key: 'footerText', label: 'Alt yazı' },
+          { key: 'enterLabel', label: 'Menüye Giriş Düğmesi' },
+          { key: 'footerText', label: 'Alt Yazı' },
         ]
       : [
-          { key: 'menuTitle', label: 'Menü başlığı' },
-          { key: 'menuEyebrow', label: 'Menü üst yazısı' },
-          { key: 'picksLabel', label: 'Önerilen ürünler başlığı' },
-          { key: 'footerText', label: 'Alt yazı' },
+          { key: 'menuTitle', label: 'Menü Başlığı' },
+          { key: 'menuEyebrow', label: 'Menü Üst Yazısı' },
+          { key: 'picksLabel', label: 'Önerilen Ürünler Başlığı' },
+          { key: 'footerText', label: 'Alt Yazı' },
         ];
   const previewProducts = products.filter(
     (p) =>
@@ -425,19 +427,23 @@ export default function SofraThemePage() {
           </button>
         </div>
         <label className="sofra-editor-lang">
-          Metin dili
-          <select
-            aria-label="Düzenleme dili"
-            value={lang}
-            onChange={(e) => setLang(e.target.value)}
-            disabled={saving}
-          >
+          <span className="sofra-editor-lang__label">Metin Dili</span>
+          <span className="sofra-editor-lang__field">
+            <LanguageFlag code={lang} size={18} />
+            <select
+              aria-label="Düzenleme dili"
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              disabled={saving}
+            >
             {languages.map((l) => (
               <option key={l.code} value={l.code}>
                 {l.name}
               </option>
             ))}
-          </select>
+            </select>
+            <ChevronDown size={16} aria-hidden className="sofra-editor-lang__chevron" />
+          </span>
         </label>
         <div className="sofra-editor-actions">
           <button
@@ -622,7 +628,7 @@ export default function SofraThemePage() {
           aria-label="Tema düzenleme alanları"
         >
           <div className="sofra-editor-inspector-head">
-            <h2>{page === 'welcome' ? 'Karşılama' : 'Menü'} yazıları</h2>
+            <h2>{page === 'welcome' ? 'Karşılama' : 'Menü'} Yazıları</h2>
             <span>{languages.find((l) => l.code === lang)?.name || lang}</span>
           </div>
           <div className="sofra-editor-fields">
@@ -668,7 +674,7 @@ export default function SofraThemePage() {
             )}
             {(phone || page === 'welcome') && (
               <Input
-                label="Çalışma saatleri (isteğe bağlı)"
+                label="Çalışma Saatleri (isteğe bağlı)"
                 value={draft.openingHours}
                 disabled={saving}
                 maxLength={150}
@@ -734,9 +740,9 @@ export default function SofraThemePage() {
                 onToggle={() => setDraft(prev => ({ ...prev, managerContact: { ...prev.managerContact, enabled: !prev.managerContact.enabled } }))} />
             </div>
             {draft.managerContact.enabled && <div className="sofra-editor-details">
-              <Input type="email" label="Yönetici e-postası (isteğe bağlı, menüde görünür)" value={draft.managerContact.email} disabled={saving} maxLength={150}
+              <Input type="email" label="Yönetici E-postası (isteğe bağlı, menüde görünür)" value={draft.managerContact.email} disabled={saving} maxLength={150}
                 onChange={e => setDraft(prev => ({ ...prev, managerContact: { ...prev.managerContact, email: e.target.value } }))} />
-              <Input type="tel" label="Yönetici telefonu (isteğe bağlı, menüde görünür)" value={draft.managerContact.phone} disabled={saving} maxLength={30}
+              <Input type="tel" label="Yönetici Telefonu (isteğe bağlı, menüde görünür)" value={draft.managerContact.phone} disabled={saving} maxLength={30}
                 onChange={e => setDraft(prev => ({ ...prev, managerContact: { ...prev.managerContact, phone: e.target.value } }))} />
             </div>}
           </div>

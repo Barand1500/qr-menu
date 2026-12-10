@@ -55,20 +55,68 @@
   background: var(--admin-accent-soft);
   color: var(--admin-accent-text);
 }
+/* Metin dili: etiket + bayraklı, kendi oku olan hap biçimli seçici */
 .sofra-editor-lang {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 11px;
+  gap: 10px;
   color: var(--admin-text-muted);
 }
-.sofra-editor-lang select {
+.sofra-editor-lang__label {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sofra-editor-lang__field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 150px;
+  padding-inline: 12px 10px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 999px;
   background: var(--admin-input-bg);
   color: var(--admin-text);
-  border: 1px solid var(--admin-card-border);
-  padding: 8px;
-  border-radius: 8px;
-  font-size: 12px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.sofra-editor-lang__field:hover {
+  border-color: color-mix(in srgb, var(--admin-accent) 45%, var(--admin-card-border));
+}
+.sofra-editor-lang__field:focus-within {
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 3px var(--admin-accent-soft);
+}
+.sofra-editor-lang__field > img,
+.sofra-editor-lang__field > svg:first-child,
+.sofra-editor-lang__field > span:first-child {
+  flex: none;
+  border-radius: 50%;
+}
+.sofra-editor-lang select {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 22px 0 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+}
+.sofra-editor-lang select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.sofra-editor-lang__chevron {
+  position: absolute;
+  inset-inline-end: 12px;
+  color: var(--admin-text-muted);
+  pointer-events: none;
 }
 .sofra-editor-actions > button {
   display: grid;
