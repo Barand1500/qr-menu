@@ -114,12 +114,12 @@ export default function DashboardMobile({
         <div className="dm-hero__main">
           <div>
             <p className="dm-hero__label">
-              <Eye size={15} aria-hidden="true" /> Bugünkü görüntüleme
+              <Eye size={15} aria-hidden="true" /> Bugünkü Görüntüleme
             </p>
             <p className="dm-hero__number">{views.toLocaleString('tr-TR')}</p>
             <p className="dm-hero__unique">
               <Users size={14} aria-hidden="true" />
-              <b>{unique.toLocaleString('tr-TR')}</b> tekil ziyaretçi
+              <b>{unique.toLocaleString('tr-TR')}</b> Tekil Ziyaretçi
             </p>
           </div>
         </div>
@@ -142,7 +142,7 @@ export default function DashboardMobile({
           onClick={() => window.open(adminPreviewMenuUrl(), '_blank')}
         >
           <ExternalLink size={17} aria-hidden="true" />
-          Menüyü gör
+          Menüyü Gör
         </button>
       </section>
 
@@ -151,7 +151,7 @@ export default function DashboardMobile({
           <span>
             <PackagePlus size={22} />
           </span>
-          Ürün ekle
+          Ürün Ekle
         </Link>
         <Link to={adminPath('groups')}>
           <span>
@@ -173,8 +173,8 @@ export default function DashboardMobile({
         </Link>
       </nav>
 
-      <section className="dm-card" aria-label="Menü sağlığı">
-        <h3 className="dm-title">Menü sağlığı</h3>
+      <section className="dm-card" aria-label="Menü Sağlığı">
+        <h3 className="dm-title">Menü Sağlığı</h3>
         <div className="dm-health">
           <div className="dm-ring" role="img" aria-label={`Ürünlerin yüzde ${percent}'i hazır`}>
             <svg viewBox="0 0 80 80" width="92" height="92">
@@ -217,9 +217,9 @@ export default function DashboardMobile({
         )}
       </section>
 
-      <section className="dm-card" aria-label="En çok bakılanlar">
+      <section className="dm-card" aria-label="En Çok Bakılanlar">
         <div className="dm-card__head">
-          <h3 className="dm-title">En çok bakılanlar</h3>
+          <h3 className="dm-title">En Çok Bakılanlar</h3>
           <Link to={adminPath('stats')} className="dm-link">
             Tümü <ChevronRight size={15} />
           </Link>
@@ -296,7 +296,7 @@ export default function DashboardMobile({
         >
           <span>
             <CalendarDays size={20} aria-hidden="true" />
-            Takvim ve notlar
+            Takvim ve Notlar
           </span>
           <ChevronDown size={20} className={calendarOpen ? 'is-open' : ''} aria-hidden="true" />
         </button>
