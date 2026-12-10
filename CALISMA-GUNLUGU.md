@@ -1552,3 +1552,7 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Barkod Yazdır (dar ekran, QR paketi açık): sekmeler ve renk seçici aynı satıra sıkışıp taşıyordu; sekmeler tam genişlik, renk seçici alt satırda ortalı.
 - Doğrulama: tsc, vite build; sahte API ile Vitrin, Barkod (paket açık/kapalı), müşteri menüsü ve Diğer ekranı 375px/1440px ekran görüntüleri, yatay taşma yok. Yorumlar açıkken Diğer alt satırı ve fiziksel telefon görülmedi.
 - Kalan: Google ile devam et (kullanıcı yapacak).
+
+## 2026-12-10 — Vitrin "Yeni afiş/hikâye" kartı yeniden tasarlandı
+- Düz şeftali blok yerine sade zemin + hafif vurgu ışıması, ortada beyaz yuvarlak "+" (vurgu halkalı), başlık ve kısa açıklama. Üzerine gelince çerçeve vurgu rengine döner, "+" dolar ve döner (hareket azaltmada dönmez). Afişte diğer kartların görsel oranı (2.3), hikâyede satır yüksekliğine uzar.
+- Doğrulama: tsc, vite build, 1440px/375px ekran görüntüsü (afiş). Hikâye sekmesi görsel olarak kontrol edilmedi.

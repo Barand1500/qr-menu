@@ -395,10 +395,15 @@ export default function ShowcasePage() {
                 disabled={busy}
               >
                 <span className="sc-card__visual sc-add__visual">
-                  <Plus size={44} strokeWidth={2.5} aria-hidden />
-                </span>
-                <span className="sc-add__label">
-                  {activeTab === 'banner' ? 'Yeni afiş' : 'Yeni hikâye'}
+                  <span className="sc-add__icon" aria-hidden>
+                    <Plus size={26} strokeWidth={2.4} />
+                  </span>
+                  <span className="sc-add__label">
+                    {activeTab === 'banner' ? 'Yeni afiş' : 'Yeni hikâye'}
+                  </span>
+                  <span className="sc-add__hint">
+                    {activeTab === 'banner' ? 'Görsel yükle, ürüne bağla' : 'Fotoğraf veya kısa video'}
+                  </span>
                 </span>
               </button>
             </div>
