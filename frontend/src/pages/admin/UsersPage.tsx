@@ -649,7 +649,7 @@ export default function UsersPage() {
                   {saving
                     ? 'Kaydediliyor…'
                     : editing
-                      ? 'Değişiklikleri kaydet'
+                      ? 'Değişiklikleri Kaydet'
                       : 'Kullanıcıyı Ekle'}
                   <ArrowUpRight size={18} />
                 </button>

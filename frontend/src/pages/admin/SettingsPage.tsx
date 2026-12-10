@@ -1385,7 +1385,7 @@ export default function SettingsPage() {
                   description="Otomatik çeviri ve öneriler için."
                 >
                   <label className="ast-key-label">
-                    OpenAI API anahtarı
+                    OpenAI API Anahtarı
                     <input
                       type="password"
                       value={openaiApiKey}
@@ -1402,7 +1402,7 @@ export default function SettingsPage() {
                   </p>
                 </Section>
                 <Section
-                  title="Lisans ve destek"
+                  title="Lisans ve Destek"
                   description="Hesabınızın durumunu buradan takip edin."
                 >
                   <div className="ast-license">
@@ -1410,7 +1410,7 @@ export default function SettingsPage() {
                     <div>
                       <strong>
                         {days === null
-                          ? 'Lisans süresi tanımlanmamış'
+                          ? 'Lisans Süresi Tanımlanmamış'
                           : days < 0
                             ? 'Lisansınız sona erdi'
                             : days === 0
@@ -1427,7 +1427,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="ast-support-code">
                     <span>
-                      Restoran kodunuz <b>{data.restaurant.id}</b>
+                      Restoran Kodunuz <b>{data.restaurant.id}</b>
                     </span>
                     <button
                       type="button"
@@ -1471,11 +1471,11 @@ export default function SettingsPage() {
         <div
           className="ast-savebar"
           role="region"
-          aria-label="Değişiklikleri kaydet"
+          aria-label="Değişiklikleri Kaydet"
         >
           <span>
             <i />
-            <strong>Yayınlanmamış değişiklikler</strong>
+            <strong>Yayınlanmamış Değişiklikler</strong>
             <small>{dirty.length} bölümde düzenleme yaptınız.</small>
           </span>
           <button
@@ -1484,7 +1484,7 @@ export default function SettingsPage() {
             onClick={() => void save()}
           >
             <Save size={17} />
-            {saving ? 'Kaydediliyor…' : 'Değişiklikleri kaydet'}
+            {saving ? 'Kaydediliyor…' : 'Değişiklikleri Kaydet'}
           </button>
         </div>
       )}
