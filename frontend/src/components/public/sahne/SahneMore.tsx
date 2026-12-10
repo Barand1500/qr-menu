@@ -63,6 +63,7 @@ export default function SahneMore({
   onGamesPromoDismiss,
   onOpenGames,
   onAssistant,
+  initialView,
 }: PublicSideMenuProps) {
   const [view, setView] = useState<View>('explore');
   const [managerBusy, setManagerBusy] = useState(false);
@@ -94,7 +95,7 @@ export default function SahneMore({
   );
 
   useEffect(() => {
-    if (open && !wasOpen.current) setView('explore');
+    if (open && !wasOpen.current) setView(initialView ?? 'explore');
     wasOpen.current = open;
   }, [open]);
 
@@ -111,6 +112,18 @@ export default function SahneMore({
   useEffect(() => {
     if (!managerContact?.enabled && view === 'manager') setView('explore');
   }, [managerContact?.enabled, view]);
+
+  // Masaüstünde üstte (menü bağlantılarının başında), telefonda altta Türkçe/Yorumlar'ın yanında
+  const preferencesButton = (place: 'top' | 'foot') => (
+    <button
+      className={`sh-interlude__tool sh-interlude__tool--preferences sh-interlude__tool--prefs-${place}`}
+      onClick={(e) => utility('preferences', e.currentTarget)}
+    >
+      <Leaf size={18} />
+      <span>{ui.sideTitle}</span>
+      {prefCount > 0 ? <b>{prefCount}</b> : <ArrowUpRight size={15} />}
+    </button>
+  );
 
   function utility(next: View, target: HTMLButtonElement) {
     if (managerBusy) return;
@@ -244,20 +257,7 @@ export default function SahneMore({
                   <p className="sh-interlude__eyebrow">
                     {en ? 'WHERE TO?' : 'NEREYE BAKALIM?'}
                   </p>
-                  {onDietaryPrefsChange && (
-                    <button
-                      className="sh-interlude__tool sh-interlude__tool--preferences"
-                      onClick={(e) => utility('preferences', e.currentTarget)}
-                    >
-                      <Leaf size={18} />
-                      <span>{ui.sideTitle}</span>
-                      {prefCount > 0 ? (
-                        <b>{prefCount}</b>
-                      ) : (
-                        <ArrowUpRight size={15} />
-                      )}
-                    </button>
-                  )}
+                  {onDietaryPrefsChange && preferencesButton('top')}
                   <button
                     className="sh-interlude__nav"
                     onClick={() => navigate('home')}
@@ -510,6 +510,7 @@ export default function SahneMore({
                 {reviews.rating !== null ? <b>{formatRating(reviews.rating, activeLang)}</b> : <ArrowUpRight size={15} />}
               </button>
             )}
+            {onDietaryPrefsChange && preferencesButton('foot')}
           </div>
           {socialLinks.length > 0 && <PublicSocialLinks links={socialLinks} />}
           <span className="sh-interlude__signature">

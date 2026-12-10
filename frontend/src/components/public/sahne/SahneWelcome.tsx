@@ -628,21 +628,21 @@ export default function SahneWelcome(p: SofraWelcomeProps) {
   const preferencesAction = p.actions?.find((action) => action.id === 'prefs');
   const footerActions = p.actions?.filter((action) => action.id !== 'prefs') ?? [];
   const header = (
-    <header className="sh-top">
+    <header className={`sh-top${p.restaurant.logoUrl ? ' has-logo' : ''}`}>
       <SofraBrand {...p} />
       <div className="sh-top__tools">
+        {p.tableLabel && <span className="sh-pill sh-table">{p.tableLabel}</span>}
+        <SahneLanguage
+          lang={p.lang}
+          languages={p.languages}
+          onChange={p.onLangChange}
+        />
         {preferencesAction && (
           <button type="button" className="sh-chip sh-top__preferences" aria-label={preferencesAction.label} onClick={preferencesAction.onClick}>
             {preferencesAction.icon}
             <span>{preferencesAction.label}</span>
           </button>
         )}
-        <SahneLanguage
-          lang={p.lang}
-          languages={p.languages}
-          onChange={p.onLangChange}
-        />
-        {p.tableLabel && <span className="sh-pill">{p.tableLabel}</span>}
         {mobile && p.music && <MusicControl music={p.music} compact />}
       </div>
     </header>

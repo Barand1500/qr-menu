@@ -54,6 +54,8 @@ export interface PublicSideMenuProps {
   onGamesPromoDismiss?: () => void;
   onOpenGames?: (game?: MenuGameId) => void;
   onAssistant?: () => void;
+  /** Açılınca doğrudan gösterilecek sayfa (ör. menü başlığındaki Alerji/Tercih düğmesi) */
+  initialView?: 'preferences';
 }
 
 export default function PublicSideMenu(props: PublicSideMenuProps) {

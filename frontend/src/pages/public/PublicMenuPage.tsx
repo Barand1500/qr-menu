@@ -3,7 +3,7 @@ import { SahneLanguage, SahneNavProvider } from '@/components/public/sahne/share
 import SahneDock from '@/components/public/sahne/SahneDock';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, UserRound } from 'lucide-react';
+import { ArrowLeft, Leaf, UserRound } from 'lucide-react';
 import { api, getSessionId } from '@/lib/api';
 import PublicSideMenu, { type PublicTab } from '@/components/public/PublicSideMenu';
 import MobileStoriesStrip, { type MenuStory } from '@/components/public/MobileStoriesStrip';
@@ -234,6 +234,7 @@ function PublicMenuPageInner({
     new URLSearchParams(window.location.search).get('sayfa') === 'iletisim' ? 'contact' : 'home'
   );
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
+  const [sideMenuStart, setSideMenuStart] = useState<'preferences' | undefined>();
   const reviews = useReviews(slug, lang);
   const managerContact = useManagerContact(menu ? slug : null, menu?.sofra?.managerContact);
   const [popularProducts, setPopularProducts] = useState<PopularProduct[]>([]);
@@ -568,6 +569,24 @@ function PublicMenuPageInner({
     </button>
   ) : null;
 
+  const prefCount = dietaryPrefs.allergens.length + dietaryPrefs.diets.length;
+  // Menü başlığında sağ üstte: Alerji/Tercih sayfasını doğrudan açar
+  const preferencesIcon = (
+    <button
+      type="button"
+      className={`public-menu-header__icon-btn public-menu-header__prefs-btn${prefCount ? ' is-active' : ''}`}
+      aria-label={allergyCopy.sideTitle}
+      title={allergyCopy.sideTitle}
+      onClick={() => {
+        setSideMenuStart('preferences');
+        setSideMenuOpen(true);
+      }}
+    >
+      <Leaf className="w-5 h-5" aria-hidden />
+      {prefCount ? <b aria-hidden>{prefCount}</b> : null}
+    </button>
+  );
+
   const sideMenu = (
     <PublicSideMenu
       sahne
@@ -583,7 +602,11 @@ function PublicMenuPageInner({
       onAssistant={menuAssistantOn && lang === "tr" ? () => setAssistantOpen(true) : undefined}
       socialLinks={menu.socialLinks}
       dietaryPrefs={dietaryPrefs}
-      onClose={() => setSideMenuOpen(false)}
+      initialView={sideMenuStart}
+      onClose={() => {
+        setSideMenuOpen(false);
+        setSideMenuStart(undefined);
+      }}
       onTab={(t) => {
         setTab(t);
         if (groupId && t !== 'about' && t !== 'contact') navigate(menuHomePath());
@@ -694,9 +717,10 @@ function PublicMenuPageInner({
               }}
               headerTools={
                 <>
-                  <SahneLanguage lang={lang} languages={menu.languages} onChange={changeLang} />
                   {tableText && <span className="sofra-table">{tableText}</span>}
                   {profileIcon}
+                  {preferencesIcon}
+                  <SahneLanguage lang={lang} languages={menu.languages} onChange={changeLang} />
                 </>
               }
               showcase={displayShowcase || []}

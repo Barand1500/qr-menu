@@ -1331,8 +1331,8 @@
   position: relative;
   display: block;
   flex-shrink: 0;
-  width: 54px;
-  height: 54px;
+  width: 64px;
+  height: 64px;
   border-radius: 16px;
   animation: sh-pop 0.6s var(--sh-spring) both;
 }

@@ -1447,3 +1447,20 @@
     animation: none;
   }
 }
+
+/* Telefon karşılama: logo varsa yalnızca büyük logo; ad ekran okuyucuya kalır */
+.sh-welcome--mob .sh-top.has-logo .sofra-brand img {
+  width: 58px;
+  height: 58px;
+}
+.sh-welcome--mob .sh-top.has-logo .sofra-brand > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sh-welcome--mob .sh-top__tools {
+  gap: 8px;
+}

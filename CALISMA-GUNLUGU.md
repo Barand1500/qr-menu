@@ -1537,3 +1537,10 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Sil: çöp kutusu köşeden alınıp Gizle/Göster anahtarının yanına, aynı hizaya taşındı (Gruplar: .ag-visibility kapsayıcı; Ürünler: .ap-product__controls). Satırlardaki 52px sağ boşluk kaldırıldı.
 - Sepet notu: .cs textarea:focus-visible dış halkası (çift çizgi) kaldırıldı; tek 1px çerçeve, odakta turuncuya döner.
 - Doğrulama: tsc, vite build; sahte API ile 375px/1440px ekran görüntüleri (Gruplar, Ürünler). Ürün sayfası düğmesi ve sepet notu tarayıcıda görülmedi.
+
+## 2026-12-10 — Patron geri bildirimi, Grup 3: müşteri menüsü üst alanı
+- Karşılama (telefon): logo varsa restoran adı görünmez (ekran okuyucuya kalır), logo 38→58px. Araç sırası: Salon/Masa etiketi en solda → Türkçe → Tercihlerim → müzik.
+- Salon/Masa etiketi (.sh-table, .sofra-table): 15px kalın yazı, tema vurgu renginde yumuşak zemin ve çerçeve.
+- Menü başlığı: sıra Masa → profil → Alerji/Tercih (yeni, yaprak simgesi, seçim sayısı rozeti) → Türkçe en sağda. Alerji/Tercih düğmesi Diğer panelini doğrudan tercih sayfasında açar (PublicSideMenu initialView). Telefonda menü logosu 54→64px.
+- Diğer: Alerji/Tercih telefonda alta, Türkçe/Yorumlar satırına indi; masaüstünde üstte kalır.
+- Doğrulama: tsc, vite build; sahte API ile karşılama, menü, Diğer ve tercih sayfası 375px/1440px ekran görüntüleri, yatay taşma yok. Gerçek restoran verisi ve fiziksel telefonda bakılmadı; müzik açıkken karşılama araç satırının genişliği görülmedi.
