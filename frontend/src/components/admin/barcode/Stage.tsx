@@ -56,7 +56,7 @@ function DownloadMenu({
         onClick={() => setOpen((v) => !v)}
       >
         <Download size={18} />
-        <span>QR indir</span>
+        <span>QR İndir</span>
       </button>
       {open && (
         <div className="bq-menu__list" role="menu">
@@ -182,7 +182,7 @@ export default function Stage({
           onClick={async () => setCopied(await onCopy())}
         >
           {copied ? <Check size={18} /> : <Copy size={18} />}
-          <span>{copied ? 'Kopyalandı' : 'Linki kopyala'}</span>
+          <span>{copied ? 'Kopyalandı' : 'Linki Kopyala'}</span>
         </button>
         <DownloadMenu disabled={!spec} onPng={onPng} onSvg={onSvg} />
       </div>
