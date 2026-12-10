@@ -282,6 +282,10 @@ export default function ProductModal({
   onRemovePending,
   onPhotoOrderChange,
 }: ProductModalProps) {
+  const tryCurrency = currencies.find((currency) => currency.code === 'TRY');
+  const selectedCurrencyId = !sefimLocked && form.currencyId
+    ? form.currencyId
+    : String(tryCurrency?.id ?? '');
   const sortedLangs = [...languages].sort((a, b) =>
     a.code === 'tr' ? -1 : b.code === 'tr' ? 1 : 0,
   );
@@ -415,7 +419,7 @@ export default function ProductModal({
     <AdminOverlay
       open={open}
       busy={saving}
-      label={mode === 'edit' ? 'Ürün ayrıntıları' : 'Yeni ürün'}
+      label={mode === 'edit' ? 'Ürün ayrıntıları' : 'Yeni Ürün'}
       className="admin-overlay--product pe-editor"
       onClose={onClose}
       onEscape={() => {
@@ -447,7 +451,7 @@ export default function ProductModal({
                     {sefimLocked ? 'ŞEFİM' : mode === 'edit' ? 'MENÜNÜZDEN' : 'MENÜYE EKLE'}
                   </p>
                   <h2 className="text-xl font-bold text-[var(--admin-text)]">
-                    {mode === 'edit' ? 'Ürünü düzenle' : 'Yeni ürün'}
+                    {mode === 'edit' ? 'Ürünü düzenle' : 'Yeni Ürün'}
                   </h2>
                 </div>
               </div>
@@ -575,7 +579,7 @@ export default function ProductModal({
                       />
                       <select
                         aria-label="Para birimi"
-                        value={form.currencyId}
+                        value={selectedCurrencyId}
                         onChange={(event) =>
                           onFormChange({
                             ...form,
@@ -583,9 +587,9 @@ export default function ProductModal({
                           })
                         }
                       >
-                        <option value="" disabled>
-                          Seçin
-                        </option>
+                        {!tryCurrency && (
+                          <option value="">₺ TRY</option>
+                        )}
                         {currencies
                           .filter(
                             (currency) =>
@@ -898,7 +902,7 @@ export default function ProductModal({
                   <label className="pe-upload">
                     <Plus size={22} />
                     <span>
-                      Görsel ekle<small>PNG, JPG, WebP · en fazla 5 MB</small>
+                      Görsel Ekle<small>PNG, JPG, WebP · en fazla 5 MB</small>
                     </span>
                     <input
                       type="file"
