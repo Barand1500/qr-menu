@@ -13,9 +13,9 @@ type AiAction =
   | { type: 'reload' };
 type ChatMsg = { id: string; role: 'user'|'assistant'; text: string; actions?: AiAction[]; error?: boolean };
 const TEMPLATES = [
-  { label:'Grup ekle', icon:Layers2, text:'grup ekle [grup adı]' },
-  { label:'Ürün ekle', icon:Package, text:'ürün ekle [ürün adı] fiyat [tutar] grup [grup adı]' },
-  { label:'Kullanıcı ekle', icon:UsersRound, text:'kullanıcı ekle ad: [ad soyad] email: [e-posta] şifre: [şifre]' },
+  { label:'Grup Ekle', icon:Layers2, text:'grup ekle [grup adı]' },
+  { label:'Ürün Ekle', icon:Package, text:'ürün ekle [ürün adı] fiyat [tutar] grup [grup adı]' },
+  { label:'Kullanıcı Ekle', icon:UsersRound, text:'kullanıcı ekle ad: [ad soyad] email: [e-posta] şifre: [şifre]' },
 ];
 const SHORTCUTS = [ {label:'Ürünler',path:'products',icon:Package}, {label:'Gruplar',path:'groups',icon:Layers2}, {label:'Müşteriler',path:'customers',icon:UsersRound} ];
 const uid = () => crypto.randomUUID();
