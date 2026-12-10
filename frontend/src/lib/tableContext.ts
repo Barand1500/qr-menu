@@ -69,11 +69,13 @@ export function useTableLabel(tableWord: string, masaOverride?: string | null, g
   }, []);
   const ctx = getTableContext();
   const masa = (masaOverride || ctx.masa || '').trim();
+  // Görünen kod büyük harf: 's-2' → 'S-2'
+  const shown = masa.toLocaleUpperCase('tr');
   const grup = (grupOverride || ctx.grup || '').trim();
   if (!masa) return null;
   if (masa === ADMIN_PREVIEW_TABLE) return null;
-  if (grup && grup !== ADMIN_PREVIEW_GROUP) return `${readGroupName(grup)} ${masa}`;
-  return `${tableWord} ${masa}`;
+  if (grup && grup !== ADMIN_PREVIEW_GROUP) return `${readGroupName(grup)} ${shown}`;
+  return `${tableWord} ${shown}`;
 }
 
 export function adminPreviewMenuUrl() {

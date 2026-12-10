@@ -1792,3 +1792,17 @@
     transition: none !important;
   }
 }
+
+/* Dar ekran: sekmeler tam genişlik; renk seçici ayrı satırda, taşmadan */
+.bq-page.is-narrow .bq-toolbar {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.bq-page.is-narrow .bq-modes {
+  flex: 1 1 100%;
+  display: grid;
+}
+.bq-page.is-narrow .bq-toolbar > .bq-swatches {
+  flex: 1 1 100%;
+  justify-content: center;
+}

@@ -113,10 +113,10 @@ export default function SahneMore({
     if (!managerContact?.enabled && view === 'manager') setView('explore');
   }, [managerContact?.enabled, view]);
 
-  // Masaüstünde üstte (menü bağlantılarının başında), telefonda altta Türkçe/Yorumlar'ın yanında
-  const preferencesButton = (place: 'top' | 'foot') => (
+  // Alt satırda Türkçe ve Yorumlar'dan sonra
+  const preferencesButton = (
     <button
-      className={`sh-interlude__tool sh-interlude__tool--preferences sh-interlude__tool--prefs-${place}`}
+      className="sh-interlude__tool"
       onClick={(e) => utility('preferences', e.currentTarget)}
     >
       <Leaf size={18} />
@@ -254,10 +254,6 @@ export default function SahneMore({
 
               <section className="sh-interlude__right" aria-label={chrome.menu}>
                 <div className="sh-interlude__navigation">
-                  <p className="sh-interlude__eyebrow">
-                    {en ? 'WHERE TO?' : 'NEREYE BAKALIM?'}
-                  </p>
-                  {onDietaryPrefsChange && preferencesButton('top')}
                   <button
                     className="sh-interlude__nav"
                     onClick={() => navigate('home')}
@@ -510,7 +506,7 @@ export default function SahneMore({
                 {reviews.rating !== null ? <b>{formatRating(reviews.rating, activeLang)}</b> : <ArrowUpRight size={15} />}
               </button>
             )}
-            {onDietaryPrefsChange && preferencesButton('foot')}
+            {onDietaryPrefsChange && preferencesButton}
           </div>
           {socialLinks.length > 0 && <PublicSocialLinks links={socialLinks} />}
           <span className="sh-interlude__signature">

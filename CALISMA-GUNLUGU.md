@@ -1544,3 +1544,11 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Menü başlığı: sıra Masa → profil → Alerji/Tercih (yeni, yaprak simgesi, seçim sayısı rozeti) → Türkçe en sağda. Alerji/Tercih düğmesi Diğer panelini doğrudan tercih sayfasında açar (PublicSideMenu initialView). Telefonda menü logosu 54→64px.
 - Diğer: Alerji/Tercih telefonda alta, Türkçe/Yorumlar satırına indi; masaüstünde üstte kalır.
 - Doğrulama: tsc, vite build; sahte API ile karşılama, menü, Diğer ve tercih sayfası 375px/1440px ekran görüntüleri, yatay taşma yok. Gerçek restoran verisi ve fiziksel telefonda bakılmadı; müzik açıkken karşılama araç satırının genişliği görülmedi.
+
+## 2026-12-10 — Grup 3 düzeltmeleri + Grup 4
+- Salon/masa kodu büyük harfle gösterilir ("Salon s-2" → "Salon S-2"; lib/tableContext.ts useTableLabel, kayıtlı değer değişmez).
+- Diğer: "NEREYE BAKALIM?" başlığı ve üstteki Alerji/Tercih kaldırıldı; Alerji/Tercih her ekran boyutunda altta, Türkçe ve Yorumlar'dan sonra. Kullanılmayan .sh-interlude__tool--preferences kuralı silindi.
+- Menü Vitrin: araç çubuğundaki "+" kaldırıldı; listenin sonunda Barkod Yazdır'daki gibi kesik çerçeveli "Yeni afiş / Yeni hikâye" kartı (.sc-add).
+- Barkod Yazdır (dar ekran, QR paketi açık): sekmeler ve renk seçici aynı satıra sıkışıp taşıyordu; sekmeler tam genişlik, renk seçici alt satırda ortalı.
+- Doğrulama: tsc, vite build; sahte API ile Vitrin, Barkod (paket açık/kapalı), müşteri menüsü ve Diğer ekranı 375px/1440px ekran görüntüleri, yatay taşma yok. Yorumlar açıkken Diğer alt satırı ve fiziksel telefon görülmedi.
+- Kalan: Google ile devam et (kullanıcı yapacak).

@@ -328,11 +328,6 @@ export default function ShowcasePage() {
             </button>
           ))}
         </nav>
-        <Button className="sc-add" onClick={() => open()} disabled={busy || loading || Boolean(loadError)}
-          aria-label={activeTab === 'banner' ? 'Afiş ekle' : 'Hikâye ekle'}
-          title={activeTab === 'banner' ? 'Afiş ekle' : 'Hikâye ekle'}>
-          <Plus size={18} aria-hidden />
-        </Button>
       </div>
       {demoEnabled && (
         <p className="sc-demo">
@@ -392,6 +387,20 @@ export default function ShowcasePage() {
                   onMove={(direction) => move(item, direction)}
                 />
               ))}
+              {/* Barkod Yazdır'daki gibi: listenin sonunda yeni ekleme kartı */}
+              <button
+                type="button"
+                className="sc-card sc-add"
+                onClick={() => open()}
+                disabled={busy}
+              >
+                <span className="sc-card__visual sc-add__visual">
+                  <Plus size={44} strokeWidth={2.5} aria-hidden />
+                </span>
+                <span className="sc-add__label">
+                  {activeTab === 'banner' ? 'Yeni afiş' : 'Yeni hikâye'}
+                </span>
+              </button>
             </div>
           )}
         </>

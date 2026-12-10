@@ -475,11 +475,6 @@
 .sh-interlude__tool > svg {
   flex-shrink: 0;
 }
-.sh-interlude__tool--preferences {
-  max-width: 100%;
-  margin-block-end: 8px;
-  text-align: start;
-}
 .sh-interlude__tool > b {
   display: grid;
   place-items: center;
@@ -1097,18 +1092,8 @@
   transform: translateZ(0);
 }
 
-/* Alerji/Tercih: masaüstünde üstte, telefonda altta (Türkçe ve Yorumlar ile aynı sırada) */
-.sh-interlude__tool--prefs-foot {
-  display: none;
-}
+/* Alerji/Tercih: alt satırda Türkçe ve Yorumlar ile birlikte */
 @media (max-width: 1023px) {
-  .sh-interlude__tool--prefs-top {
-    display: none;
-  }
-  .sh-interlude__foot .sh-interlude__tool--prefs-foot {
-    display: flex;
-    margin-block-end: 0;
-  }
   .sh-interlude__foot .sh-interlude__tools {
     flex-wrap: wrap;
   }

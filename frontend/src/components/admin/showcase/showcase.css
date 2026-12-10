@@ -9,12 +9,6 @@
   justify-content: space-between;
   gap: 8px;
 }
-.sc-toolbar > .sc-add {
-  width: 44px;
-  min-height: 44px;
-  flex: none;
-  padding: 0;
-}
 .sc-tabs {
   display: flex;
   width: fit-content;
@@ -968,4 +962,40 @@
 .sc-tabs > button svg { flex: none; }
 @media (max-width: 420px) {
   .sc-tabs > button svg { display: none; }
+}
+
+/* Listenin sonundaki "Yeni afiş / Yeni hikâye" kartı (Barkod Yazdır'daki ekleme kutusu gibi) */
+.sc-add {
+  display: grid;
+  gap: 10px;
+  border: 1.5px dashed color-mix(in srgb, var(--admin-accent) 45%, var(--admin-card-border));
+  background: transparent;
+  color: var(--admin-text-muted);
+  cursor: pointer;
+  text-align: center;
+}
+.sc-add__visual {
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  transition: transform 180ms ease;
+}
+.sc-add__label {
+  padding-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--admin-text);
+}
+.sc-add:hover:not(:disabled) .sc-add__visual {
+  transform: scale(1.02);
+}
+.sc-add:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 3px;
+}
+.sc-add:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
