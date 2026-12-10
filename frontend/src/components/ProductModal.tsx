@@ -451,8 +451,8 @@ export default function ProductModal({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-6 pt-6 pb-3 shrink-0 pe-header">
-            <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="flex items-start gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="min-w-0">
                   {sefimLocked && <p className="pe-eyebrow">ŞEFİM</p>}
                   <h2 className="text-xl font-bold text-[var(--admin-text)] break-words">

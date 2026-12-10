@@ -1620,3 +1620,12 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Ürün penceresi: Fiyat fieldset'inin çerçevesi legend ortasından başladığı için görünür kutusu 48,5px idi; Kategori kutusu 54px'ti. Kategori kutusu 48,5px + 5,5px üst boşluk yapıldı, etiket konumu/yazısı Fiyat'la aynı (ölçüm: ikisi de aynı üst/alt çizgide).
 - `index.css`: genel kaydırma çubuğu — Chrome/Edge/Firefox için `scrollbar-width: thin` + yarı saydam gri tutamak; Safari için 8px yuvarlak `::-webkit-scrollbar`. Kendi gizli kaydırma ayarı olan alanlar (scrollbar-width: none) etkilenmez.
 - Doğrulama: vite build, 375/1440px ölçüm ve görüntü. Safari ve Firefox'ta gerçek tarayıcıda denenmedi.
+
+## 2026-12-10 — Ürünler: "Tüm Gruplar" seçici sadeleşti
+- Seçici listesinden kategori görselleri/harf rozetleri, "Tüm Ürünler" ikonu ve ürün sayıları kaldırıldı; satırlar yalnız ad (44px). Düğmedeki "N ürün" yazısı da kaldırıldı. Arama "Kategori Ara". Kullanılmayan CSS silindi.
+- Doğrulama: tsc, vite build; 1440px görüntü.
+
+## 2026-12-10 — Ürün penceresi başlığı ortalı, Vitrin düzenleyici görsel boyunda
+- Ürün penceresi: başlık (ürün adı) yıldız ve X düğmeleriyle dikeyde ortalı.
+- Vitrin düzenleyici (≥900px): pencere yüksekliği görselin boyu kadar; altta beyaz boşluk yok. Sağ sütun (ad, ürün, tüm diller) kendi içinde kayar, altta yumuşak solma. "Fotoğrafı değiştir" yazısı tıklamada seçili görünmüyor.
+- Doğrulama: tsc, vite build; 1440px ekran görüntüsü.
