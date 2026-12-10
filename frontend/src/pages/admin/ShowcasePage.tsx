@@ -12,7 +12,6 @@ import ShowcaseCard from '@/components/admin/showcase/ShowcaseCard';
 import ShowcaseEditor from '@/components/admin/showcase/ShowcaseEditor';
 import {
   mediaForm,
-  mediaReady,
   type Language,
   type MediaEditor,
   type MediaType,
@@ -349,17 +348,6 @@ export default function ShowcasePage() {
         </div>
       ) : (
         <>
-          <div className="sc-section-line">
-            <span>
-              {activeTab === 'banner'
-                ? 'Menünün vitrini'
-                : 'Bir dokunuşla ürüne'}
-            </span>
-            <small>
-              {visible.filter((i) => i.isActive && mediaReady(i)).length}{' '}
-              yayında
-            </small>
-          </div>
           {!visible.length ? (
             <div className="sc-empty">
               <ImagePlus size={34} />

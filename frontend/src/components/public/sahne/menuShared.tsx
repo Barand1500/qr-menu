@@ -8,7 +8,7 @@ import { Photo, cssVars, prefersReducedMotion } from './shared';
 
 const TEXT = {
   tr: {
-    search: 'Menüde ara',
+    search: 'Menüde Ara',
     clear: 'Aramayı temizle',
     categories: 'Kategoriler',
     allCategories: 'Tüm kategoriler',
@@ -17,14 +17,14 @@ const TEXT = {
     loading: 'Menü hazırlanıyor…',
     retry: 'Tekrar dene',
     empty: 'Bu seçimde ürün bulunamadı.',
-    add: 'Sepete ekle',
+    add: 'Sepete Ekle',
     added: 'Eklendi',
     choose: 'Seçenekler',
     close: 'Kapat',
     findCategory: 'Kategori ara',
     noCategory: 'Kategori bulunamadı.',
     craving: 'Canın ne çekti?',
-    explore: 'Menüyü keşfet',
+    explore: 'Menüyü Keşfet',
     items: (n: number) => `${n} lezzet`,
   },
   en: {

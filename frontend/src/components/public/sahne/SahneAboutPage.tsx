@@ -417,9 +417,9 @@ export default function SahneAboutPage({
           </h2>
           <button type="button" onClick={onBack}>
             <span className="sh-about__cta-copy">
-              <span>{en ? 'Explore the menu' : 'Menüyü keşfet'}</span>
+              <span>{en ? 'Explore the menu' : 'Menüyü Keşfet'}</span>
               <span aria-hidden="true">
-                {en ? 'Explore the menu' : 'Menüyü keşfet'}
+                {en ? 'Explore the menu' : 'Menüyü Keşfet'}
               </span>
             </span>
             <b aria-hidden="true">

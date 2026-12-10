@@ -61,21 +61,10 @@
   font-size: 12px;
   color: var(--admin-text-muted);
 }
-.sc-section-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  margin: 30px 0 17px;
-}
-.sc-section-line > span {
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.sc-section-line small {
-  font-size: 12px;
-  color: var(--admin-text-muted);
+
+.sc-grid,
+.sc-empty {
+  margin-top: 26px;
 }
 .sc-grid {
   display: grid;
@@ -545,9 +534,6 @@
     padding-inline: 4px;
     gap: 5px;
     font-size: 11px;
-  }
-  .sc-section-line {
-    margin-top: 25px;
   }
   .sc-grid {
     gap: 16px;

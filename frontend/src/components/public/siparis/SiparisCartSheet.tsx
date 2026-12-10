@@ -244,7 +244,7 @@ export default function SiparisCartSheet({ lang }: { lang: string }) {
               </div>
               <button type="button" className="cs__confirm" disabled={busy || items.length === 0} onClick={() => void confirm()}>
                 <Printer size={19} aria-hidden />
-                <span>{busy ? (en ? 'Sending…' : 'Gönderiliyor…') : en ? 'Confirm order' : 'Siparişi onayla'}</span>
+                <span>{busy ? (en ? 'Sending…' : 'Gönderiliyor…') : en ? 'Confirm order' : 'Siparişi Onayla'}</span>
               </button>
               <p className="cs__hint">{en ? 'Your order goes straight to the table. No online payment.' : 'Siparişin masana bildirilir. Online ödeme yok.'}</p>
             </footer>

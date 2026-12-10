@@ -155,7 +155,7 @@ export default function AdminLayout() {
 
   const { mainNavBase, startupNav: startupNavBase, contactNav, reportNav, managementNav } = buildNav();
   const startupNav = user?.role === 'admin'
-    ? [...startupNavBase, { to: adminPath('menu-setup'), label: 'Menü kurulumu', tourId: 'nav-menu-setup' }]
+    ? [...startupNavBase, { to: adminPath('menu-setup'), label: 'Menü Kurulumu', tourId: 'nav-menu-setup' }]
     : startupNavBase;
   const contactItems = contactNav.filter((item) => item.tourId !== 'nav-contact-manager' || user?.role === 'admin');
   const mainNav = [

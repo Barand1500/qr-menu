@@ -429,7 +429,7 @@ function PublicWelcomePageInner({
             {
               id: 'prefs',
               icon: <Salad size={16} aria-hidden />,
-              label: selectedLang === 'en' ? 'Dietary preferences' : 'Beslenme tercihlerim',
+              label: selectedLang === 'en' ? 'Dietary preferences' : 'Tercihlerim',
               onClick: () => setWelcomeStep('prefs'),
             },
             {
@@ -446,7 +446,7 @@ function PublicWelcomePageInner({
             },
             ...(managerContact.enabled ? [{
               id: 'manager', icon: <Mail size={16} aria-hidden/>,
-              label: selectedLang.startsWith('tr') ? 'Yöneticiye yaz' : 'Write to manager',
+              label: selectedLang.startsWith('tr') ? 'Yöneticiye Yaz' : 'Write to manager',
               onClick: () => setManagerOpen(true),
             }] : []),
           ]}

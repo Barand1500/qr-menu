@@ -497,14 +497,14 @@ export default function SofraThemePage() {
                       names: shownGroups.map((g) => g.name),
                     }}
                     actions={[
-                      ...(draft.managerContact.enabled ? [{ id: 'manager', icon: <Mail size={16}/>, label: lang === 'en' ? 'Write to manager' : 'Yöneticiye yaz', onClick: () => {} }] : []),
+                      ...(draft.managerContact.enabled ? [{ id: 'manager', icon: <Mail size={16}/>, label: lang === 'en' ? 'Write to manager' : 'Yöneticiye Yaz', onClick: () => {} }] : []),
                       {
                         id: 'prefs',
                         icon: <Salad size={16} />,
                         label:
                           lang === 'en'
                             ? 'Dietary preferences'
-                            : 'Beslenme tercihlerim',
+                            : 'Tercihlerim',
                         onClick: () => {},
                       },
                       {
@@ -528,8 +528,8 @@ export default function SofraThemePage() {
                             on: previewMusicOn,
                             playing: previewMusicOn,
                             label: previewMusicOn
-                              ? 'Müzik açık'
-                              : 'Müzik kapalı',
+                              ? 'Müzik Açık'
+                              : 'Müzik Kapalı',
                             onToggle: () =>
                               setPreviewMusicOn((value) => !value),
                           }

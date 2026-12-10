@@ -36,7 +36,7 @@ const GAMES: {
     name: 'Hafıza',
     mode: 'Tek kişilik',
     description: 'Bir kart, bir eş. İsterseniz tamamen sizin görsellerinizle.',
-    settings: 'Kartları düzenle',
+    settings: 'Kartları Düzenle',
   },
   {
     id: 'xox',
@@ -316,7 +316,7 @@ export default function GamesScreenPage() {
                   </span>
                 </div>
                 <Button onClick={() => setPreview(selected)}>
-                  <Play size={16} /> Oyunu dene <ArrowUpRight size={16} />
+                  <Play size={16} /> Oyunu Dene <ArrowUpRight size={16} />
                 </Button>
                 {current.settings && (
                   <button

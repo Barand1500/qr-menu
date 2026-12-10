@@ -23,7 +23,7 @@ export default function ManagerMessageSheet({
       onClose={onClose}
       busy={busy}
       dismissOnBackdrop={false}
-      title={lang.startsWith('tr') ? 'Yöneticiye yaz' : 'Write to manager'}
+      title={lang.startsWith('tr') ? 'Yöneticiye Yaz' : 'Write to manager'}
     >
       {open && (
         <ManagerMessageForm

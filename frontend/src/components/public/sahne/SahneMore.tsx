@@ -234,7 +234,7 @@ export default function SahneMore({
                   </span>
                 </span>
                 <span className="sh-interlude__feature-cta">
-                  <span>{onAssistant ? 'Birlikte bulalım' : chrome.home}</span>
+                  <span>{onAssistant ? 'Birlikte Bulalım' : chrome.home}</span>
                   <ArrowUpRight size={24} />
                 </span>
               </button>
@@ -278,7 +278,7 @@ export default function SahneMore({
                   </button>
                   {managerContact?.enabled && menuSlug && (
                     <button className="sh-interlude__nav" onClick={e => utility('manager', e.currentTarget)}>
-                      <small>03</small><span>{en ? 'Write to manager' : 'Yöneticiye yaz'}</span><ArrowUpRight/>
+                      <small>03</small><span>{en ? 'Write to manager' : 'Yöneticiye Yaz'}</span><ArrowUpRight/>
                     </button>
                   )}
                   {hasContact && (
@@ -385,7 +385,7 @@ export default function SahneMore({
                   {view === 'manager' ? <Mail /> : view === 'language' ? <Globe2 /> : view === 'reviews' ? <Star /> : <Leaf />}
                 </span>
                 <h2 id={titleId}>
-                  {view === 'manager' ? (en ? 'Write to manager' : 'Yöneticiye yaz') : view === 'language' ? chrome.lang : view === 'reviews' ? reviewsCopy(activeLang).title : ui.sideTitle}
+                  {view === 'manager' ? (en ? 'Write to manager' : 'Yöneticiye Yaz') : view === 'language' ? chrome.lang : view === 'reviews' ? reviewsCopy(activeLang).title : ui.sideTitle}
                 </h2>
               </div>
               {view === 'manager' && managerContact?.enabled && menuSlug ? (

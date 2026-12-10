@@ -1514,3 +1514,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Ortak bileşen: `components/admin/DeleteRibbon.tsx` + `delete-ribbon.css` (44 px dokunma alanı, hareket azaltma tercihine uyuyor). Eski `ag-delete-trigger` / `ap-product__delete` stilleri ve onlara ayrılan sütun/boşluk kaldırıldı.
 - Şefim: Ürünlerde `sefimLocked` olan ürünün şeridi zaten çıkmıyordu (sunucu da 409 veriyor). Gruplar için `lockedSefimGroupIds` eklendi (`lib/sefim-product-lock.ts`, eşitleme açıkken `kind: 'group'` eşlemeleri); grup listesi `sefimLocked` döndürüyor, bu gruplarda şerit çıkmıyor ve `DELETE /api/admin/groups/:id` 409 `SEFIM_GROUP_LOCKED` veriyor. Grup kaydedilince bayrak ön yüzde korunuyor.
 - Doğrulama: ön yüz ve sunucu tsc temiz, vite build geçti. Sahte API ile 375 ve 1440 px'te Gruplar/Ürünler görüntülendi: Şefim'den gelenlerde şerit yok, diğerlerinde var, şerit silme penceresini açıyor, yatay taşma yok. Gerçek Şefim bağlantısıyla ve fiziksel telefonda denenmedi.
+
+## 2026-12-10 — Patron geri bildirimi, Grup 1: yazı düzeltmeleri
+- Amaç: Müşteri menüsü ve admin panelindeki düğme yazılarını büyük harfle başlatmak.
+- Değişiklikler: Müzik Açık/Kapalı, Menüyü Keşfet, Menüde Ara, Sepete Ekle, Yöneticiye Yaz, Birlikte Bulalım, Siparişi Onayla ve "Beslenme tercihlerim" yerine "Tercihlerim" (Tema önizlemesi dahil). Toplu Çeviri düğmeleri: Seçimi Temizle, Tümünü Seç, Tümünü Çevir, Seçilenleri Çevir. Oyun ekranı: Oyunu Dene, Kartları Düzenle. Menü Kurulumu başlığı ve menü bağlantısı. Menü Vitrin sayfasındaki "Menünün vitrini … N yayında" satırı kaldırıldı ve boşluk .sc-grid/.sc-empty üzerine taşındı.
+- Doğrulama: tsc ve vite build geçti. Tarayıcıda görsel kontrol yapılmadı (yalnızca metin değişikliği).
+- Kalan iş: Grup 2–4 (görsel düzeltmeler, müşteri menüsü yerleşimi, Barkod/Vitrin ekle kutusu).

@@ -586,9 +586,9 @@ export default function BulkTranslatePage() {
           <footer className="translate-footer">
             <div><strong>{selectedIds.size} alan seçili</strong><p>Başarılı çeviriler otomatik kaydedilir.</p></div>
             <div className="translate-footer__actions">
-              <button type="button" className="translate-text-button" disabled={!gaps.length || busy || loadingGaps} onClick={() => setSelectedIds(selectedIds.size === gaps.length ? new Set() : new Set(gaps.map((g) => g.id)))}>{selectedIds.size === gaps.length && gaps.length ? 'Seçimi temizle' : 'Tümünü seç'}</button>
+              <button type="button" className="translate-text-button" disabled={!gaps.length || busy || loadingGaps} onClick={() => setSelectedIds(selectedIds.size === gaps.length ? new Set() : new Set(gaps.map((g) => g.id)))}>{selectedIds.size === gaps.length && gaps.length ? 'Seçimi Temizle' : 'Tümünü Seç'}</button>
               <Button type="button" disabled={!selectedIds.size || busy || loadingGaps || !targetLang || !!preview?.length} onClick={() => runPreview(selectedIds.size === gaps.length ? undefined : [...selectedIds])}>
-                <Languages size={16} /> {selectedIds.size === gaps.length ? 'Tümünü çevir' : 'Seçilenleri çevir'} <ArrowRight size={16} />
+                <Languages size={16} /> {selectedIds.size === gaps.length ? 'Tümünü Çevir' : 'Seçilenleri Çevir'} <ArrowRight size={16} />
               </Button>
             </div>
           </footer>
