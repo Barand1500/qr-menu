@@ -11,7 +11,7 @@ const TEXT = {
     search: 'Menüde Ara',
     clear: 'Aramayı temizle',
     categories: 'Kategoriler',
-    allCategories: 'Tüm kategoriler',
+    allCategories: 'Tüm Kategoriler',
     category: 'Kategori',
     results: 'Arama sonuçları',
     loading: 'Menü hazırlanıyor…',
