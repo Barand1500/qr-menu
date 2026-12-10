@@ -562,13 +562,14 @@ export default function BulkTranslatePage() {
               <div className="translate-empty"><Check size={28} /><h4>{search.trim() ? 'Aramayla eşleşen yok.' : `${CATEGORY_LABELS[selectTab]} tamam.`}</h4><p>{search.trim() ? 'Başka bir sözcük deneyin.' : 'Diğer kategorilerden devam edebilirsiniz.'}</p></div>
             ) : (
               <>
-                <label className="translate-search">
-                  <Search size={15} aria-hidden="true" />
-                  <input type="search" value={search} placeholder="Bu listede ara" onChange={(e) => setSearch(e.target.value)} />
-                </label>
+                {/* tek satır: solda Kategorinin Tümü, ortada arama, sağda seçili sayısı */}
                 <div className="translate-list-heading">
-                  <label><input type="checkbox" checked={allTabSelected} ref={(node) => { if (node) node.indeterminate = !allTabSelected && tabItems.some((g) => selectedIds.has(g.id)); }} disabled={busy} onChange={(e) => toggleTabItems(selectTab, e.target.checked)} /> Kategorinin tümü</label>
-                  <span>{tabItems.filter((g) => selectedIds.has(g.id)).length} / {tabItems.length} seçili</span>
+                  <label><input type="checkbox" checked={allTabSelected} ref={(node) => { if (node) node.indeterminate = !allTabSelected && tabItems.some((g) => selectedIds.has(g.id)); }} disabled={busy} onChange={(e) => toggleTabItems(selectTab, e.target.checked)} /> <span>Kategorinin Tümü</span></label>
+                  <label className="translate-search">
+                    <Search size={16} aria-hidden="true" />
+                    <input type="search" value={search} placeholder="Bu Listede Ara" aria-label="Bu listede ara" onChange={(e) => setSearch(e.target.value)} />
+                  </label>
+                  <span className="translate-list-heading__count">{tabItems.filter((g) => selectedIds.has(g.id)).length} / {tabItems.length} seçili</span>
                 </div>
                 <div className="translate-item-list admin-scroll">
                   {tabItems.map((item) => (
