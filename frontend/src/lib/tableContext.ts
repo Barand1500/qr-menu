@@ -24,13 +24,20 @@ export function resolveTableContext() {
   };
 }
 
+/** Görünen masa kodu: büyük harf ("s-2" → "S-2"); önizleme masası "Admin" yazılır. */
+export function formatTableCode(tableNumber: string) {
+  if (tableNumber === ADMIN_PREVIEW_TABLE) return 'Admin';
+  return tableNumber.toLocaleUpperCase('tr');
+}
+
 export function formatTableServiceLabel(tableNumber: string, groupSlug?: string | null) {
   if (tableNumber === ADMIN_PREVIEW_TABLE) return 'Admin masası';
   // Grup varsa "Bahçe 5" gibi, yoksa "Masa 5" yazılır.
+  const shown = formatTableCode(tableNumber);
   if (groupSlug && groupSlug !== ADMIN_PREVIEW_GROUP) {
-    return `${readGroupName(groupSlug)} ${tableNumber}`;
+    return `${readGroupName(groupSlug)} ${shown}`;
   }
-  return `Masa ${tableNumber}`;
+  return `Masa ${shown}`;
 }
 
 const GROUP_NAME_KEY = 'menu_grup_name';

@@ -136,7 +136,7 @@ export default function XoxGame({ slug, lang = 'tr' }: { slug: string; lang?: st
     <div className="menu-game-xox">
       <div className="menu-game-xox__bar">
         <span>
-          {table.grup ? <strong>{formatTableServiceLabel(table.masa, table.grup)}</strong> : <>{ui.table} <strong>{table.masa}</strong></>}
+          <strong>{formatTableServiceLabel(table.masa, table.grup)}</strong>
           {room?.yourMark ? (
             <>
               {' '}
