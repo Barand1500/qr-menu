@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   GripVertical,
   ImagePlus,
-  Trash2,
 } from 'lucide-react';
+import DeleteRibbon from '@/components/admin/DeleteRibbon';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { imageUrl } from '@/lib/api';
@@ -123,15 +123,9 @@ export default function GroupListRow({
         disabled={busy}
         onToggle={() => onToggle(group)}
       />
-      <button
-        type="button"
-        className="ag-icon ag-delete-trigger"
-        aria-label={`${group.name} grubunu sil`}
-        disabled={busy}
-        title="Grubu sil" aria-haspopup="dialog" onClick={() => onDelete(group)}
-      >
-        <Trash2 size={18} aria-hidden />
-      </button>
+      {!group.sefimLocked && (
+        <DeleteRibbon label={`${group.name} grubunu sil`} title="Grubu sil" disabled={busy} onClick={() => onDelete(group)} />
+      )}
     </div>
   );
 }

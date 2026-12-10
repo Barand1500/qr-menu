@@ -70,10 +70,6 @@
   padding: 0;
   flex: none;
 }
-.ag-icon.ag-delete-trigger:hover:not(:disabled) {
-  color: var(--admin-danger, #dc2626);
-  background: color-mix(in srgb, #dc2626 9%, var(--admin-card));
-}
 .ag-filter.is-active {
   color: var(--admin-accent-text);
   background: var(--admin-accent-soft);
@@ -113,10 +109,10 @@
 .ag-row {
   position: relative;
   display: grid;
-  grid-template-columns: 28px 58px minmax(0, 1fr) 90px 90px 44px;
+  grid-template-columns: 28px 58px minmax(0, 1fr) 90px 90px;
   align-items: center;
   gap: 14px;
-  padding: 15px 8px;
+  padding: 15px 64px 15px 8px;
   border-radius: 14px;
   min-width: 0;
   background: var(--admin-card);
@@ -609,6 +605,7 @@
     column-gap: 6px;
     row-gap: 0;
     padding: 6px 4px;
+    padding-inline-end: 4px;
   }
   .ag-drag {
     grid-area: drag;
@@ -624,7 +621,7 @@
   .ag-row__identity {
     grid-area: name;
     align-self: end;
-    padding-inline-end: 40px;
+    padding-inline-end: 56px;
   }
   .ag-name {
     font-size: 15px;
@@ -641,13 +638,6 @@
   }
   .ag-products b {
     font-size: 12px;
-  }
-  .ag-row > .ag-delete-trigger {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: 0;
-    width: 44px;
-    min-width: 44px;
   }
   .ag-visibility {
     grid-area: visibility;

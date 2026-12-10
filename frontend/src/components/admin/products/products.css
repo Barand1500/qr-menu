@@ -336,7 +336,7 @@
   align-items: center;
   gap: 16px;
   padding: 22px 12px;
-  padding-inline-end: 52px;
+  padding-inline-end: 64px;
   border-top: 1px solid var(--admin-card-border);
   transition: background 0.2s;
 }
@@ -441,35 +441,6 @@
   color: var(--admin-accent-text);
   font: inherit;
   font-weight: 600;
-}
-.ap-product__delete {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 2px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  color: var(--admin-text-muted);
-}
-.ap-product__delete > svg {
-  box-sizing: content-box;
-  padding: 6px;
-  border: 1px solid var(--admin-card-border);
-  border-radius: 8px;
-  background: var(--admin-card);
-}
-.ap-product__delete:hover:not(:disabled) > svg {
-  color: var(--admin-danger, #dc2626);
-  background: color-mix(in srgb, #dc2626 9%, var(--admin-card));
-}
-.ap-product__delete:focus-visible {
-  outline: 2px solid var(--admin-accent);
-  outline-offset: -3px;
-}
-.ap-product__delete:disabled {
-  opacity: 0.45;
 }
 .ap-variants:hover:not(:disabled) {
   text-decoration: underline;
@@ -628,7 +599,7 @@
   }
   .ap-product__identity {
     grid-area: identity;
-    padding-inline-end: 42px;
+    padding-inline-end: 56px;
   }
   .ap-product__name {
     font-size: 15px;

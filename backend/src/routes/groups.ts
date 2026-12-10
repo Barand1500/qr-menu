@@ -3,6 +3,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { prisma } from '../lib/prisma.js';
+import { SEFIM_GROUP_LOCKED, lockedSefimGroupIds } from '../lib/sefim-product-lock.js';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
 import { config } from '../config.js';
 import {
@@ -59,8 +60,9 @@ router.get('/', async (req, res) => {
     filtered = groups.filter((g) => textMatchesI18n(g.i18n, 'tr', ['name'], q));
   }
 
+  const locked = await lockedSefimGroupIds(restaurantId!, filtered.map((g) => g.id));
   res.json({
-    data: filtered.map((g) => mapGroup(g, languages)),
+    data: filtered.map((g) => ({ ...mapGroup(g, languages), sefimLocked: locked.has(g.id) })),
     pagination: { page: pageNum, limit: limitNum, total },
   });
 });
@@ -194,6 +196,7 @@ router.delete('/:id', async (req, res) => {
 
   const group = await prisma.group.findFirst({ where: { id, restaurantId: restaurantId! }, select: { id: true } });
   if (!group) return res.status(404).json({ message: 'Grup bulunamadı' });
+  if ((await lockedSefimGroupIds(restaurantId!, [id])).has(id)) return res.status(409).json(SEFIM_GROUP_LOCKED);
 
   const productCount = await prisma.product.count({ where: { groupId: id, restaurantId: restaurantId! } });
   if (productCount > 0) {

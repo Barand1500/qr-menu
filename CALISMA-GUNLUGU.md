@@ -1486,3 +1486,31 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 
 - Kaydet, düzenleyicinin üst araç çubuğunda geri alma simgesinin yanına taşındı ve yalnızca simge olarak gösteriliyor.
 - Chrome yerleşim örneğinde 320, 768 ve 1440 pikselde iki düğme yan yana doğrulandı. Canlı panel ve fiziksel telefon denenmedi.
+
+## 2026-12-09 — Şefim ürünlerinde Türk Lirası
+
+- Varsayılan para birimi ayarı kaldırıldı. Şefim’den yeni gelen ve menü ürünüyle eşlenen ürünlere TRY atanıyor. Sunucu açılışında mevcut Şefim eşlemelerindeki para birimi TRY olarak düzeltiliyor. Fiyat tutarları değişmiyor.
+- Ürün fiyat alanı, para birimi boşken ve Şefim ürünü açıldığında TRY gösteriyor. Şefim dışındaki ürünlerde diğer para birimleri seçilebilir.
+- Ön yüz ve sunucu tip kontrolleri, Vite derlemesi, Şefim aktarım/sipariş testleri ve Express ayar testi geçti. Açılış düzeltmesi canlı veritabanında denenmedi.
+
+## 2026-12-09 — Ürün satırında silme rozeti
+
+- Silme işlemi satırın sağ üst köşesine alındı. Rozet ayrı sütun kullanmadığından ürün fiyatları ve görünürlük düğmeleri aynı hizada kalıyor. Şefim kilidi ve silme onayı korunuyor.
+- Chrome yerleşim örneğinde 320, 768 ve 1440 pikselde rozetli ve rozetsiz satırların hizası doğrulandı.
+
+## 2026-12-09 — Gruplar ve Ürünler mobil yerleşimi
+
+- Mobil Gruplar satırında sürükleme tutamacı görselin soluna, ürün sayısı grup adının altına alındı. Grup görselleri kare yapıldı ve iç boşluklar azaltıldı.
+- Mobil Ürünler satırında fiyat ve görünürlük aynı satıra alındı. İki sayfanın mobil dış boşlukları azaltıldı. Masaüstü yerleşimi korundu.
+- Chrome yerleşim örneğinde 320, 390, 768 ve 1440 pikselde uzun ad, fiyat, ürün sayısı ve yatay taşma kontrol edildi. Fiziksel telefon ve canlı panel denenmedi.
+
+## 2026-12-09 — Görünürlük anahtarı sadeleştirildi
+
+- Ortak Gizle / Göster anahtarının dış çerçevesi ve arka planı kaldırıldı. Anahtarın durum renkleri, klavye odağı ve 44 piksel dokunma alanı korunuyor.
+- Chrome yerleşim örneğinde 320, 768 ve 1440 pikselde açık ve kapalı durumlar doğrulandı.
+
+## 2026-12-10 — Gruplar ve Ürünler: köşe "Sil" şeridi
+- Amaç: İki sayfada silme düğmesi farklı yerdeydi; ikisi de satırın sağ üst köşesine iliştirilen, ucu kıvrık kırmızı "Sil" şeridine çevrildi (ödeme sayfasındaki "Komisyon Yok!" etiketi gibi).
+- Ortak bileşen: `components/admin/DeleteRibbon.tsx` + `delete-ribbon.css` (44 px dokunma alanı, hareket azaltma tercihine uyuyor). Eski `ag-delete-trigger` / `ap-product__delete` stilleri ve onlara ayrılan sütun/boşluk kaldırıldı.
+- Şefim: Ürünlerde `sefimLocked` olan ürünün şeridi zaten çıkmıyordu (sunucu da 409 veriyor). Gruplar için `lockedSefimGroupIds` eklendi (`lib/sefim-product-lock.ts`, eşitleme açıkken `kind: 'group'` eşlemeleri); grup listesi `sefimLocked` döndürüyor, bu gruplarda şerit çıkmıyor ve `DELETE /api/admin/groups/:id` 409 `SEFIM_GROUP_LOCKED` veriyor. Grup kaydedilince bayrak ön yüzde korunuyor.
+- Doğrulama: ön yüz ve sunucu tsc temiz, vite build geçti. Sahte API ile 375 ve 1440 px'te Gruplar/Ürünler görüntülendi: Şefim'den gelenlerde şerit yok, diğerlerinde var, şerit silme penceresini açıyor, yatay taşma yok. Gerçek Şefim bağlantısıyla ve fiziksel telefonda denenmedi.

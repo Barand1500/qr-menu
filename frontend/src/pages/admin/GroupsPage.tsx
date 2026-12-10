@@ -259,7 +259,7 @@ export default function GroupsPage() {
       setModalMode('edit');
       setGroups((list) =>
         list.some((g) => g.id === saved.id)
-          ? list.map((g) => (g.id === saved.id ? saved : g))
+          ? list.map((g) => (g.id === saved.id ? { ...saved, sefimLocked: g.sefimLocked } : g))
           : [...list, saved],
       );
       if (imageFile) await upload(saved.id, imageFile);

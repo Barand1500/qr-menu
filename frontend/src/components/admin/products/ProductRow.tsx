@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { LockKeyhole, Trash2, Sparkles } from 'lucide-react';
+import DeleteRibbon from '@/components/admin/DeleteRibbon';
+import { LockKeyhole, Sparkles } from 'lucide-react';
 import ProductImageCell from '@/components/admin/ProductImageCell';
 import { formatMoney } from '@/lib/api';
 import type { Product } from './types';
@@ -183,17 +184,7 @@ export default function ProductRow({
         </div>
       </div>
       {!p.sefimLocked && (
-        <button
-          type="button"
-          className="ap-product__delete"
-          disabled={busy}
-          aria-label={`${p.name} ürününü sil`}
-          title="Ürünü sil"
-          aria-haspopup="dialog"
-          onClick={() => onDelete(p)}
-        >
-          <Trash2 size={14} aria-hidden />
-        </button>
+        <DeleteRibbon label={`${p.name} ürününü sil`} title="Ürünü sil" disabled={busy} onClick={() => onDelete(p)} />
       )}
     </article>
   );
