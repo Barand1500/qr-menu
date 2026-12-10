@@ -268,7 +268,7 @@ export function LogoControl({
 }) {
   return (
     <Switch
-      label="Ortada logo"
+      label="Ortada Logo"
       hint={
         hasLogo
           ? 'Logon kodun tam ortasında durur'
@@ -328,7 +328,7 @@ export function TextControls({
         />
       </label>
       <Switch
-        label="Bağlantıyı göster"
+        label="Bağlantıyı Göster"
         hint="Kartın altına adres yazılır"
         checked={showUrl}
         onChange={onShowUrl}
