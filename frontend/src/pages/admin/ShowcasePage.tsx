@@ -354,8 +354,8 @@ export default function ShowcasePage() {
               <Button onClick={() => open()}>
                 <Plus size={17} />
                 {activeTab === 'banner'
-                  ? 'İlk afişi ekle'
-                  : 'İlk hikâyeyi ekle'}
+                  ? 'İlk Afişi Ekle'
+                  : 'İlk Hikâyeyi Ekle'}
               </Button>
             </div>
           ) : (
@@ -399,7 +399,7 @@ export default function ShowcasePage() {
                     <Plus size={26} strokeWidth={2.4} />
                   </span>
                   <span className="sc-add__label">
-                    {activeTab === 'banner' ? 'Yeni afiş' : 'Yeni hikâye'}
+                    {activeTab === 'banner' ? 'Yeni Afiş' : 'Yeni Hikâye'}
                   </span>
                   <span className="sc-add__hint">
                     {activeTab === 'banner' ? 'Görsel yükle, ürüne bağla' : 'Fotoğraf veya kısa video'}
