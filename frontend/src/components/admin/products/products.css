@@ -336,7 +336,6 @@
   align-items: center;
   gap: 16px;
   padding: 14px 12px;
-  padding-inline-end: 52px;
   border-top: 1px solid var(--admin-card-border);
   transition: background 0.2s;
 }
@@ -600,7 +599,6 @@
   }
   .ap-product__identity {
     grid-area: identity;
-    padding-inline-end: 40px;
   }
   .ap-product__group {
     margin-bottom: 1px;

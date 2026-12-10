@@ -181,14 +181,14 @@ export default function ProductRow({
             disabled={busy}
             onToggle={() => onToggle(p)}
           />
+          <DeleteIconButton
+            label={`${p.name} ürününü sil`}
+            locked={p.sefimLocked}
+            disabled={busy}
+            onClick={() => onDelete(p)}
+          />
         </div>
       </div>
-      <DeleteIconButton
-        label={`${p.name} ürününü sil`}
-        locked={p.sefimLocked}
-        disabled={busy}
-        onClick={() => onDelete(p)}
-      />
     </article>
   );
 }

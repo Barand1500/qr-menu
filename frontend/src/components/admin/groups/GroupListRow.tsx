@@ -116,19 +116,20 @@ export default function GroupListRow({
         <b>{group.productCount}</b>
         <span>ürün</span>
       </button>
-      <VisibilityToggle
-        className="ag-visibility"
-        checked={group.isActive}
-        label={`${group.name} menüde görünür`}
-        disabled={busy}
-        onToggle={() => onToggle(group)}
-      />
-      <DeleteIconButton
-        label={`${group.name} grubunu sil`}
-        locked={group.sefimLocked}
-        disabled={busy}
-        onClick={() => onDelete(group)}
-      />
+      <div className="ag-visibility">
+        <VisibilityToggle
+          checked={group.isActive}
+          label={`${group.name} menüde görünür`}
+          disabled={busy}
+          onToggle={() => onToggle(group)}
+        />
+        <DeleteIconButton
+          label={`${group.name} grubunu sil`}
+          locked={group.sefimLocked}
+          disabled={busy}
+          onClick={() => onDelete(group)}
+        />
+      </div>
     </div>
   );
 }

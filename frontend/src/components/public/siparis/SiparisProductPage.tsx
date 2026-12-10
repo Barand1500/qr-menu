@@ -288,10 +288,12 @@ function ClassicProductPage({
                 ref={addBtnRef}
                 type="button"
                 className={`pd-bar__add${added ? ' is-added' : ''}${needText ? ' is-needed' : ''}`}
+                aria-disabled={needText ? true : undefined}
+                title={needText || undefined}
                 onClick={add}
               >
                 {added ? <Check size={20} strokeWidth={2.6} /> : <Plus size={20} strokeWidth={2.4} />}
-                {added ? (en ? 'Added' : 'Eklendi') : needText || (en ? 'Add to cart' : 'Sepete Ekle')}
+                {added ? (en ? 'Added' : 'Eklendi') : en ? 'Add to cart' : 'Sepete Ekle'}
               </button>
             </div>
           ) : null}

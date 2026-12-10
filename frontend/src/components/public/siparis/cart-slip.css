@@ -258,13 +258,19 @@
   font-size: 16px;
   resize: none;
   background: var(--cs-soft);
-  border: 1.5px solid transparent;
+  border: 1px solid var(--cs-line);
   border-radius: 12px;
   outline: 0;
+  box-shadow: none;
+  transition: border-color 0.15s, background-color 0.15s;
 }
-.cs__note textarea:focus {
+/* odakta tek çizgi: yalnızca çerçeve rengi değişir, ek halka yok */
+.cs__note textarea:focus,
+.cs__note textarea:focus-visible {
   background: var(--cs-raise);
   border-color: var(--cs-accent);
+  outline: 0;
+  box-shadow: none;
 }
 
 /* alt kısım: fiş toplamı + onay */
@@ -351,8 +357,7 @@
   font-size: 12px;
   text-align: center;
 }
-.cs button:focus-visible,
-.cs textarea:focus-visible {
+.cs button:focus-visible {
   outline: 2px solid var(--cs-accent);
   outline-offset: 2px;
 }

@@ -2,7 +2,7 @@ import { Trash2 } from 'lucide-react';
 import './delete-icon-button.css';
 
 /**
- * Satırın sağ üst köşesindeki sade çöp kutusu (Gruplar ve Ürünler listeleri).
+ * Gizle/Göster anahtarının yanındaki sade çöp kutusu (Gruplar ve Ürünler listeleri).
  * Şefim'den gelen kayıtlarda soluk ve tıklanamaz görünür; silme Şefim'den yapılır.
  */
 export default function DeleteIconButton({

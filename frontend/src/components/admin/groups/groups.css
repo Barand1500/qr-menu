@@ -109,10 +109,10 @@
 .ag-row {
   position: relative;
   display: grid;
-  grid-template-columns: 28px 58px minmax(0, 1fr) 90px 90px;
+  grid-template-columns: 28px 58px minmax(0, 1fr) 90px auto;
   align-items: center;
   gap: 14px;
-  padding: 10px 52px 10px 8px;
+  padding: 10px 12px 10px 8px;
   border-radius: 14px;
   min-width: 0;
   background: var(--admin-card);
@@ -177,6 +177,13 @@
 .ag-photo:hover .ag-photo__edit,
 .ag-photo:focus-visible .ag-photo__edit {
   opacity: 1;
+}
+/* Gizle/Göster ve çöp kutusu aynı hizada */
+.ag-visibility {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: end;
 }
 .ag-row__identity {
   min-width: 0;
@@ -621,7 +628,6 @@
   .ag-row__identity {
     grid-area: name;
     align-self: end;
-    padding-inline-end: 46px;
   }
   .ag-name {
     font-size: 15px;

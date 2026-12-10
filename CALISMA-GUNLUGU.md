@@ -1531,3 +1531,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Backend varsayılan karşılama düğmesi "Menüyü Keşfet" (Grup 1 eksiği).
 - Doğrulama: frontend/backend tsc, vite build; sahte API ile 375px ve 1440px ekran görüntüsü (Ürünler, Gruplar, Tema Ayarları, gece modu). Sepet ekranı ve Toplu Çeviri dolu liste görsel olarak kontrol edilmedi (Dil Paketi kilidi/sahte veri yok).
 - Not: Teması önceden kaydedilmiş restoranlarda giriş düğmesi metni kayıtlı hâliyle kalır; Tema Ayarları'ndan düzeltilebilir.
+
+## 2026-12-10 — Grup 1-2 düzeltmeleri (patron geri dönüşü)
+- Ürün sayfası: seçim tamamlanmadan düğme yazısı artık "İstekler seç" değil, her zaman "Sepete Ekle"; düğme pasif görünür (soluk, çerçeveli, aria-disabled). Basılırsa eksik seçim kırmızıyla gösterilmeye devam eder, sepete eklemez. Plate ve Siparis ürün sayfaları.
+- Sil: çöp kutusu köşeden alınıp Gizle/Göster anahtarının yanına, aynı hizaya taşındı (Gruplar: .ag-visibility kapsayıcı; Ürünler: .ap-product__controls). Satırlardaki 52px sağ boşluk kaldırıldı.
+- Sepet notu: .cs textarea:focus-visible dış halkası (çift çizgi) kaldırıldı; tek 1px çerçeve, odakta turuncuya döner.
+- Doğrulama: tsc, vite build; sahte API ile 375px/1440px ekran görüntüleri (Gruplar, Ürünler). Ürün sayfası düğmesi ve sepet notu tarayıcıda görülmedi.
