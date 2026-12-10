@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ImagePlus, Plus, X } from 'lucide-react';
+import { ImagePlus, Plus, X } from 'lucide-react';
 import AdminOverlay from '@/components/admin/AdminOverlay';
 import { Button, Input } from '@/components/ui';
-import LanguageTabs from '@/components/LanguageTabs';
+import LanguageFlag from '@/components/LanguageFlag';
 import { TranslatableInput } from '@/components/TranslatableField';
 import { ShowcaseImage } from './ShowcaseCard';
 import ProductPicker, { ProductThumb } from './ProductPicker';
@@ -32,31 +32,25 @@ export default function ShowcaseEditor({
 }) {
   const { form } = editor,
     story = editor.type === 'story';
-  const [lang, setLang] = useState('tr');
   const [picking, setPicking] = useState(false);
   const linkButton = useRef<HTMLButtonElement>(null);
   const wasPicking = useRef(false);
-  useEffect(() => {
-    setLang(
-      languages.find((l) => l.code === 'tr')?.code ||
-        languages[0]?.code ||
-        'tr',
-    );
-  }, [languages]);
   // Back from the chooser: focus returns to the button that opened it.
   useEffect(() => {
     if (wasPicking.current && !picking)
       linkButton.current?.focus({ preventScroll: true });
     wasPicking.current = picking;
   }, [picking]);
-  const current = form.translations[lang] || { title1: '', title2: '' },
-    tr = form.translations.tr || { title1: '', title2: '' };
-  function text(field: 'title1' | 'title2', value: string) {
+  const tr = form.translations.tr || { title1: '', title2: '' };
+  // Türkçe önce; tüm dillerin yazıları tek ekranda alt alta
+  const langs = [...languages].sort((a, b) => (a.code === 'tr' ? -1 : b.code === 'tr' ? 1 : 0));
+  function text(code: string, field: 'title1' | 'title2', value: string) {
+    const current = form.translations[code] || { title1: '', title2: '' };
     onChange({
       ...form,
       translations: {
         ...form.translations,
-        [lang]: { ...current, [field]: value },
+        [code]: { ...current, [field]: value },
       },
     });
   }
@@ -127,7 +121,8 @@ export default function ShowcaseEditor({
                 {error}
               </p>
             )}
-            <fieldset disabled={busy} className="sc-editor__fields">
+            <fieldset disabled={busy} className={`sc-editor__fields${story ? ' is-story' : ''}`}>
+              <div className="sc-editor__media">
               <label className={`sc-upload ${story ? 'sc-upload--story' : ''}`}>
                 {preview ? (
                   <ShowcaseImage src={preview} />
@@ -158,6 +153,8 @@ export default function ShowcaseEditor({
                   }}
                 />
               </label>
+              </div>
+              <div className="sc-editor__side">
               <Input
                 label={story ? 'Hikâye adı' : 'Afiş adı'}
                 placeholder={story ? 'Örn. Günün kahvesi' : 'Örn. Yeni sezon'}
@@ -256,38 +253,36 @@ export default function ShowcaseEditor({
                 </div>
               )}
               {!story && (
-                <details className="sc-texts">
-                  <summary>
-                    Yazılar ve çeviriler <ChevronDown size={17} />
-                  </summary>
-                  <div className="sc-texts__fields">
-                    {languages.length > 1 && (
-                      <LanguageTabs
-                        languages={languages}
-                        activeCode={lang}
-                        onChange={setLang}
-                        variant="underline"
-                      />
-                    )}
-                    <TranslatableInput
-                      key={`title1-${lang}`}
-                      label="Başlık"
-                      sourceText={tr.title1}
-                      targetLang={lang}
-                      value={current.title1}
-                      onChange={(value) => text('title1', value)}
-                    />
-                    <TranslatableInput
-                      key={`title2-${lang}`}
-                      label="Alt başlık"
-                      sourceText={tr.title2}
-                      targetLang={lang}
-                      value={current.title2}
-                      onChange={(value) => text('title2', value)}
-                    />
-                  </div>
-                </details>
+                <section className="sc-langs" aria-label="Yazılar ve çeviriler">
+                  <h3>Yazılar ve Çeviriler</h3>
+                  {langs.map((l) => {
+                    const value = form.translations[l.code] || { title1: '', title2: '' };
+                    return (
+                      <div key={l.code} className="sc-lang">
+                        <span className="sc-lang__name">
+                          <LanguageFlag code={l.code} size={20} />
+                          {l.name}
+                        </span>
+                        <TranslatableInput
+                          label="Başlık"
+                          sourceText={tr.title1}
+                          targetLang={l.code}
+                          value={value.title1}
+                          onChange={(v) => text(l.code, 'title1', v)}
+                        />
+                        <TranslatableInput
+                          label="Alt başlık"
+                          sourceText={tr.title2}
+                          targetLang={l.code}
+                          value={value.title2}
+                          onChange={(v) => text(l.code, 'title2', v)}
+                        />
+                      </div>
+                    );
+                  })}
+                </section>
               )}
+              </div>
             </fieldset>
           </div>
           <footer className="sc-editor__footer">

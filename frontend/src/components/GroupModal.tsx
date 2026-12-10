@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus } from 'lucide-react';
+import { ImagePlus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui';
 import LanguageTabs from '@/components/LanguageTabs';
 import { TranslatableInput } from '@/components/TranslatableField';
@@ -26,6 +26,7 @@ interface GroupModalProps {
   onSave: () => void;
   onFormChange: (form: GroupFormState) => void;
   onImageChange: (file: File | null) => void;
+  onImageRemove: () => void;
 }
 export default function GroupModal({
   open,
@@ -39,6 +40,7 @@ export default function GroupModal({
   onSave,
   onFormChange,
   onImageChange,
+  onImageRemove,
 }: GroupModalProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const sorted = [...languages].sort((a, b) =>
@@ -127,21 +129,47 @@ export default function GroupModal({
               e.target.value = '';
             }}
           />
-          <button
-            type="button"
-            className="ag-form-image"
-            onClick={() => fileRef.current?.click()}
-          >
-            {imagePreview ? (
-              <img src={imagePreview} alt="Kategori görseli önizlemesi" />
-            ) : (
-              <ImagePlus size={30} />
-            )}
-            <span>
-              {imagePreview ? 'Görseli değiştir' : 'Kategoriye bir görsel ekle'}
+          {imagePreview ? (
+            <div className="ag-media">
+              <button
+                type="button"
+                className="ag-media__img"
+                aria-label="Görseli değiştir"
+                onClick={() => fileRef.current?.click()}
+              >
+                <img src={imagePreview} alt="Kategori görseli önizlemesi" />
+              </button>
+              <button
+                type="button"
+                className="ag-media__delete"
+                aria-label="Görseli kaldır"
+                title="Görseli kaldır"
+                onClick={onImageRemove}
+              >
+                <Trash2 size={17} />
+              </button>
+              <button
+                type="button"
+                className="ag-media__edit"
+                onClick={() => fileRef.current?.click()}
+              >
+                <Pencil size={14} />
+                Değiştir
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="ag-media-add"
+              onClick={() => fileRef.current?.click()}
+            >
+              <span className="ag-media-add__icon">
+                <ImagePlus size={24} />
+              </span>
+              <span className="ag-media-add__label">Kategoriye Görsel Ekle</span>
               <small>İsteğe bağlı · En fazla 5 MB</small>
-            </span>
-          </button>
+            </button>
+          )}
           <label className="ag-form-visible">
             <input
               type="checkbox"

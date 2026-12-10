@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowUpRight,
+  Pencil,
   GripVertical,
   ImageOff,
   Trash2,
@@ -91,9 +91,6 @@ export default function ShowcaseCard({
                 <span>{title.title2}</span>
               </span>
             )}
-          <span className="sc-card__edit">
-            Düzenle <ArrowUpRight size={15} />
-          </span>
         </button>
         <span className="sc-card__number" aria-hidden="true">
           {String(index + 1).padStart(2, '0')}
@@ -123,6 +120,17 @@ export default function ShowcaseCard({
           }}
         >
           <GripVertical size={18} />
+        </button>
+        <button
+          type="button"
+          className="sc-card__delete"
+          aria-label={`${item.name} görselini sil`}
+          disabled={busy}
+          title="Görseli sil"
+          aria-haspopup="dialog"
+          onClick={onDelete}
+        >
+          <Trash2 size={17} aria-hidden />
         </button>
         {item.displayType === 'story' && (
           <span className="sc-card__duration">
@@ -166,14 +174,13 @@ export default function ShowcaseCard({
           )}
           <button
             type="button"
-            className="sc-icon sc-delete-trigger"
-            aria-label={`${item.name} görselini sil`}
+            className="sc-card__edit-btn"
+            aria-label={`${item.name} düzenle`}
             disabled={busy}
-            title="Görseli sil"
-            aria-haspopup="dialog"
-            onClick={onDelete}
+            onClick={onEdit}
           >
-            <Trash2 size={18} aria-hidden />
+            <Pencil size={14} aria-hidden />
+            Düzenle
           </button>
         </div>
       </div>

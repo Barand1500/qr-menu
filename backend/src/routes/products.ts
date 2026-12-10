@@ -114,15 +114,35 @@ async function compactProductSortOrders(groupId: number, restaurantId: number) {
   return true;
 }
 
+/**
+ * Tüm ürün listesi her açıldığında çalışır: önce tek sorguyla bütün sıraları okur,
+ * yalnızca boşluklu kategoriler için kilit kontrolü ve yazma yapar. (Eskiden her
+ * kategori için sırayla ayrı sorgular atılıyordu; "Tüm Gruplar" bu yüzden yavaştı.)
+ */
 async function compactRestaurantProductSortOrders(restaurantId: number) {
   const rows = await prisma.product.findMany({
     where: { restaurantId },
-    select: { groupId: true },
-    distinct: ['groupId'],
+    orderBy: [{ groupId: 'asc' }, { sortOrder: 'asc' }, { id: 'asc' }],
+    select: { id: true, groupId: true, sortOrder: true },
   });
+  const byGroup = new Map<number, { id: number; sortOrder: number }[]>();
   for (const row of rows) {
-    await compactProductSortOrders(row.groupId, restaurantId);
+    const list = byGroup.get(row.groupId) ?? [];
+    list.push(row);
+    byGroup.set(row.groupId, list);
   }
+  const broken = [...byGroup.values()].filter((list) => list.some((p, i) => p.sortOrder !== i + 1));
+  if (!broken.length) return;
+  const locked = await lockedSefimProductIds(restaurantId, broken.flat().map((p) => p.id));
+  const fixable = broken.filter((list) => !list.some((p) => locked.has(p.id)));
+  if (!fixable.length) return;
+  await prisma.$transaction(
+    fixable.flatMap((list) =>
+      list.map((p, i) =>
+        prisma.product.update({ where: { id: p.id }, data: { sortOrder: i + 1 } }),
+      ),
+    ),
+  );
 }
 
 router.get('/', async (req, res) => {

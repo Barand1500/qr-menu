@@ -864,15 +864,6 @@ export default function ProductsPage() {
               )}
             </div>
             <div className="ap-toolbar__actions">
-              <button type="button" aria-label="Toplu fiyat güncelle" title="Toplu fiyat güncelle" disabled={busy} onClick={() => setBulkOpen(true)}>
-                <Tags size={17} aria-hidden="true" />
-              </button>
-              <Link to={adminPath('icerik-havuzu')} aria-label="İçerik havuzu" title="İçerik havuzu">
-                <Package size={17} aria-hidden="true" />
-              </Link>
-              <Link to={adminPath('saatlik-menu')} aria-label="Saatlik menü" title="Saatlik menü">
-                <Clock size={17} aria-hidden="true" />
-              </Link>
               <div className="ap-status-wrap" ref={statusRoot}>
                 <button
                   className={`ap-filter${query.status !== 'all' ? ' is-active' : ''}`}
@@ -922,6 +913,15 @@ export default function ProductsPage() {
                   </div>
                 )}
               </div>
+              <button type="button" aria-label="Toplu fiyat güncelle" title="Toplu fiyat güncelle" disabled={busy} onClick={() => setBulkOpen(true)}>
+                <Tags size={17} aria-hidden="true" />
+              </button>
+              <Link to={adminPath('icerik-havuzu')} aria-label="İçerik havuzu" title="İçerik havuzu">
+                <Package size={17} aria-hidden="true" />
+              </Link>
+              <Link to={adminPath('saatlik-menu')} aria-label="Saatlik menü" title="Saatlik menü">
+                <Clock size={17} aria-hidden="true" />
+              </Link>
               <Button className="ap-add" title="Ürün ekle" aria-label="Ürün ekle" disabled={busy} onClick={() => openCreate()}>
                 <Plus size={18} aria-hidden />
               </Button>

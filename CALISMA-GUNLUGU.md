@@ -1595,3 +1595,13 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - C1: Ürün penceresindeki "Grubu" alanı "Kategori" oldu; listenin sonunda "+ Yeni Kategori". Seçince alan yerinde tek satırlık giriş kutusuna dönüşür (Enter/✓ ekler, Esc/× vazgeçer). Kategori `POST /api/admin/groups` ile yalnız Türkçe adla, menüde görünür açılır ve ürüne seçilir.
 - Doğrulama: tsc, vite build; 375/1440px ekran görüntüleri. Gerçek sunucuda kategori oluşturma denenmedi (sahte API ile yalnızca görünüm kontrol edildi).
 - Kalan: C2–C5, D1–D2.
+
+## 2026-12-10 — Filtreler yana açılır, Grup C ve D tamamlandı
+- Filtreler: Kategoriler ve Ürünler'de görünürlük paneli aşağı değil, düğmenin içinden sola doğru, araç çubuğu satırında açılıyor (kırpma + kayma animasyonu, hareket azaltmada yok). Ürünler'de filtre düğmesi araçların en soluna alındı; telefonda solda yer olmadığından panel düğmeden sağa, diğer ikonların üstüne açılıyor.
+- C2: Kategori penceresinde dil sekmeleri arasında ölçümde kayma çıkmadı (tr/en/ru yükseklikleri aynı); değişiklik yapılmadı.
+- C3: Kategori görseli Vitrin kartı gibi geniş önizleme: sil sağ üstte, Değiştir sağ altta; görsel yokken kesikli ekleme kutusu. Görsel kaldırılırsa kaydederken `imageUrl: null` gönderilir.
+- C4: Vitrin kartında çöp kutusu görselin sağ üstünde; alt satırda Göster/Gizle solda, Düzenle düğmesi sağda. Hikâye süresi rozeti görselin sol altına alındı.
+- C5: Vitrin düzenleyici masaüstünde (≥900px) iki sütun: solda büyük görsel (yapışkan), sağda ad, bağlantılı ürün ve tüm dillerin başlık/alt başlıkları bayraklı kartlarda alt alta (sekme/katlanır bölüm kaldırıldı). Telefonda tek sütun.
+- D1: Saatlik Menü telefonda: yapışkan yan panel ve iç içe kaydırma kaldırıldı, paneller ekrandan taşmıyor; dilimler 2 sütun, kategori filtresi saran çipler, ürün satırında işlemler adın altında.
+- D2: "Tüm Gruplar" yavaşlığı arka uçtaydı: ürün listesi her istekte kategori kategori sırayla sıra-düzeltme sorgusu atıyordu. Tek sorguya indirildi; yalnızca boşluklu kategoriler için kilit kontrolü/yazma yapılır, davranış aynı.
+- Doğrulama: frontend tsc + vite build, backend tsc, `tests/products-search.test.mjs` geçti; 375/1440px ekran görüntüleri. Gerçek sunucu ve fiziksel cihazda denenmedi; D2 hız kazancı canlıda ölçülmedi.

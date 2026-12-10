@@ -776,3 +776,79 @@
 [data-theme='dark'] .time-menu-groups__btn.is-active {
   background: #1e1e1e;
 }
+
+/* Telefon/tablet: tek sütunda yapışkan yan panel ve iç içe kaydırma sayfa kaydırmasını bozuyordu */
+@media (max-width: 900px) {
+  .time-menu-panel--side {
+    position: static;
+  }
+  .time-menu-slots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .time-menu-slots__btn {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    min-height: 3.1rem;
+  }
+  .time-menu-groups {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+  .time-menu-groups__btn {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    min-height: 2.5rem;
+    padding: 0 0.8rem;
+    border: 1px solid var(--admin-card-border, rgba(15, 23, 42, 0.08));
+    border-radius: 999px;
+  }
+  .time-menu-groups__btn.is-active {
+    border-color: color-mix(in srgb, var(--admin-accent, #0284c7) 35%, transparent);
+  }
+  .time-menu-time__scroll {
+    overscroll-behavior: auto;
+  }
+}
+@media (max-width: 900px) {
+  .time-menu-page__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .time-menu-panel,
+  .time-menu-slot-edit {
+    min-width: 0;
+  }
+  .time-menu-slot-edit__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .time-menu-slot-edit input {
+    min-width: 0;
+    font-size: 16px;
+  }
+  /* Ürün satırı: ad tam genişlikte, işlemler altında tek satır */
+  .time-menu-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+  .time-menu-row__actions {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+  }
+  .time-menu-chip {
+    min-height: 2.5rem;
+    padding: 0 0.85rem;
+  }
+  .time-menu-price {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: 2.5rem;
+    font-size: 16px;
+  }
+}

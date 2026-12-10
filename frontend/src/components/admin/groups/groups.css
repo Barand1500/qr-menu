@@ -455,38 +455,6 @@
 .ag-languages button {
   min-height: 44px;
 }
-.ag-form-image {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-width: 0;
-  padding: 12px;
-  border: 1px dashed var(--admin-card-border);
-  border-radius: 14px;
-  text-align: start;
-}
-.ag-form-image img {
-  width: 60px;
-  height: 60px;
-  border-radius: 12px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-.ag-form-image svg {
-  flex-shrink: 0;
-}
-.ag-form-image span {
-  min-width: 0;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.ag-form-image small {
-  display: block;
-  font-size: 11px;
-  color: var(--admin-text-muted);
-  margin-top: 4px;
-}
 .ag-form-visible {
   display: flex;
   gap: 12px;
@@ -1050,4 +1018,171 @@
   .aga-foot {
     gap: 6px;
   }
+}
+
+/* Görünürlük filtresi: düğmenin içinden sola, arama kutusunun üstüne doğru açılır */
+.ag-filter-wrap {
+  position: relative;
+}
+.ag-filter-wrap > .ag-filter-panel {
+  top: 50%;
+  right: calc(100% + 8px);
+  left: auto;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  padding: 4px;
+  border-radius: 14px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  animation: ag-filter-slide 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.ag-filter-wrap > .ag-filter-panel .ag-filter-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 10px;
+}
+.ag-filter-wrap > .ag-filter-panel legend {
+  float: left;
+  margin: 0 4px 0 0;
+  font-size: 11px;
+}
+.ag-filter-wrap > .ag-filter-panel .ag-filter-options button {
+  min-height: 36px;
+}
+.ag-filter-wrap > .ag-filter-panel .ag-filter-reset {
+  display: none;
+}
+@keyframes ag-filter-slide {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 0 100% round 14px);
+    transform: translateY(-50%) translateX(14px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 14px);
+    transform: translateY(-50%);
+  }
+}
+@media (max-width: 767px) {
+  .ag-filter-wrap > .ag-filter-panel legend {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-filter-wrap > .ag-filter-panel {
+    animation: none;
+  }
+}
+
+/* Kategori görseli: Vitrin kartı gibi geniş önizleme; sil sağ üstte, Değiştir sağ altta */
+.ag-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 2.3;
+  border-radius: 16px;
+  background: var(--admin-input-bg);
+  box-shadow: 0 8px 24px #10203018;
+}
+.ag-media__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.ag-media__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+.ag-media:hover .ag-media__img img {
+  transform: scale(1.03);
+}
+.ag-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0000 55%, #0007);
+  pointer-events: none;
+}
+.ag-media__delete,
+.ag-media__edit {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+}
+.ag-media__delete {
+  top: 10px;
+  right: 10px;
+  width: 40px;
+  background: #ffffffe6;
+  color: var(--admin-danger, #d92d20);
+}
+.ag-media__delete:hover {
+  background: var(--admin-danger, #d92d20);
+  color: #fff;
+}
+.ag-media__edit {
+  right: 10px;
+  bottom: 10px;
+  padding: 0 14px;
+  background: #ffffffe6;
+  color: #1d2330;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ag-media__edit:hover {
+  background: #fff;
+}
+.ag-media-add {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 100%;
+  aspect-ratio: 2.3;
+  border: 1.5px dashed color-mix(in srgb, var(--admin-accent) 40%, transparent);
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--admin-accent) 10%, transparent), transparent 70%);
+  color: var(--admin-text);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.ag-media-add:hover {
+  border-color: var(--admin-accent);
+  background-color: color-mix(in srgb, var(--admin-accent) 5%, transparent);
+}
+.ag-media-add__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  transition: transform 0.2s;
+}
+.ag-media-add:hover .ag-media-add__icon {
+  transform: scale(1.08);
+}
+.ag-media-add__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ag-media-add small {
+  color: var(--admin-text-muted);
+  font-size: 11px;
 }

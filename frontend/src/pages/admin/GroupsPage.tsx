@@ -68,7 +68,8 @@ export default function GroupsPage() {
   const [editing, setEditing] = useState<Group | null>(null);
   const [form, setForm] = useState<GroupFormState>(emptyForm);
   const [imageFile, setImageFile] = useState<File | null>(null),
-    [imagePreview, setImagePreview] = useState<string | null>(null);
+    [imagePreview, setImagePreview] = useState<string | null>(null),
+    [imageRemoved, setImageRemoved] = useState(false);
   const [formError, setFormError] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [productsGroup, setProductsGroup] = useState<Group | null>(null),
@@ -114,13 +115,13 @@ export default function GroupsPage() {
   }, [reload]);
   useEffect(() => {
     if (!imageFile) {
-      setImagePreview(editing?.imageUrl ? imageUrl(editing.imageUrl) : null);
+      setImagePreview(editing?.imageUrl && !imageRemoved ? imageUrl(editing.imageUrl) : null);
       return;
     }
     const url = URL.createObjectURL(imageFile);
     setImagePreview(url);
     return () => URL.revokeObjectURL(url);
-  }, [imageFile, editing]);
+  }, [imageFile, editing, imageRemoved]);
   useEffect(() => setPage(1), [search, status]);
   const matches = useCallback(
     (g: Group) => {
@@ -159,6 +160,7 @@ export default function GroupsPage() {
     setEditing(group);
     setFormError('');
     setImageFile(null);
+    setImageRemoved(false);
     setForm(
       group
         ? {
@@ -251,6 +253,7 @@ export default function GroupsPage() {
           body: JSON.stringify({
             translations,
             isActive: form.isActive,
+            ...(editing && imageRemoved && !imageFile ? { imageUrl: null } : {}),
           }),
         },
       );
@@ -477,6 +480,10 @@ export default function GroupsPage() {
         }}
         onSave={() => void saveForm()}
         onFormChange={setForm}
+        onImageRemove={() => {
+          setImageFile(null);
+          setImageRemoved(true);
+        }}
         onImageChange={(file) => {
           if (!file) return setImageFile(null);
           void prepareImages([file], { subject: 'Kategori görseli' }).then((out) => {

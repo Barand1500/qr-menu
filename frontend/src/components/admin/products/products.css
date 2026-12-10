@@ -844,3 +844,94 @@
 .ap-status-wrap > .ap-filter-panel {
   top: calc(100% + 4px);
 }
+
+/* Görünürlük filtresi: düğmenin içinden sola doğru, araç çubuğu satırında açılır */
+.ap-status-wrap {
+  position: relative;
+}
+.ap-status-wrap > .ap-filter-panel {
+  top: 50%;
+  right: calc(100% + 8px);
+  left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  padding: 4px 4px 4px 14px;
+  border-radius: 14px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  transform-origin: right center;
+  animation: filter-slide-left 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.ap-status-wrap > .ap-filter-panel header {
+  display: contents;
+}
+.ap-status-wrap > .ap-filter-panel header span {
+  order: -1;
+  margin-inline-end: 4px;
+  color: var(--admin-text-muted);
+  font-size: 11px;
+}
+.ap-status-wrap > .ap-filter-panel header .ag-icon {
+  order: 9;
+  width: 36px;
+  height: 36px;
+}
+.ap-status-wrap > .ap-filter-panel > button {
+  min-height: 36px;
+  margin: 0;
+  padding: 0 12px;
+}
+@keyframes filter-slide-left {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 0 100% round 14px);
+    transform: translateY(-50%) translateX(14px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 14px);
+    transform: translateY(-50%);
+  }
+}
+@keyframes filter-slide-right {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0 round 14px);
+    transform: translateY(-50%) translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 14px);
+    transform: translateY(-50%);
+  }
+}
+/* Telefonda solda yer yok: düğmeden sağa doğru, diğer ikonların üstüne açılır */
+@media (max-width: 767px) {
+  .ap-status-wrap > .ap-filter-panel {
+    right: auto;
+    left: calc(100% + 6px);
+    padding: 4px 4px 4px 10px;
+    animation-name: filter-slide-right;
+  }
+  .ap-status-wrap > .ap-filter-panel header span {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  /* Filtre satırın solunda, diğer ikonlar sağda: panel ikonların üstüne sığar */
+  .ap-toolbar__actions {
+    justify-self: stretch;
+    width: 100%;
+  }
+  .ap-toolbar__actions > .ap-status-wrap {
+    margin-inline-end: auto;
+  }
+  .ap-status-wrap > .ap-filter-panel {
+    max-width: calc(100vw - 80px);
+  }
+}
