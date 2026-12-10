@@ -42,7 +42,7 @@ export default function GroupTreePicker({
           <Search size={16} aria-hidden="true" />
           <input
             aria-label="Grup bul"
-            placeholder="Grup ara"
+            placeholder="Grup Ara"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

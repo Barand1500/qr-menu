@@ -359,7 +359,7 @@ export default function GroupsPage() {
             <Search size={19} />
             <input
               aria-label="Gruplarda ara"
-              placeholder="Grup ara"
+              placeholder="Grup Ara"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
