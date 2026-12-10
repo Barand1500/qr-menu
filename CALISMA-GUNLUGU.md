@@ -1615,3 +1615,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 ## 2026-12-10 — Kategoriler (masaüstü): tabak ikonu silmeden hemen önce
 - ≥768px'te satır sırası: Göster/Gizle, Ürünler (tabak), Sil. Yalnızca CSS (`display: contents` + `order`); telefon yerleşimi değişmedi.
 - Doğrulama: vite build; 1440px ve 375px ekran görüntüsü.
+
+## 2026-12-10 — Kategori/Fiyat eşit boy, kaydırma çubukları
+- Ürün penceresi: Fiyat fieldset'inin çerçevesi legend ortasından başladığı için görünür kutusu 48,5px idi; Kategori kutusu 54px'ti. Kategori kutusu 48,5px + 5,5px üst boşluk yapıldı, etiket konumu/yazısı Fiyat'la aynı (ölçüm: ikisi de aynı üst/alt çizgide).
+- `index.css`: genel kaydırma çubuğu — Chrome/Edge/Firefox için `scrollbar-width: thin` + yarı saydam gri tutamak; Safari için 8px yuvarlak `::-webkit-scrollbar`. Kendi gizli kaydırma ayarı olan alanlar (scrollbar-width: none) etkilenmez.
+- Doğrulama: vite build, 375/1440px ölçüm ve görüntü. Safari ve Firefox'ta gerçek tarayıcıda denenmedi.
