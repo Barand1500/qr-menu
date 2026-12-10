@@ -1611,3 +1611,7 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Kategori alanı yeni `CategoryCombobox` (components/admin/products): yazdıkça süzülen, içten kayan liste, seçilide vurgu ve tik, ok tuşları/Enter/Esc; en altta sabit "Yeni kategori adı…" + düğmesi (pencereden çıkmadan ekler). Eski satır içi yeni kategori kutusu ve "+ Yeni Kategori" seçeneği kaldırıldı.
 - "Kontrol gerekli" satırına soldan sağa sönen hafif amber zemin eklendi (nefes alan rozet ve halka korunuyor).
 - Doğrulama: tsc, vite build; 375/1440px ekran görüntüleri (canlı başlık, açık seçici, süzme). Fiziksel cihazda ve gerçek sunucuda denenmedi.
+
+## 2026-12-10 — Kategoriler (masaüstü): tabak ikonu silmeden hemen önce
+- ≥768px'te satır sırası: Göster/Gizle, Ürünler (tabak), Sil. Yalnızca CSS (`display: contents` + `order`); telefon yerleşimi değişmedi.
+- Doğrulama: vite build; 1440px ve 375px ekran görüntüsü.
