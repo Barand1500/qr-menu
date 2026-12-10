@@ -21,7 +21,7 @@ const TEXT = {
     added: 'Eklendi',
     choose: 'Seçenekler',
     close: 'Kapat',
-    findCategory: 'Kategori ara',
+    findCategory: 'Kategori Ara',
     noCategory: 'Kategori bulunamadı.',
     craving: 'Canın ne çekti?',
     explore: 'Menüyü Keşfet',
