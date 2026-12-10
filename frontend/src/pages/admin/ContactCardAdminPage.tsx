@@ -169,7 +169,7 @@ export default function ContactCardAdminPage() {
                 <small>Kartın sol alanında görünür; telefonda küçük, geniş ekranda büyük çıkar.</small>
                 <div className="ccp__photo-actions">
                   <label className={`ccp__photo-btn${photoBusy || saving ? ' is-disabled' : ''}`}>
-                    <ImagePlus size={16} aria-hidden="true" /> {photoBusy ? 'Yükleniyor…' : card.photoUrl ? 'Değiştir' : 'Fotoğraf yükle'}
+                    <ImagePlus size={16} aria-hidden="true" /> {photoBusy ? 'Yükleniyor…' : card.photoUrl ? 'Değiştir' : 'Fotoğraf Yükle'}
                     <input
                       type="file"
                       accept="image/*"

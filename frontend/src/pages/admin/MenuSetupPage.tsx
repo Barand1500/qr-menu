@@ -269,7 +269,7 @@ export default function MenuSetupPage() {
       )}
 
       <footer className="msp-foot">
-        {step === 'pick' && <button type="button" className="msp-btn" onClick={leave}>Şimdilik geç</button>}
+        {step === 'pick' && <button type="button" className="msp-btn" onClick={leave}>Şimdilik Geç</button>}
         {step === 'review' && !confirm && (
           <>
             <button type="button" className="msp-btn" onClick={restart}><ArrowLeft size={17} /> Başka fotoğraf</button>
