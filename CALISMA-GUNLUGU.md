@@ -1629,3 +1629,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Ürün penceresi: başlık (ürün adı) yıldız ve X düğmeleriyle dikeyde ortalı.
 - Vitrin düzenleyici (≥900px): pencere yüksekliği görselin boyu kadar; altta beyaz boşluk yok. Sağ sütun (ad, ürün, tüm diller) kendi içinde kayar, altta yumuşak solma. "Fotoğrafı değiştir" yazısı tıklamada seçili görünmüyor.
 - Doğrulama: tsc, vite build; 1440px ekran görüntüsü.
+
+## 2026-12-10 — Vitrin kartları: Düzenle düğmesi kaldırıldı
+- Afiş ve hikâye kartlarındaki ayrı "Düzenle" düğmesi kaldırıldı (hikâyelerde taşıyordu). Eskisi gibi görsel üzerine gelince ortada "Düzenle" beliriyor; görsel, ad ve çift tıklama düzenlemeyi açıyor.
+- Afiş: Göster/Gizle ad ile aynı satırda sağda (ayrı satır boşluğu kalktı). Hikâye: Göster/Gizle ortada.
+- Doğrulama: tsc, vite build; 1440/375px ekran görüntüleri.

@@ -1025,25 +1025,6 @@
   left: 10px;
   right: auto;
 }
-.sc-card__edit-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  margin-inline-start: auto;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--admin-accent) 25%, transparent);
-  border-radius: 12px;
-  background: var(--admin-accent-soft);
-  color: var(--admin-accent-text);
-  font-size: 13px;
-  font-weight: 600;
-  transition: background-color 0.15s, color 0.15s;
-}
-.sc-card__edit-btn:hover:not(:disabled) {
-  background: var(--admin-accent);
-  color: var(--admin-btn-primary-text, #fff);
-}
 @media (max-width: 767px) {
   .sc-card__duration {
     bottom: 8px;
@@ -1139,4 +1120,54 @@
 
 .sc-upload__change {
   user-select: none;
+}
+
+/* Düzenle: görselin üstüne gelince ortada belirir (kartın tamamı da tıklanabilir) */
+.sc-card__edit {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  color: #fff;
+  background: #10182099;
+  backdrop-filter: blur(12px);
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translate(-50%, -40%);
+  transition: opacity 180ms ease, transform 180ms ease;
+  pointer-events: none;
+}
+.sc-card__visual:hover .sc-card__edit,
+.sc-card__visual:focus-visible .sc-card__edit {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+/* Afiş: ad solda, Göster/Gizle aynı satırda sağda (ayrı satır boşluğu yok) */
+.sc-grid--banner .sc-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  padding-bottom: 10px;
+}
+.sc-grid--banner .sc-card__body > p {
+  grid-column: 1;
+}
+.sc-grid--banner .sc-card__tools {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+}
+/* Hikâye: Göster/Gizle ortada */
+.sc-grid--story .sc-card__tools {
+  justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-card__edit {
+    transition: none;
+  }
 }
