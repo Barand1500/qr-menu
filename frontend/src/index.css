@@ -42,22 +42,22 @@
   --admin-text: #f5f5f5;
   --admin-text-muted: #a3a3a3;
   --admin-text-subtle: #737373;
-  --admin-accent: #fb923c;
-  --admin-accent-hover: #f97316;
-  --admin-accent-soft: rgba(251, 146, 60, 0.15);
-  --admin-accent-text: #fdba74;
+  --admin-accent: #f47321;
+  --admin-accent-hover: #e2600e;
+  --admin-accent-soft: rgba(244, 115, 33, 0.16);
+  --admin-accent-text: #ff8f4d;
   --admin-sidebar: #141414;
   --admin-sidebar-dark: #0a0a0a;
   --admin-sidebar-text: rgba(255, 255, 255, 0.72);
-  --admin-sidebar-active-bg: #fb923c;
+  --admin-sidebar-active-bg: #f47321;
   --admin-sidebar-active-text: #0c0c0c;
   --admin-header-bg: #111111;
   --admin-header-border: #2a2a2a;
   --admin-input-bg: #1a1a1a;
   --admin-input-border: #333333;
   --admin-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-  --admin-chart-secondary: #fbbf24;
-  --admin-badge: #fb923c;
+  --admin-chart-secondary: #f59e0b;
+  --admin-badge: #f47321;
   --admin-btn-primary-text: #0c0c0c;
 }
 

@@ -40,7 +40,7 @@ export const SOFRA_DEFAULTS: SofraConfig = {
     tr: {
       welcomeTitle: 'İyi yemek.\nGüzel sohbet.',
       welcomeSubtitle: 'Soframıza hoş geldiniz.',
-      enterLabel: 'Menüyü keşfet',
+      enterLabel: 'Menüyü Keşfet',
       menuTitle: 'Bugün sofrada',
       menuEyebrow: 'MEVSİMİN EN İYİLERİ',
       footerText: 'Her tabakta biraz mutluluk.',

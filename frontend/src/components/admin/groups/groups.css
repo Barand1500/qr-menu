@@ -112,7 +112,7 @@
   grid-template-columns: 28px 58px minmax(0, 1fr) 90px 90px;
   align-items: center;
   gap: 14px;
-  padding: 15px 64px 15px 8px;
+  padding: 10px 52px 10px 8px;
   border-radius: 14px;
   min-width: 0;
   background: var(--admin-card);
@@ -621,7 +621,7 @@
   .ag-row__identity {
     grid-area: name;
     align-self: end;
-    padding-inline-end: 56px;
+    padding-inline-end: 46px;
   }
   .ag-name {
     font-size: 15px;

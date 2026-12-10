@@ -67,15 +67,15 @@ export const ADMIN_ACCENT_PALETTES: Record<ThemeMode, Record<AdminAccentId, Acce
   },
   dark: {
     orange: {
-      accent: '#fb923c',
-      hover: '#f97316',
-      soft: 'rgba(251, 146, 60, 0.15)',
-      text: '#fdba74',
+      accent: '#f47321',
+      hover: '#e2600e',
+      soft: 'rgba(244, 115, 33, 0.16)',
+      text: '#ff8f4d',
       sidebar: '#141414',
       sidebarDark: '#0a0a0a',
-      sidebarActiveBg: '#fb923c',
+      sidebarActiveBg: '#f47321',
       sidebarActiveText: '#0c0c0c',
-      badge: '#fb923c',
+      badge: '#f47321',
       btnText: '#0c0c0c',
     },
     blue: {

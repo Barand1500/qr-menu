@@ -1,0 +1,54 @@
+/* Satır köşesindeki sade çöp kutusu */
+.admin-delete-icon {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--admin-text-muted, #8a8a8a);
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+/* dokunma alanını 44px'e büyüt */
+.admin-delete-icon::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.admin-delete-icon:hover:not(:disabled) {
+  color: var(--admin-danger, #dc2626);
+  background: color-mix(in srgb, var(--admin-danger, #dc2626) 12%, transparent);
+}
+.admin-delete-icon:focus-visible {
+  outline: 2px solid var(--admin-accent, #2563eb);
+  outline-offset: 2px;
+}
+.admin-delete-icon:disabled {
+  cursor: not-allowed;
+}
+.admin-delete-icon--locked {
+  opacity: 0.35;
+}
+@media (hover: none) {
+  .admin-delete-icon:not(:disabled) {
+    color: color-mix(in srgb, var(--admin-danger, #dc2626) 80%, var(--admin-text-muted, #8a8a8a));
+  }
+}
+@media (max-width: 767px) {
+  .admin-delete-icon {
+    inset-block-start: 6px;
+    inset-inline-end: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-delete-icon {
+    transition: none;
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import DeleteRibbon from '@/components/admin/DeleteRibbon';
+import DeleteIconButton from '@/components/admin/DeleteIconButton';
 import { LockKeyhole, Sparkles } from 'lucide-react';
 import ProductImageCell from '@/components/admin/ProductImageCell';
 import { formatMoney } from '@/lib/api';
@@ -183,9 +183,12 @@ export default function ProductRow({
           />
         </div>
       </div>
-      {!p.sefimLocked && (
-        <DeleteRibbon label={`${p.name} ürününü sil`} title="Ürünü sil" disabled={busy} onClick={() => onDelete(p)} />
-      )}
+      <DeleteIconButton
+        label={`${p.name} ürününü sil`}
+        locked={p.sefimLocked}
+        disabled={busy}
+        onClick={() => onDelete(p)}
+      />
     </article>
   );
 }

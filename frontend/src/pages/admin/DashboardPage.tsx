@@ -508,11 +508,11 @@ function SurveyChart({
   const { theme, accent: accentId } = useTheme();
   const accentMap = {
     light: { orange: '#c2410c', blue: '#2563eb', emerald: '#059669', violet: '#7c3aed' },
-    dark: { orange: '#fb923c', blue: '#60a5fa', emerald: '#34d399', violet: '#a78bfa' },
+    dark: { orange: '#f47321', blue: '#60a5fa', emerald: '#34d399', violet: '#a78bfa' },
   } as const;
   const softMap = {
     light: { orange: '#fb923c', blue: '#38bdf8', emerald: '#34d399', violet: '#a78bfa' },
-    dark: { orange: '#fdba74', blue: '#93c5fd', emerald: '#6ee7b7', violet: '#c4b5fd' },
+    dark: { orange: '#ff8f4d', blue: '#93c5fd', emerald: '#6ee7b7', violet: '#c4b5fd' },
   } as const;
   const targetAccent = accentMap[theme][accentId];
   const targetSoft = softMap[theme][accentId];

@@ -234,7 +234,10 @@
   color: var(--admin-text-subtle);
 }
 .translate-item__source {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   font-size: 12px;
   line-height: 1.65;
   color: var(--admin-text-muted);
@@ -270,12 +273,17 @@
 .translate-footer__actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 20px;
 }
 .translate-footer__actions > button {
   min-height: 44px;
 }
 .translate-text-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 10px;
+  background: var(--admin-card);
   font-size: 12px;
   color: var(--admin-text-muted);
 }
@@ -510,6 +518,18 @@
   }
 }
 @media (max-width: 767px) {
+  .translate-footer__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+  .translate-footer__actions > button {
+    justify-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .translate-page {
     gap: 18px;
   }
@@ -705,7 +725,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
   padding: 0 12px;
   color: var(--admin-text-muted);
   background: var(--admin-input-bg);

@@ -268,9 +268,33 @@
   .sofra-editor-devices button {
     width: 44px;
   }
+  /* iki düzenli satır: [Karşılama|Menü] [telefon|masaüstü] / [dil ........] [geri al|kaydet] */
   .sofra-editor-toolbar {
-    gap: 12px;
-    padding: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px;
+  }
+  .sofra-editor-segments button {
+    flex: 1;
+    padding: 0 10px;
+  }
+  .sofra-editor-devices {
+    padding-inline: 0;
+    border-inline: 0;
+  }
+  .sofra-editor-lang {
+    min-width: 0;
+  }
+  .sofra-editor-lang select {
+    flex: 1;
+    min-width: 0;
+  }
+  .sofra-editor-actions {
+    margin-inline-start: 0;
+  }
+  .sofra-editor-inspector {
+    padding: 18px 14px;
   }
   .sofra-editor-details {
     grid-template-columns: minmax(0, 1fr);

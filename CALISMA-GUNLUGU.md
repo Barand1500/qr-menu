@@ -1520,3 +1520,14 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Değişiklikler: Müzik Açık/Kapalı, Menüyü Keşfet, Menüde Ara, Sepete Ekle, Yöneticiye Yaz, Birlikte Bulalım, Siparişi Onayla ve "Beslenme tercihlerim" yerine "Tercihlerim" (Tema önizlemesi dahil). Toplu Çeviri düğmeleri: Seçimi Temizle, Tümünü Seç, Tümünü Çevir, Seçilenleri Çevir. Oyun ekranı: Oyunu Dene, Kartları Düzenle. Menü Kurulumu başlığı ve menü bağlantısı. Menü Vitrin sayfasındaki "Menünün vitrini … N yayında" satırı kaldırıldı ve boşluk .sc-grid/.sc-empty üzerine taşındı.
 - Doğrulama: tsc ve vite build geçti. Tarayıcıda görsel kontrol yapılmadı (yalnızca metin değişikliği).
 - Kalan iş: Grup 2–4 (görsel düzeltmeler, müşteri menüsü yerleşimi, Barkod/Vitrin ekle kutusu).
+
+## 2026-12-10 — Patron geri bildirimi, Grup 2: görsel düzeltmeler
+- Sil: köşe şeridi kaldırıldı; yerine sağ üstte sade çöp kutusu (components/admin/DeleteIconButton.tsx + delete-icon-button.css). Şefim kayıtlarında düğme soluk ve tıklanamaz, üzerine gelince "Şefim'den geliyor, buradan silinemez" yazar. DeleteRibbon dosyaları silindi.
+- Ürünler: mobil kart yeniden düzenlendi (60px kare görsel, büyük harf grup adı, çip etiketler, fiyat + Göster tek satır; 44px dokunma alanı korunarak boşluk daraltıldı). Masaüstünde satır boşluğu 22px→14px. Gruplar masaüstünde 15px→10px.
+- Sipariş sepeti: liste üst çizgisi ve son ürünün alt çizgisi kaldırıldı, çizgiler 1px; çift çizgi oluşmuyor.
+- Toplu Çeviri: arama altı boşluğu açıldı, Tümünü Seç/Seçimi Temizle çerçeveli düğme, mobilde iki düğme eşit genişlikte; uzun kaynak metin iki satırda "…" ile kesilir (tamamı üzerine gelince görünür).
+- Tema Ayarları mobil: araç çubuğu iki düzenli satır, boşta kalan ayraç kaldırıldı, inspector yan boşluğu 20→14px.
+- Gece modu turuncusu #fb923c/#fdba74 → #f47321/#ff8f4d (index.css, adminAccentMorph, Dashboard grafiği, fiyat geçmişi).
+- Backend varsayılan karşılama düğmesi "Menüyü Keşfet" (Grup 1 eksiği).
+- Doğrulama: frontend/backend tsc, vite build; sahte API ile 375px ve 1440px ekran görüntüsü (Ürünler, Gruplar, Tema Ayarları, gece modu). Sepet ekranı ve Toplu Çeviri dolu liste görsel olarak kontrol edilmedi (Dil Paketi kilidi/sahte veri yok).
+- Not: Teması önceden kaydedilmiş restoranlarda giriş düğmesi metni kayıtlı hâliyle kalır; Tema Ayarları'ndan düzeltilebilir.

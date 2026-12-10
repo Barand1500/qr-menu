@@ -335,8 +335,8 @@
   grid-template-columns: 68px minmax(0, 1fr) 128px max-content;
   align-items: center;
   gap: 16px;
-  padding: 22px 12px;
-  padding-inline-end: 64px;
+  padding: 14px 12px;
+  padding-inline-end: 52px;
   border-top: 1px solid var(--admin-card-border);
   transition: background 0.2s;
 }
@@ -363,7 +363,7 @@
 .ap-product__group {
   color: var(--admin-text-subtle);
   font-size: 10px;
-  margin-bottom: 5px;
+  margin-bottom: 2px;
   overflow-wrap: anywhere;
 }
 .ap-product__name {
@@ -384,7 +384,7 @@
   gap: 5px 8px;
   font-size: 10px;
   color: var(--admin-text-muted);
-  margin-top: 6px;
+  margin-top: 3px;
 }
 .ap-product__notes span {
   display: inline-flex;
@@ -580,46 +580,72 @@
   .ap-list {
     padding: 0 4px;
   }
+  /* Mobil ürün kartı: solda kare görsel; sağda grup, ad, etiketler; altta fiyat ve Göster tek satırda */
   .ap-product {
-    grid-template-columns: 54px minmax(0, 1fr) auto;
+    grid-template-columns: 60px minmax(0, 1fr) auto;
     grid-template-areas: 'photo identity identity' 'photo price availability';
-    gap: 2px 8px;
-    padding: 8px 6px;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 6px;
   }
   .ap-product__photo {
     grid-area: photo;
     align-self: start;
-    padding-top: 3px;
   }
   .ap-product__photo img,
   .ap-product__photo button > div {
-    width: 54px;
-    height: 66px;
-    border-radius: 10px;
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
   }
   .ap-product__identity {
     grid-area: identity;
-    padding-inline-end: 56px;
+    padding-inline-end: 40px;
+  }
+  .ap-product__group {
+    margin-bottom: 1px;
+    font-size: 10px;
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
   .ap-product__name {
     font-size: 15px;
-  }
-  .ap-product__group {
-    font-size: 9px;
+    line-height: 1.25;
   }
   .ap-product__notes {
-    gap: 4px 7px;
-    font-size: 9px;
-    margin-top: 1px;
+    gap: 4px 6px;
+    font-size: 10px;
+    margin-top: 5px;
+  }
+  .ap-product__notes > span,
+  .ap-variants {
+    min-height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--admin-input-bg);
   }
   .ap-variants {
-    min-height: 44px;
-    padding-inline: 4px;
+    position: relative;
     font-size: 11px;
+    color: var(--admin-accent-text);
+    background: color-mix(in srgb, var(--admin-accent) 12%, transparent);
+  }
+  /* küçük çip, ama dokunma alanı 44px */
+  .ap-variants::before {
+    content: '';
+    position: absolute;
+    inset: -11px -4px;
   }
   .ap-product__price {
     grid-area: price;
+    align-self: center;
     text-align: start;
+  }
+  /* 44px dokunma alanı kalır, görsel boşluk daralır */
+  .ap-product__price > button,
+  .ap-product__availability .vt--labeled {
+    margin-block: -7px;
   }
   .ap-product__price > button {
     max-width: 100%;

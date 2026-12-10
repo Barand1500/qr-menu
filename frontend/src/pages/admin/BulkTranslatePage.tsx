@@ -574,7 +574,7 @@ export default function BulkTranslatePage() {
                   {tabItems.map((item) => (
                     <label key={item.id} className={`translate-item ${selectedIds.has(item.id) ? 'is-selected' : ''}`}>
                       <input type="checkbox" checked={selectedIds.has(item.id)} disabled={busy} onChange={() => toggleId(item.id)} />
-                      <span className="translate-item__copy"><span className="translate-item__title">{item.label}<small>{item.fieldLabel}</small></span><span className="translate-item__source">{item.sourceText}</span></span>
+                      <span className="translate-item__copy"><span className="translate-item__title">{item.label}<small>{item.fieldLabel}</small></span><span className="translate-item__source" title={item.sourceText}>{item.sourceText}</span></span>
                       {item.reason && REASON_LABEL[item.reason] ? <span className={`translate-copy-label${item.reason === 'stale' ? ' is-stale' : ''}`}>{REASON_LABEL[item.reason]}</span> : null}
                     </label>
                   ))}

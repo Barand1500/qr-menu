@@ -3,7 +3,7 @@ import {
   GripVertical,
   ImagePlus,
 } from 'lucide-react';
-import DeleteRibbon from '@/components/admin/DeleteRibbon';
+import DeleteIconButton from '@/components/admin/DeleteIconButton';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { imageUrl } from '@/lib/api';
@@ -123,9 +123,12 @@ export default function GroupListRow({
         disabled={busy}
         onToggle={() => onToggle(group)}
       />
-      {!group.sefimLocked && (
-        <DeleteRibbon label={`${group.name} grubunu sil`} title="Grubu sil" disabled={busy} onClick={() => onDelete(group)} />
-      )}
+      <DeleteIconButton
+        label={`${group.name} grubunu sil`}
+        locked={group.sefimLocked}
+        disabled={busy}
+        onClick={() => onDelete(group)}
+      />
     </div>
   );
 }
