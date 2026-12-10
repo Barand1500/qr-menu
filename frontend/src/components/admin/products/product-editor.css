@@ -103,8 +103,10 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 54px;
-  padding: 0 12px 0 16px;
+  /* Fiyat kutusu gibi: çerçeve etiketin ortasından başlar (54px toplam) */
+  height: 48.5px;
+  margin-top: 5.5px;
+  padding: 0 12px 0 14px;
   border: 1.5px solid var(--float-border, var(--admin-card-border));
   border-radius: 14px;
   background: var(--float-bg, var(--admin-input-bg));
@@ -118,15 +120,15 @@
 }
 .pe-combo__label {
   position: absolute;
-  top: -8px;
-  left: 10px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--admin-card);
-  color: var(--admin-accent-text);
+  top: -6.5px;
+  left: 9px;
+  padding: 0 5px;
+  /* üst yarısı pencere, alt yarısı kutu rengi: çerçeve çizgisi etiketin arkasında kesilir */
+  background: linear-gradient(var(--admin-card) 50%, var(--admin-input-bg) 50%);
+  color: var(--admin-accent);
   font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 500;
+  line-height: 1;
 }
 .pe-combo__field input {
   flex: 1;

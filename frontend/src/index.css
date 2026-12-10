@@ -201,6 +201,37 @@ body {
   color: var(--admin-accent);
 }
 
+/* Kaydırma çubukları: tüm tarayıcılarda ince, yuvarlak ve temaya uyumlu.
+   Chrome/Edge/Firefox standart özellikleri, Safari ::-webkit-scrollbar kurallarını kullanır. */
+:root {
+  --scroll-thumb: color-mix(in srgb, var(--admin-text-subtle, #94a3b8) 55%, transparent);
+  --scroll-thumb-hover: var(--admin-accent, #c2410c);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--scroll-thumb);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 /* Scrollbar */
 .admin-scroll::-webkit-scrollbar {
   width: 5px;
