@@ -29,7 +29,7 @@ function buildNav() {
   return {
     mainNavBase: [
       { to: base, label: 'Özet', end: true, tourId: 'nav-ozet' },
-      { to: adminPath('groups'), label: 'Gruplar', tourId: 'nav-groups' },
+      { to: adminPath('groups'), label: 'Kategoriler', tourId: 'nav-groups' },
       { to: adminPath('products'), label: 'Ürünler', tourId: 'nav-products' },
       { to: adminPath('showcase'), label: 'Vitrin Görselleri', tourId: 'nav-showcase' },
       { to: adminPath('barcode'), label: 'Barkod Yazdır', tourId: 'nav-barcode' },

@@ -647,7 +647,7 @@ export default function BulkPriceModal({
                     color: 'var(--admin-text)',
                   }}
                 >
-                  <strong>{preview.withOptionsCount}</strong> üründe varyant /
+                  <strong>{preview.withOptionsCount}</strong> üründe seçenek /
                   seçenek fiyatı var. Bunlara ne yapalım?
                 </div>
                 <button

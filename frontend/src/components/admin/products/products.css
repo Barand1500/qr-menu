@@ -526,7 +526,7 @@
   }
 }
 @media (max-width: 767px) {
-  .ap-section-head:not(.is-search) {
+  .ap-section-head {
     display: none;
   }
   .ap-product:first-child {

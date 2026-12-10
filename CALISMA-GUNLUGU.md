@@ -1565,3 +1565,11 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Etiketler: Karşılama/Menü Yazıları, Ana Başlık, Karşılama Yazısı, Menüye Giriş Düğmesi, Alt Yazı, Menü Başlığı, Menü Üst Yazısı, Önerilen Ürünler Başlığı, Çalışma Saatleri, Yönetici E-postası/Telefonu, Metin Dili.
 - Metin Dili: yerel select korunarak hap biçimli kutuya alındı (bayrak, kalın dil adı, kendi oku, hover/odak halkası).
 - Doğrulama: tsc, vite build, 1440px/375px ekran görüntüsü.
+
+## 2026-12-10 — Patron listesi 2, Grup A
+- Gruplar sayfa başlığı ve sol menü bağlantısı "Kategoriler".
+- "Varyant" → "Seçenek" (ürün satırı çipi, seçenekler penceresi başlığı "Seçenekler ve Ekstralar", toplu fiyat özeti, Tema Ayarları, kayıt bildirimi). Müşteri menüsünde bu kelime geçmiyordu.
+- Ürün penceresi başlığı düzenlemede ürünün Türkçe adı (örn. Latte); grup penceresi başlığı da grubun Türkçe adı.
+- Arama: Ürünler'de "ARAMA SONUÇLARI / “…”" başlığı, Gruplar'da "N eşleşme" satırı kaldırıldı; Gruplar'da yalnızca görünürlük filtresi açıkken temizleme satırı kalır.
+- Sil düğmesi 40px, hafif kırmızı zemin ve çerçeve, üzerine gelince dolu kırmızı (Gruplar ve Ürünler). Şefim kilitlisi soluk.
+- Doğrulama: tsc, vite build, 375px/1440px ekran görüntüsü.

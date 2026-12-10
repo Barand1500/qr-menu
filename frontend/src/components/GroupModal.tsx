@@ -57,7 +57,7 @@ export default function GroupModal({
   return (
     <GroupsDialog
       open={open}
-      title={mode === 'edit' ? 'Grup ayrıntıları' : 'Yeni Grup'}
+      title={mode === 'edit' ? form.translations.tr?.trim() || 'Kategori' : 'Yeni Grup'}
       busy={saving}
       onClose={onClose}
     >

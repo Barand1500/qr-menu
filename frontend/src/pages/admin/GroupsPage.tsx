@@ -351,7 +351,7 @@ export default function GroupsPage() {
     );
   return (
     <section className="ag-page" aria-label="Grup yönetimi">
-      <PageHeading title="Gruplar" />
+      <PageHeading title="Kategoriler" />
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
       <div className="ag-board">
         <div className="ag-toolbar">
@@ -381,13 +381,11 @@ export default function GroupsPage() {
             <Plus size={20} aria-hidden />
           </Button>
         </div>
-        {filtering && (
+        {/* Arama sonucu ayrıca yazılmaz; yalnızca görünürlük filtresi açıkken temizleme satırı */}
+        {status !== 'all' && (
           <div className="ag-filter-summary">
             <span>
-              {groups.filter(matches).length} eşleşme
-              {status !== 'all'
-                ? ` · ${status === 'active' ? 'Göster' : 'Gizle'}`
-                : ''}
+              {status === 'active' ? 'Yalnızca menüde görünenler' : 'Yalnızca gizlenenler'}
             </span>
             <button onClick={clearFilters}>Temizle</button>
           </div>

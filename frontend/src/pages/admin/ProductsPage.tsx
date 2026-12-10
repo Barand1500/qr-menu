@@ -886,19 +886,17 @@ export default function ProductsPage() {
               </Button>
             </div>
           </div>
-          <div className={`ap-section-head${query.search ? ' is-search' : ''}`}>
-            <div>
-              {query.search && <p>ARAMA SONUÇLARI</p>}
-              <h2>
-                {query.search
-                  ? `“${query.search}”`
-                  : selectedGroup?.name || 'Tüm Ürünler'}
-              </h2>
+          {/* Arama yapılırken ayrıca başlık yok: sonuçlar doğrudan listelenir */}
+          {!query.search && (
+            <div className="ap-section-head">
+              <div>
+                <h2>{selectedGroup?.name || 'Tüm Ürünler'}</h2>
+              </div>
+              <span aria-live="polite">
+                {refreshing ? 'Yükleniyor…' : `${total} ürün`}
+              </span>
             </div>
-            <span aria-live="polite">
-              {refreshing ? 'Yükleniyor…' : `${total} ürün`}
-            </span>
-          </div>
+          )}
           {query.status !== 'all' && (
             <div className="ap-active-filter">
               {query.status === 'active' ? 'Menüde açık' : 'Menüde gizli'}
@@ -1003,7 +1001,7 @@ export default function ProductsPage() {
               list.map((p) => p.id === variantProduct.id ? { ...p, optionGroups } : p),
             );
             setVariantProduct(null);
-            setNotice({ error: false, text: 'Varyantlar kaydedildi.' });
+            setNotice({ error: false, text: 'Seçenekler kaydedildi.' });
           }}
         />
       )}

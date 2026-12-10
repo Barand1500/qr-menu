@@ -96,12 +96,12 @@ export default function ProductVariantsModal({
   }
 
   return (
-    <AdminOverlay busy={saving} label={`${product.name} varyantları`} onClose={close} className="pv-modal-overlay">
+    <AdminOverlay busy={saving} label={`${product.name} seçenekleri`} onClose={close} className="pv-modal-overlay">
       <section className="pv-modal" aria-busy={saving}>
         <header className="pv-modal__header">
           <span className="pv-modal__icon" aria-hidden="true"><Layers3 size={22} /></span>
           <div className="pv-modal__heading">
-            <h2>Varyant ve ekstralar</h2>
+            <h2>Seçenekler ve Ekstralar</h2>
             <p>{product.name}{readOnly ? ' · Şefim · Salt okunur' : ''}</p>
           </div>
           <button type="button" className="pv-modal__close" aria-label="Pencereyi kapat" disabled={saving} onClick={close}>

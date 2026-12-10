@@ -419,7 +419,7 @@ export default function ProductModal({
     <AdminOverlay
       open={open}
       busy={saving}
-      label={mode === 'edit' ? 'Ürün ayrıntıları' : 'Yeni Ürün'}
+      label={mode === 'edit' ? `${form.translations.tr?.name?.trim() || 'Ürün'} ayrıntıları` : 'Yeni Ürün'}
       className="admin-overlay--product pe-editor"
       onClose={onClose}
       onEscape={() => {
@@ -450,8 +450,8 @@ export default function ProductModal({
                   <p className="pe-eyebrow">
                     {sefimLocked ? 'ŞEFİM' : mode === 'edit' ? 'MENÜNÜZDEN' : 'MENÜYE EKLE'}
                   </p>
-                  <h2 className="text-xl font-bold text-[var(--admin-text)]">
-                    {mode === 'edit' ? 'Ürünü düzenle' : 'Yeni Ürün'}
+                  <h2 className="text-xl font-bold text-[var(--admin-text)] break-words">
+                    {mode === 'edit' ? form.translations.tr?.name?.trim() || 'Ürün' : 'Yeni Ürün'}
                   </h2>
                 </div>
               </div>

@@ -27,7 +27,7 @@ export default function DeleteIconButton({
       disabled={disabled || locked}
       onClick={onClick}
     >
-      <Trash2 size={16} strokeWidth={2} aria-hidden />
+      <Trash2 size={18} strokeWidth={2} aria-hidden />
     </button>
   );
 }

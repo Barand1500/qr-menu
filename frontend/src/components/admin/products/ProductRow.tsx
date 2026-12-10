@@ -129,7 +129,7 @@ export default function ProductRow({
         </div>
         <div className="ap-product__notes">
           {p.sefimLocked && (
-            <span title="Grup, ad, fiyat ve varyant Şefim’den yönetilir">
+            <span title="Grup, ad, fiyat ve seçenekler Şefim’den yönetilir">
               <LockKeyhole size={12} aria-hidden="true" />
               Şefim
             </span>
@@ -142,8 +142,8 @@ export default function ProductRow({
             </span>
           )}
           <button type="button" className="ap-variants" disabled={busy} aria-haspopup="dialog"
-            aria-label={`${p.name} varyantları`} onClick={() => onVariants(p)}>
-            Varyantlar
+            aria-label={`${p.name} seçenekleri`} onClick={() => onVariants(p)}>
+            Seçenekler
           </button>
         </div>
       </div>

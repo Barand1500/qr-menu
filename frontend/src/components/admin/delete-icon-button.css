@@ -4,13 +4,13 @@
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--admin-text-muted, #8a8a8a);
+  border: 1px solid color-mix(in srgb, var(--admin-danger, #dc2626) 22%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--admin-danger, #dc2626) 8%, transparent);
+  color: var(--admin-danger, #dc2626);
   cursor: pointer;
   transition: color 0.15s, background-color 0.15s;
 }
@@ -18,11 +18,12 @@
 .admin-delete-icon::before {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -2px;
 }
 .admin-delete-icon:hover:not(:disabled) {
-  color: var(--admin-danger, #dc2626);
-  background: color-mix(in srgb, var(--admin-danger, #dc2626) 12%, transparent);
+  color: #fff;
+  background: var(--admin-danger, #dc2626);
+  border-color: var(--admin-danger, #dc2626);
 }
 .admin-delete-icon:focus-visible {
   outline: 2px solid var(--admin-accent, #2563eb);
@@ -32,12 +33,10 @@
   cursor: not-allowed;
 }
 .admin-delete-icon--locked {
-  opacity: 0.35;
-}
-@media (hover: none) {
-  .admin-delete-icon:not(:disabled) {
-    color: color-mix(in srgb, var(--admin-danger, #dc2626) 80%, var(--admin-text-muted, #8a8a8a));
-  }
+  opacity: 0.4;
+  color: var(--admin-text-muted, #8a8a8a);
+  background: transparent;
+  border-color: var(--admin-card-border);
 }
 @media (prefers-reduced-motion: reduce) {
   .admin-delete-icon {

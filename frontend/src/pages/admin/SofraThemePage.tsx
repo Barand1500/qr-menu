@@ -721,12 +721,12 @@ export default function SofraThemePage() {
                 <ListChecks size={18} />
               </span>
               <div>
-                <strong>Varyantlar</strong>
+                <strong>Seçenekler</strong>
                 <small>Kapalıyken ürünlerin seçenekleri (boyut, ekstra vb.) gizlenir; ürün ana fiyatıyla eklenir.</small>
               </div>
               <VisibilityToggle
                 checked={draft.variantsEnabled}
-                label="Varyantlar menüde görünsün"
+                label="Seçenekler menüde görünsün"
                 disabled={saving}
                 onToggle={() => setDraft((prev) => ({ ...prev, variantsEnabled: !prev.variantsEnabled }))}
               />
