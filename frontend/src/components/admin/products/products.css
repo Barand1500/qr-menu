@@ -435,6 +435,12 @@
 /* Kontrol gerekli: satır sade kalır; dikkat, nefes alan rozette ve görselin etrafında */
 .ap-product.is-check {
   --ap-check: #e8891c;
+  border-radius: 14px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--ap-check) 15%, var(--admin-card)) 0%, color-mix(in srgb, var(--ap-check) 7%, var(--admin-card)) 60%, var(--admin-card) 100%);
+}
+.ap-product.is-check:hover,
+.ap-product.is-check:focus-within {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--ap-check) 15%, var(--admin-card)) 0%, color-mix(in srgb, var(--ap-check) 7%, var(--admin-card)) 100%);
 }
 .ap-product.is-check .ap-product__photo {
   position: relative;

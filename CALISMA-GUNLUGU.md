@@ -1605,3 +1605,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - D1: Saatlik Menü telefonda: yapışkan yan panel ve iç içe kaydırma kaldırıldı, paneller ekrandan taşmıyor; dilimler 2 sütun, kategori filtresi saran çipler, ürün satırında işlemler adın altında.
 - D2: "Tüm Gruplar" yavaşlığı arka uçtaydı: ürün listesi her istekte kategori kategori sırayla sıra-düzeltme sorgusu atıyordu. Tek sorguya indirildi; yalnızca boşluklu kategoriler için kilit kontrolü/yazma yapılır, davranış aynı.
 - Doğrulama: frontend tsc + vite build, backend tsc, `tests/products-search.test.mjs` geçti; 375/1440px ekran görüntüleri. Gerçek sunucu ve fiziksel cihazda denenmedi; D2 hız kazancı canlıda ölçülmedi.
+
+## 2026-12-10 — Ürün penceresi: canlı başlık ve kategori seçici
+- Ürün penceresi başlığında "MENÜYE EKLE / MENÜNÜZDEN" üst yazısı kaldırıldı (yalnızca Şefim ürününde "ŞEFİM" kalır). Yeni üründe Ad alanı açılışta odaklanır, yazılan ad başlıkta canlı ve sonunda yanıp sönen imleçle görünür; boşken soluk "Yeni Ürün".
+- Kategori alanı yeni `CategoryCombobox` (components/admin/products): yazdıkça süzülen, içten kayan liste, seçilide vurgu ve tik, ok tuşları/Enter/Esc; en altta sabit "Yeni kategori adı…" + düğmesi (pencereden çıkmadan ekler). Eski satır içi yeni kategori kutusu ve "+ Yeni Kategori" seçeneği kaldırıldı.
+- "Kontrol gerekli" satırına soldan sağa sönen hafif amber zemin eklendi (nefes alan rozet ve halka korunuyor).
+- Doğrulama: tsc, vite build; 375/1440px ekran görüntüleri (canlı başlık, açık seçici, süzme). Fiziksel cihazda ve gerçek sunucuda denenmedi.
