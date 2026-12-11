@@ -248,6 +248,22 @@ body {
   }
 }
 
+/* Çıkış: masaüstünde sakin; telefon/tablette kırmızı, kolay seçilir */
+.admin-logout {
+  color: var(--admin-text-muted);
+}
+@media (max-width: 1023px) {
+  .admin-logout {
+    color: var(--admin-danger, #dc2626);
+    background: color-mix(in srgb, var(--admin-danger, #dc2626) 10%, transparent);
+  }
+  .admin-logout:hover,
+  .admin-logout:active {
+    color: #fff;
+    background: var(--admin-danger, #dc2626);
+  }
+}
+
 @keyframes slide-up {
   from {
     transform: translateY(100%);

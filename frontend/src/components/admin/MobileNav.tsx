@@ -212,7 +212,7 @@ export default function MobileNav({ sections }: { sections: MobileNavSection[] }
               };
               const inner = (
                 <>
-                  <s.icon size={20} strokeWidth={1.8} />
+                  <s.icon size={18} strokeWidth={1.9} />
                   <span className="mnav__bubble-label">{s.label}</span>
                 </>
               );

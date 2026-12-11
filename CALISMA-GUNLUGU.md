@@ -1687,3 +1687,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Önizle/Kaydet satırı artık yapışkan (sticky) değil; sayfanın en altında, içeriğin üstüne binmeden duruyor. Cam/gölge efekti kaldırıldı, sade kart zemini.
 - Yana kayma: `.ccp__panel` ve `.ccp-map` ızgaralarında sütun tanımı yoktu (auto); harita arama satırının en küçük genişliği (~325px) panelleri dar telefonlarda ekrandan genişletiyordu (320px'te 359px). `grid-template-columns: minmax(0, 1fr)` ile giderildi.
 - Doğrulama: vite build; 375 ve 320px'te main kaydırma genişliği = ekran genişliği (önce 320px'te 369px); alt satırın ve sayfa başının görüntüsü.
+
+## 2026-12-11 — Mobil menü yazıları net; çıkış düğmesi kırmızı
+- Alt menü balonları (Sayfalar, Görünüm, İletişim Formları, Raporlar, Yönetim): seçili balon artık `scale(1.14)` ile büyütülmüyor (yazıyı bulanıklaştırıyordu); renkli halka + gölgeyle öne çıkıyor. Etiketler 9.6px gri/750 → 9px koyu/650, yumuşatılmış çizim, en fazla 54px genişlikte ortalı iki satır; ikon 20 → 18px.
+- Menü karoları (Özet, Kategoriler…): ad 16px/700 → 13.5px/650.
+- Çıkış (üst çubuk): telefon/tablette (<1024px) kırmızı ikon, açık kırmızı zemin; dokununca dolu kırmızı. Masaüstünde eskisi gibi gri. Satır içi stil kaldırılıp `.admin-logout` sınıfına alındı (`index.css`); `aria-label` eklendi.
+- Doğrulama: tsc, vite build; 375/320px açık menü, seçili bölüm; 3x çözünürlükte balon ve üst çubuk yakın görüntüsü. Fiziksel telefonda denenmedi.

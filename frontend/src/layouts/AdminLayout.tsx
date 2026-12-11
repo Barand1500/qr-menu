@@ -601,10 +601,11 @@ export default function AdminLayout() {
 
             <button
               onClick={handleLogout}
-              className="p-2 rounded-lg hover:bg-[var(--admin-accent-soft)] transition"
+              className="admin-logout p-2 rounded-lg hover:bg-[var(--admin-accent-soft)] transition"
               title="Çıkış"
+              aria-label="Çıkış"
             >
-              <LogOut className="w-[18px] h-[18px]" style={{ color: 'var(--admin-text-muted)' }} />
+              <LogOut className="w-[18px] h-[18px]" />
             </button>
           </div>
         </header>
