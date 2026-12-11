@@ -99,8 +99,16 @@
   color: var(--admin-text);
   font-size: 13px;
 }
+/* Arama: tek çerçeve; içteki alana ayrıca odak çizgisi çizilmez, kutu vurgulanır */
 .au-search:focus-within {
   border-color: var(--admin-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-accent) 16%, transparent);
+}
+.au-page .au-search input:focus-visible {
+  outline: none;
+}
+.au-search input::-webkit-search-cancel-button {
+  cursor: pointer;
 }
 .au-column-head {
   display: grid;

@@ -1644,3 +1644,7 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Çözüm: menü giriş penceresi `restaurantId` gönderiyor (start/code/verify). Arka uçta `resolveCustomerSmtp` önce o işletmenin açık ve tamam SMTP'sini (`loadActiveSmtp`), yoksa .env'i kullanır. Gönderen, işletmenin "Gönderen adı <e-posta>" bilgisi.
 - Dosyalar: backend lib/customer-mail.ts, lib/customer-email.ts, routes/customer-email.ts; frontend CustomerSignIn.tsx, MenuCustomerAuthModal.tsx; testler customer-email/customer-mail.
 - Doğrulama: backend/frontend tsc, vite build; customer-email, customer-mail (yeni işletme SMTP durumu dahil), customer-contact, integrations testleri geçti. Gerçek sunucuda kayıt denenmedi.
+
+## 2026-12-11 — Kullanıcılar: arama kutusunda çift çerçeve
+- Sayfanın genel `:focus-visible` kuralı arama kutusunun içindeki input'a ikinci bir çerçeve çiziyordu. Arama input'u bu kuraldan çıkarıldı; odakta yalnızca kutu vurgulanıyor (turuncu kenar + hafif halka). Diğer düğme/alanların odak çizgisi korunuyor.
+- Doğrulama: vite build; 1440px odaklı ekran görüntüsü.
