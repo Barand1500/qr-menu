@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Plus, Pencil, Trash2, Star } from 'lucide-react';
+import { X, Plus, Pencil, Trash2, Star, Mic } from 'lucide-react';
 import { imageUrl } from '@/lib/api';
 import { Button, Input } from '@/components/ui';
 import LanguageTabs, { type Language } from '@/components/LanguageTabs';
@@ -32,6 +32,13 @@ import {
   type DraftFill,
 } from '@/components/admin/products/dishDraft';
 import '@/components/admin/products/product-editor.css';
+import {
+  requestVoiceListen,
+  setVoiceForm,
+  voiceSupported,
+  type AppliedChange,
+  type FormChange,
+} from '@/lib/voiceForm';
 
 export interface ProductTranslationFields {
   name: string;
@@ -334,6 +341,23 @@ export default function ProductModal({
     );
     return () => cancelAnimationFrame(id);
   }, [open, mode]);
+  // Sesli komut (telefon): pencere açıkken alanlar sesle doldurulabilir. Güncel form ve
+  // işlevler ref'te tutulur; kayıt yalnızca açılışta yapılır.
+  const voice = useRef<{ apply: (changes: FormChange[]) => AppliedChange[] } | null>(null);
+  const latest = useRef({ form, groups, onSave, saving });
+  latest.current = { form, groups, onSave, saving };
+  const shellRef = useRef<HTMLDivElement>(null);
+  const [canVoice] = useState(voiceSupported);
+  useEffect(() => {
+    if (!open || !canVoice) return;
+    setVoiceForm({
+      title: () => latest.current.form.translations.tr?.name?.trim() || 'Yeni ürün',
+      groups: () => latest.current.groups,
+      apply: (changes) => voice.current?.apply(changes) || [],
+      save: () => !latest.current.saving && latest.current.onSave(),
+    });
+    return () => setVoiceForm(null);
+  }, [open, canVoice]);
   if (!open) return null;
 
   const currentLang =
@@ -378,18 +402,28 @@ export default function ProductModal({
   const missingTags = [...missingAllergens, ...missingDiets];
   const builtins = defaultPrefCatalog();
   function changeName(name: string, selected?: Suggestion) {
+    onFormChange(nameDraft(form, name, selected));
+  }
+  /** Ad değişince oluşan yeni form (yeni üründe tarif kataloğundan otomatik doldurma dahil). */
+  function nameDraft(
+    from: ProductFormState,
+    name: string,
+    selected?: Suggestion,
+  ): ProductFormState {
     if (
       !selected &&
       autoFill.current &&
       normalizeDishName(autoFill.current.name) === normalizeDishName(name)
     ) {
-      onFormChange({
-        ...form,
-        translations: { ...form.translations, tr: { ...trTranslation, name } },
-      });
-      return;
+      return {
+        ...from,
+        translations: {
+          ...from.translations,
+          tr: { ...(from.translations.tr || trTranslation), name },
+        },
+      };
     }
-    const restored = undoDraftFill(form, autoFill.current);
+    const restored = undoDraftFill(from, autoFill.current);
     const base = {
       ...restored,
       translations: {
@@ -413,13 +447,79 @@ export default function ProductModal({
               : 'Tiny Plates tarif bilgileri alındı. Alerjenleri, hazırlık süresini ve porsiyon kalorisini kendi tarifinizle kontrol edin.'
             : 'Başlangıç kataloğundan örnek tarif dolduruldu. İçerik, alerjen ve tercihleri kendi tarifinizle kontrol edin.',
       );
-      onFormChange(after);
-    } else {
-      autoFill.current = null;
-      setAssistText('');
-      setRecipeSource(null);
-      onFormChange(base);
+      return after;
     }
+    autoFill.current = null;
+    setAssistText('');
+    setRecipeSource(null);
+    return base;
+  }
+
+  /** Sesle gelen değişiklikleri tek seferde forma uygular, dolan alanları parlatır. */
+  voice.current = {
+    apply(changes) {
+      let next = latest.current.form;
+      const applied: AppliedChange[] = [];
+      for (const change of changes) {
+        const locked = sefimLocked && change.field !== 'description' && change.field !== 'visible';
+        if (change.field === 'name') {
+          if (!locked) next = nameDraft(next, change.value);
+          applied.push({ field: 'name', label: 'Ad', value: change.value, locked });
+        } else if (change.field === 'price') {
+          if (!locked) next = { ...next, price: change.value };
+          applied.push({ field: 'price', label: 'Fiyat', value: change.value, locked });
+        } else if (change.field === 'group') {
+          if (!locked) next = { ...next, groupId: String(change.id) };
+          applied.push({ field: 'group', label: 'Kategori', value: change.value, locked });
+        } else if (change.field === 'description') {
+          const tr = next.translations.tr || trTranslation;
+          next = {
+            ...next,
+            translations: { ...next.translations, tr: { ...tr, description: change.value } },
+          };
+          applied.push({ field: 'description', label: 'Açıklama', value: change.value });
+        } else if (change.field === 'visible') {
+          next = { ...next, isActive: change.value };
+          applied.push({
+            field: 'visible',
+            label: 'Menüde',
+            value: change.value ? 'Gösteriliyor' : 'Gizli',
+          });
+        }
+      }
+      if (next !== latest.current.form) {
+        latest.current.form = next;
+        onFormChange(next);
+      }
+      setActiveTab('general');
+      setActiveLang(sortedLangs.find((l) => l.code === 'tr')?.code || activeLang);
+      flashFields(applied.filter((a) => !a.locked).map((a) => a.field));
+      return applied;
+    },
+  };
+  function flashFields(fields: string[]) {
+    const selectors: Record<string, string> = {
+      name: '.pe-name',
+      price: '.pe-price',
+      group: '.pe-combo',
+      description: '.pe-description',
+    };
+    // Alanlar sekme değişiminden sonra çizilir; iki kare bekle
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const found = fields
+          .map((field) => selectors[field] && shellRef.current?.querySelector<HTMLElement>(selectors[field]))
+          .filter((el): el is HTMLElement => Boolean(el));
+        found[0]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        found.forEach((el, i) => {
+          el.classList.remove('is-voice-filled');
+          el.style.setProperty('--vf-delay', `${i * 120}ms`);
+          void el.offsetWidth;
+          el.classList.add('is-voice-filled');
+          window.setTimeout(() => el.classList.remove('is-voice-filled'), 1800 + i * 120);
+        });
+      }),
+    );
   }
 
   return (
@@ -443,6 +543,7 @@ export default function ProductModal({
         className={`product-modal-shell relative z-10 ${poolPickerOpen ? 'is-pool-open' : ''}`}
       >
         <div
+          ref={shellRef}
           className="product-modal-shell__main relative w-full sm:max-w-xl max-h-[90vh] overflow-hidden flex flex-col rounded-t-[28px] sm:rounded-[28px] shadow-2xl animate-slide-up"
           style={{
             background: 'var(--admin-card)',
@@ -468,6 +569,18 @@ export default function ProductModal({
                 </div>
               </div>
               <div className="pe-header-actions">
+                {canVoice && (
+                  <button
+                    type="button"
+                    className="pe-voice"
+                    aria-label="Sesle düzenle"
+                    title="Sesle düzenle"
+                    disabled={saving}
+                    onClick={requestVoiceListen}
+                  >
+                    <Mic size={19} aria-hidden="true" />
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label="Ürünü menüde öne çıkar"
