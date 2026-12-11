@@ -35,12 +35,15 @@ const API_BASE = import.meta.env.VITE_API_URL || '';
 type Step = 'options' | 'email' | 'password' | 'code' | 'create';
 export default function CustomerSignIn({
   onClose,
+  restaurantId,
   restaurantName,
   logoUrl,
   photos = [],
   lang = 'tr',
 }: {
   onClose: () => void;
+  /** Kod, bu işletmenin Entegrasyonlar e-postasıyla gönderilir */
+  restaurantId?: number | null;
   restaurantName?: string;
   logoUrl?: string | null;
   /** The business's own photos (up to three), shown as a fan next to the form. */
@@ -175,7 +178,7 @@ export default function CustomerSignIn({
       if (step === 'email') {
         const next = await customerEmailRequest<
           EmailChallenge & { step: 'password' | 'code' }
-        >('start', { email: normalizedEmail });
+        >('start', { restaurantId, email: normalizedEmail });
         setEmail(normalizedEmail);
         if (next.step === 'password') {
           setPassword('');
@@ -192,7 +195,7 @@ export default function CustomerSignIn({
       } else if (step === 'code' && challenge) {
         const next = await customerEmailRequest<{ verificationToken: string }>(
           'verify',
-          {
+          { restaurantId,
             email: normalizedEmail,
             purpose,
             challengeId: challenge.challengeId,
@@ -552,7 +555,7 @@ export default function CustomerSignIn({
                         onClick={() =>
                           void run(async () =>
                             receive(
-                              await customerEmailRequest<EmailChallenge>('code', {
+                              await customerEmailRequest<EmailChallenge>('code', { restaurantId,
                                 email: normalizedEmail,
                                 purpose,
                               }),
@@ -646,7 +649,7 @@ export default function CustomerSignIn({
                                 receive(
                                   await customerEmailRequest<EmailChallenge>(
                                     'code',
-                                    {
+                                    { restaurantId,
                                       email: normalizedEmail,
                                       purpose: 'reset',
                                     },

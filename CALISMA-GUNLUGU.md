@@ -1638,3 +1638,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 ## 2026-12-11 — Ürünler: kategori seçici yüksekliği sınırlı
 - Panel 320px genişlik, en fazla 440px (telefonda 420px) yükseklik; başlık, arama ve "Tüm Ürünler" sabit, kategori listesi kendi içinde kayar. Seçili kategoride sağda küçük nokta.
 - Doğrulama: vite build; 40 kategoriyle 1440/375px görüntü.
+
+## 2026-12-11 — Müşteri e-posta kodu işletmenin Entegrasyonlar SMTP'siyle gider
+- Sorun: menüde yeni müşteri hesabı açarken "E-posta doğrulama şu an kullanılamıyor" çıkıyordu. Müşteri kodu yalnızca sunucu .env CUSTOMER_SMTP_* ayarına bakıyordu; Entegrasyonlar'da açık ve çalışan işletme SMTP'si kullanılmıyordu.
+- Çözüm: menü giriş penceresi `restaurantId` gönderiyor (start/code/verify). Arka uçta `resolveCustomerSmtp` önce o işletmenin açık ve tamam SMTP'sini (`loadActiveSmtp`), yoksa .env'i kullanır. Gönderen, işletmenin "Gönderen adı <e-posta>" bilgisi.
+- Dosyalar: backend lib/customer-mail.ts, lib/customer-email.ts, routes/customer-email.ts; frontend CustomerSignIn.tsx, MenuCustomerAuthModal.tsx; testler customer-email/customer-mail.
+- Doğrulama: backend/frontend tsc, vite build; customer-email, customer-mail (yeni işletme SMTP durumu dahil), customer-contact, integrations testleri geçti. Gerçek sunucuda kayıt denenmedi.

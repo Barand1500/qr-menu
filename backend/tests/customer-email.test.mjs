@@ -35,7 +35,7 @@ let configured=true,failMail=false;const sent=[];
 globalThis.__customerMail={configured:()=>configured,send:async(email,code,purpose)=>{if(failMail)throw Error('smtp failure');sent.push({email,code,purpose});}};
 await build({entryPoints:[path.join(root,'backend/src/routes/customer-auth.ts')],outfile:path.join(out,'router.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',plugins:[{name:'customer-test-deps',setup(b){
   b.onResolve({filter:/(^|\/)prisma\.js$/},()=>({path:'db',namespace:'test'}));b.onResolve({filter:/(^|\/)customer-mail\.js$/},()=>({path:'mail',namespace:'test'}));
-  b.onLoad({filter:/.*/,namespace:'test'},args=>({loader:'js',contents:args.path==='db'?'export const prisma=globalThis.__customerDb;':'export const customerMailConfigured=globalThis.__customerMail.configured;export const sendCustomerCode=globalThis.__customerMail.send;'}));
+  b.onLoad({filter:/.*/,namespace:'test'},args=>({loader:'js',contents:args.path==='db'?'export const prisma=globalThis.__customerDb;':'export const customerMailConfigured=globalThis.__customerMail.configured;export const customerMailAvailable=async()=>globalThis.__customerMail.configured();export const sendCustomerCode=globalThis.__customerMail.send;'}));
 }}]});
 const router=(await import(pathToFileURL(path.join(out,'router.mjs')).href)).default;
 const express=(await import(pathToFileURL(path.join(root,'backend/node_modules/express/index.js')).href)).default;

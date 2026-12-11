@@ -17,7 +17,12 @@ await build({
       name: 'fake-smtp-transport',
       setup(b) {
         b.onResolve({ filter: /^nodemailer$/ }, () => ({ path: 'smtp', namespace: 'test' }));
-        b.onLoad({ filter: /.*/, namespace: 'test' }, () => ({
+        // İşletme SMTP'si bu testte yok: .env yolu sınanır
+        b.onResolve({ filter: /(^|\/)integrations\.js$/ }, () => ({ path: 'integrations', namespace: 'test' }));
+        b.onResolve({ filter: /(^|\/)integration-send\.js$/ }, () => ({ path: 'integration-send', namespace: 'test' }));
+        b.onLoad({ filter: /^integrations$/, namespace: 'test' }, () => ({ contents: 'export async function loadActiveSmtp(id){return id===7?{host:"smtp.isletme.test",fromEmail:"destek@isletme.test",fromName:"İşletme"}:null}', loader: 'js' }));
+        b.onLoad({ filter: /^integration-send$/, namespace: 'test' }, () => ({ contents: 'export function smtpTransport(c){const t=globalThis.__smtpTest;t.own=c.host;return{async sendMail(m){t.messages.push(m);return{}},close(){t.closed++}}}export function smtpFrom(c){return c.fromName+" <"+c.fromEmail+">"}', loader: 'js' }));
+        b.onLoad({ filter: /^smtp$/, namespace: 'test' }, () => ({
           contents: `export default {createTransport(options){const t=globalThis.__smtpTest;t.options.push(options);return{async sendMail(message){if(t.fail)throw Error('SMTP failed');t.messages.push(message);return{}},close(){t.closed++}}}};`,
           loader: 'js',
         }));
@@ -25,7 +30,7 @@ await build({
     },
   ],
 });
-const { sendCustomerCode, customerMailConfigured } = await import(pathToFileURL(outfile).href);
+const { sendCustomerCode, customerMailConfigured, customerMailAvailable } = await import(pathToFileURL(outfile).href);
 Object.assign(process.env, {
   CUSTOMER_SMTP_HOST: 'smtp.example.test',
   CUSTOMER_SMTP_PORT: '587',
@@ -57,6 +62,14 @@ delete process.env.CUSTOMER_SMTP_PASSWORD;
 assert.equal(customerMailConfigured(), false);
 await assert.rejects(sendCustomerCode('customer@example.test', '456789', 'register'));
 assert.equal(test.options.length, 3);
+// .env boşken menüdeki işletmenin Entegrasyonlar SMTP'si kullanılır
+assert.equal(await customerMailAvailable(7), true);
+assert.equal(await customerMailAvailable(8), false);
+assert.equal(await customerMailAvailable(null), false);
+await sendCustomerCode('customer@example.test', '456789', 'register', 7);
+assert.equal(test.own, 'smtp.isletme.test');
+assert.equal(test.messages.at(-1).from, 'İşletme <destek@isletme.test>');
+await assert.rejects(sendCustomerCode('customer@example.test', '456789', 'register', 8));
 console.log(
-  'PASS: SMTP settings, mandatory STARTTLS on 587, TLS on 465, message recipient/body, transport close on success/failure, missing-configuration rejection. No external email sent.'
+  'PASS: SMTP settings, mandatory STARTTLS on 587, TLS on 465, message recipient/body, transport close on success/failure, missing-configuration rejection, restaurant integration SMTP fallback. No external email sent.'
 );

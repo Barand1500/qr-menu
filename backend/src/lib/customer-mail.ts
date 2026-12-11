@@ -1,4 +1,6 @@
 import nodemailer from 'nodemailer';
+import { loadActiveSmtp, type SmtpConfig } from './integrations.js';
+import { smtpFrom, smtpTransport } from './integration-send.js';
 
 export function customerMailConfigured() {
   return Boolean(
@@ -9,15 +11,30 @@ export function customerMailConfigured() {
   );
 }
 
+/**
+ * Müşteri kodları için gönderici: menüsü açılan işletme Entegrasyonlar'da
+ * e-postayı açıp tamamladıysa onun SMTP'si; yoksa sunucu .env CUSTOMER_SMTP_*.
+ */
+export async function resolveCustomerSmtp(restaurantId?: number | null): Promise<SmtpConfig | null> {
+  if (!restaurantId || !Number.isSafeInteger(restaurantId) || restaurantId < 1) return null;
+  return loadActiveSmtp(restaurantId);
+}
+
+export async function customerMailAvailable(restaurantId?: number | null) {
+  return customerMailConfigured() || Boolean(await resolveCustomerSmtp(restaurantId));
+}
+
 export async function sendCustomerCode(
   email: string,
   code: string,
   purpose: 'register' | 'reset',
+  restaurantId?: number | null,
 ) {
-  if (!customerMailConfigured()) throw new Error('CUSTOMER_MAIL_UNAVAILABLE');
+  const own = await resolveCustomerSmtp(restaurantId);
+  if (!own && !customerMailConfigured()) throw new Error('CUSTOMER_MAIL_UNAVAILABLE');
   if (!/^\d{6}$/.test(code)) throw new Error('INVALID_CUSTOMER_CODE');
   const port = Number(process.env.CUSTOMER_SMTP_PORT || 587);
-  const transport = nodemailer.createTransport({
+  const transport = own ? smtpTransport(own) : nodemailer.createTransport({
     host: process.env.CUSTOMER_SMTP_HOST,
     port,
     secure: port === 465,
@@ -36,7 +53,7 @@ export async function sendCustomerCode(
     purpose === 'reset' ? 'Şifreni yenileyelim.' : 'Sofraya hoş geldin.';
   try {
     await transport.sendMail({
-      from: process.env.CUSTOMER_MAIL_FROM,
+      from: own ? smtpFrom(own) : process.env.CUSTOMER_MAIL_FROM,
       to: { address: email, name: '' },
       subject:
         purpose === 'reset'

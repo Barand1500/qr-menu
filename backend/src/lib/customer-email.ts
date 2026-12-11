@@ -8,7 +8,7 @@ import {
 import bcrypt from 'bcryptjs';
 import { prisma } from './prisma.js';
 import { config } from '../config.js';
-import { customerMailConfigured, sendCustomerCode } from './customer-mail.js';
+import { customerMailAvailable, sendCustomerCode } from './customer-mail.js';
 import {
   customerPublic,
   isValidEmail,
@@ -83,6 +83,7 @@ async function cleanup(now: number) {
 export async function startCustomerEmail(
   email: string,
   beforeSend?: () => void,
+  restaurantId?: number | null,
 ) {
   const customer = await prisma.menuCustomer.findUnique({
     where: { email },
@@ -93,15 +94,16 @@ export async function startCustomerEmail(
   return {
     step: 'code' as const,
     email,
-    ...(await requestCustomerCode(email, 'register')),
+    ...(await requestCustomerCode(email, 'register', restaurantId)),
   };
 }
 
 export async function requestCustomerCode(
   email: string,
   purpose: CustomerEmailPurpose,
+  restaurantId?: number | null,
 ) {
-  if (!customerMailConfigured())
+  if (!(await customerMailAvailable(restaurantId)))
     throw new CustomerEmailError(
       503,
       'E-posta doğrulama şu an kullanılamıyor. Lütfen daha sonra tekrar deneyin.',
@@ -173,7 +175,7 @@ export async function requestCustomerCode(
     }
   }
   try {
-    await sendCustomerCode(email, code, purpose);
+    await sendCustomerCode(email, code, purpose, restaurantId);
   } catch {
     await prisma.customerEmailChallenge.updateMany({
       where: { email, id },

@@ -12,6 +12,7 @@ export default function MenuCustomerAuthModal(props: CustomerAccountProps) {
   ) : (
     <CustomerSignIn
       onClose={props.onClose}
+      restaurantId={props.restaurantId}
       restaurantName={props.restaurantName}
       logoUrl={props.logoUrl}
       photos={props.photos}

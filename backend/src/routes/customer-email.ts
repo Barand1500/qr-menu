@@ -43,6 +43,11 @@ const endpoint =
           .json({ message: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.' });
     }
   };
+/** Menüsü açık işletme: kodu onun Entegrasyonlar e-postasıyla göndermek için */
+function restaurantOf(value: unknown) {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
 function emailOf(value: unknown) {
   const email = customerEmail(value);
   if (!email)
@@ -54,8 +59,10 @@ router.post(
   '/start',
   endpoint(async (req) => {
     limited(req, 'start', 200);
-    return startCustomerEmail(emailOf(req.body?.email), () =>
-      limited(req, 'send', 90),
+    return startCustomerEmail(
+      emailOf(req.body?.email),
+      () => limited(req, 'send', 90),
+      restaurantOf(req.body?.restaurantId),
     );
   }),
 );
@@ -66,7 +73,11 @@ router.post(
     const purpose = purposeOf(req.body?.purpose);
     if (!purpose)
       throw new CustomerEmailError(400, 'Geçersiz doğrulama işlemi.');
-    return requestCustomerCode(emailOf(req.body?.email), purpose);
+    return requestCustomerCode(
+      emailOf(req.body?.email),
+      purpose,
+      restaurantOf(req.body?.restaurantId),
+    );
   }),
 );
 router.post(
