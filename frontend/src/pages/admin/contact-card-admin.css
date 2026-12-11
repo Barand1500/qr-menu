@@ -15,6 +15,8 @@
 }
 .ccp__panel {
   display: grid;
+  /* sütun içeriğin en küçük genişliğine göre büyümesin: dar telefonda yana taşma olmaz */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 16px;
   background: var(--admin-card);
@@ -240,23 +242,17 @@
   outline-offset: 2px;
 }
 
-/* Telefon: yüzen cam dock — solda kartın canlı minyatürü (Önizle), sağda Kaydet */
+/* Telefon: sayfanın en altında sabit satır (içeriğin üstüne binmez) — solda kartın canlı minyatürü (Önizle), sağda Kaydet */
 .ccp__bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   margin-top: 14px;
   padding: 6px;
-  background: color-mix(in srgb, var(--admin-card) 86%, transparent);
+  background: var(--admin-card);
   border: 1px solid var(--admin-card-border);
   border-radius: 20px;
-  box-shadow: 0 16px 34px -16px rgb(16 24 32 / 0.45);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
 }
 .ccp__bar .ccp-save {
   min-height: 52px;
@@ -516,6 +512,7 @@
 /* konum seçici */
 .ccp-map {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .ccp-map__search {

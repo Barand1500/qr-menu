@@ -1682,3 +1682,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Telefon: alt çubuk yüzen cam dock; solda kartın canlı minyatürü (renk değişince değişir) + "Önizle" + durum, sağda Kaydet. Önizleme penceresinde kartın arkasında renk ışığı ve altta durum + Kaydet (önizlemeden çıkmadan kaydedilir).
 - Dosyalar: `pages/admin/ContactCardAdminPage.tsx`, `pages/admin/contact-card-admin.css`.
 - Doğrulama: tsc, vite build; 1440px (kayıtlı, değişiklik var, kaydedildi) ve 375px (dock, önizleme penceresi) görüntüleri; yatay taşma yok. Gerçek sunucuya kayıt denenmedi (sahte API).
+
+## 2026-12-11 — İletişim Kartı (telefon): Önizle/Kaydet en altta sabit; yana kayma giderildi
+- Önizle/Kaydet satırı artık yapışkan (sticky) değil; sayfanın en altında, içeriğin üstüne binmeden duruyor. Cam/gölge efekti kaldırıldı, sade kart zemini.
+- Yana kayma: `.ccp__panel` ve `.ccp-map` ızgaralarında sütun tanımı yoktu (auto); harita arama satırının en küçük genişliği (~325px) panelleri dar telefonlarda ekrandan genişletiyordu (320px'te 359px). `grid-template-columns: minmax(0, 1fr)` ile giderildi.
+- Doğrulama: vite build; 375 ve 320px'te main kaydırma genişliği = ekran genişliği (önce 320px'te 369px); alt satırın ve sayfa başının görüntüsü.
