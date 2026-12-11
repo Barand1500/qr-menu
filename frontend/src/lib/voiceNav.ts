@@ -186,12 +186,6 @@ export function parseOrdinal(text: string, count: number): number {
   return -1;
 }
 
-/** "yeni ürün ekle", "ürün ekle" */
-export function isNewProduct(text: string): boolean {
-  const t = ` ${normalizeSpeech(text)}`;
-  return / urun/.test(t) && /( yeni| ekle| olustur)/.test(t);
-}
-
 /** Söylenen cümleyi sözcüklere böler, ürün adına uyan sözcükleri işaretler (vurgulamak için). */
 export function markProductWords(text: string, name: string): { word: string; hit: boolean }[] {
   const tokens = normalizeSpeech(name).split(' ').filter((t) => t && !NAME_STOP.has(t));

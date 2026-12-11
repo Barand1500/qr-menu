@@ -835,3 +835,75 @@
   color: var(--admin-accent-text);
   background: var(--admin-accent-soft);
 }
+
+/* ── Tek cümlede aç + doldur; kategori penceresi ── */
+
+/* Kategori penceresindeki mikrofon (yalnız telefon/tablet) */
+.ag-dialog .ag-voice {
+  color: var(--admin-accent-text);
+  background: var(--admin-accent-soft);
+}
+@media (min-width: 1024px) {
+  .ag-dialog .ag-voice {
+    display: none;
+  }
+}
+/* Sesle dolan tek başına alan (kategori adı) */
+input.is-voice-filled {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--admin-accent) 22%, transparent) 50%,
+    transparent 70%
+  );
+  background-repeat: no-repeat;
+  background-size: 250% 100%;
+  animation:
+    vf-ring 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) both,
+    vf-sweep 0.9s ease-out both;
+}
+/* Panel kategori penceresinin içine çizildiğinde de ekranın altına sabit */
+dialog .vnav-panel.is-form {
+  position: fixed;
+}
+
+/* Yeni kayıt: fotoğraf yerine artı, kesik çerçeveli kart */
+.vnav-thumb.is-new {
+  color: var(--admin-accent-text);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--admin-accent) 10%, transparent) 6px 12px),
+    var(--admin-accent-soft);
+}
+.vnav-ticket.is-new {
+  border-style: dashed;
+}
+
+/* Kartın altında "sırada" bekleyen değişiklikler: pencere açılınca onaylanır */
+.vnav-ticket .vnav-fills {
+  grid-column: 1 / -1;
+}
+.vnav-fills--plan li {
+  min-height: 42px;
+  padding-block: 5px;
+  background: var(--admin-card);
+  border-style: dashed;
+}
+.vnav-fills--plan .vnav-fills__icon {
+  width: 28px;
+  height: 28px;
+}
+.vnav-fills--plan .vnav-fills__text strong {
+  font-size: 14px;
+}
+.vnav-fills--plan .vnav-fills__ok {
+  background: transparent;
+  border: 2px solid var(--admin-card-border);
+  animation: none;
+}
+.vnav-fills--plan .vnav-fills__ok i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--admin-accent);
+  animation: vnav-blink 1s calc(var(--n) * 0.2s) ease-in-out infinite;
+}

@@ -351,6 +351,7 @@ export default function ProductModal({
   useEffect(() => {
     if (!open || !canVoice) return;
     setVoiceForm({
+      kind: 'product',
       title: () => latest.current.form.translations.tr?.name?.trim() || 'Yeni ürün',
       groups: () => latest.current.groups,
       apply: (changes) => voice.current?.apply(changes) || [],
@@ -487,6 +488,8 @@ export default function ProductModal({
           });
         }
       }
+      // Ad alanı odaktaysa öneri listesi açılıp formu örter; sesle doldururken odak bırakılır
+      (document.activeElement as HTMLElement | null)?.blur?.();
       if (next !== latest.current.form) {
         latest.current.form = next;
         onFormChange(next);

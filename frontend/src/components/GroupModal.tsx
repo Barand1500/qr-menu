@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Pencil, Trash2 } from 'lucide-react';
+import { ImagePlus, Mic, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui';
 import LanguageTabs from '@/components/LanguageTabs';
 import { TranslatableInput } from '@/components/TranslatableField';
 import GroupsDialog from '@/components/admin/groups/GroupsDialog';
+import {
+  requestVoiceListen,
+  setVoiceForm,
+  voiceSupported,
+  type AppliedChange,
+} from '@/lib/voiceForm';
 
 export interface GroupFormState {
   translations: Record<string, string>;
@@ -65,9 +71,71 @@ export default function GroupModal({
     return () => cancelAnimationFrame(id);
   }, [open, mode]);
   const current = sorted.find((l) => l.code === activeLang) || sorted[0];
+
+  // Sesli komut (telefon): "adını tatlılar yap", "menüde gizle", "kaydet". Kategori penceresi
+  // tarayıcının üst katmanında açıldığından panel pencerenin içine çizilir (host).
+  const [canVoice] = useState(voiceSupported);
+  const latest = useRef({ form, onFormChange, onSave, saving });
+  latest.current = { form, onFormChange, onSave, saving };
+  useEffect(() => {
+    if (!open || !canVoice) return;
+    setVoiceForm({
+      kind: 'group',
+      host: () => formRef.current?.closest('dialog') || null,
+      title: () => latest.current.form.translations.tr?.trim() || 'Yeni kategori',
+      groups: () => [],
+      apply: (changes) => {
+        let next = latest.current.form;
+        const applied: AppliedChange[] = [];
+        for (const change of changes) {
+          if (change.field === 'name') {
+            next = { ...next, translations: { ...next.translations, tr: change.value } };
+            applied.push({ field: 'name', label: 'Ad', value: change.value });
+          } else if (change.field === 'visible') {
+            next = { ...next, isActive: change.value };
+            applied.push({ field: 'visible', label: 'Menüde', value: change.value ? 'Gösteriliyor' : 'Gizli' });
+          }
+        }
+        if (!applied.length) return applied;
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        latest.current.form = next;
+        latest.current.onFormChange(next);
+        setActiveLang('tr');
+        if (applied.some((a) => a.field === 'name'))
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              const input = formRef.current?.querySelector<HTMLInputElement>('input:not([type]), input[type="text"]');
+              if (!input) return;
+              input.classList.remove('is-voice-filled');
+              void input.offsetWidth;
+              input.classList.add('is-voice-filled');
+              window.setTimeout(() => input.classList.remove('is-voice-filled'), 1800);
+            }),
+          );
+        return applied;
+      },
+      save: () => !latest.current.saving && latest.current.onSave(),
+    });
+    return () => setVoiceForm(null);
+  }, [open, canVoice]);
+
   return (
     <GroupsDialog
       open={open}
+      headerActions={
+        canVoice && (
+          <button
+            type="button"
+            className="ag-icon ag-voice"
+            aria-label="Sesle düzenle"
+            title="Sesle düzenle"
+            disabled={saving}
+            onClick={requestVoiceListen}
+          >
+            <Mic size={18} aria-hidden="true" />
+          </button>
+        )
+      }
       title={
         mode === 'edit' ? (
           form.translations.tr?.trim() || 'Kategori'

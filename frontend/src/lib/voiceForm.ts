@@ -16,6 +16,10 @@ export type FormCommand = { changes: FormChange[]; save: boolean };
 export type AppliedChange = { field: FormField; label: string; value: string; locked?: boolean };
 
 export type VoiceFormTarget = {
+  /** Hangi pencere: sesli komut, açmak istediği pencere açılınca bekleyen değişiklikleri buna uygular */
+  kind: 'product' | 'group';
+  /** Pencere tarayıcının üst katmanında (showModal) açılıyorsa panel onun içine çizilir */
+  host?: () => HTMLElement | null;
   /** Panelde "… düzenleniyor" diye görünen ad */
   title: () => string;
   groups: () => { id: number; name: string }[];
@@ -100,11 +104,11 @@ export function parsePrice(words: string[]): string {
 /* ───────────── Komut çözümleme ───────────── */
 
 /** Sözcük hangi alanı başlatıyor? ("adını", "fiyatı", "açıklamasını", "kategorisini") */
-function fieldOf(word: string): Exclude<FormField, 'visible'> | null {
+export function fieldOf(word: string): Exclude<FormField, 'visible'> | null {
   if (/^(ad|adi|adini|adina|isim|ismi|ismini|isimi|isimini)$/.test(word)) return 'name';
   if (word.startsWith('fiyat')) return 'price';
   if (word.startsWith('aciklama')) return 'description';
-  if (word.startsWith('kategori') || /^(grup|grubu|grubunu|grubuna)$/.test(word)) return 'group';
+  if ((word.startsWith('kategori') && !word.endsWith('nin')) || /^(grup|grubu|grubunu|grubuna)$/.test(word)) return 'group';
   return null;
 }
 const TAIL = new Set([
@@ -117,7 +121,7 @@ const isSave = (w: string) => w.startsWith('kaydet');
 const visibility = (w: string): boolean | null =>
   /^gizle/.test(w) ? false : /^(goster|yayinla|gorunur)/.test(w) ? true : null;
 
-function titleCase(words: string[]): string {
+export function titleCase(words: string[]): string {
   return words
     .map((w) => w.toLocaleLowerCase('tr'))
     .map((w) => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1))
@@ -176,4 +180,23 @@ export function parseFormCommand(text: string, groups: { id: number; name: strin
     }
   });
   return command;
+}
+
+const LABELS: Record<FormField, string> = {
+  name: 'Ad',
+  price: 'Fiyat',
+  description: 'Açıklama',
+  group: 'Kategori',
+  visible: 'Menüde',
+};
+/** Henüz uygulanmamış değişikliklerin panelde "sırada" diye görünen özeti */
+export function describeChanges(changes: FormChange[]): AppliedChange[] {
+  return changes.map((c) => ({
+    field: c.field,
+    label: LABELS[c.field],
+    value: c.field === 'visible' ? (c.value ? 'Gösteriliyor' : 'Gizli') : c.value,
+  }));
+}
+export function fieldLabel(field: FormField): string {
+  return LABELS[field];
 }

@@ -26,6 +26,7 @@ import {
   verticalListSortingStrategy,
   arrayMove,
 } from '@dnd-kit/sortable';
+import { useSearchParams } from 'react-router-dom';
 import { api, imageUrl } from '@/lib/api';
 import { getActiveLanguages, type AdminLanguage } from '@/lib/languages';
 import { Button, PageHeading, Spinner } from '@/components/ui';
@@ -190,6 +191,30 @@ export default function GroupsPage() {
     );
     setModalMode(group ? 'edit' : 'create');
   }
+  // Derin bağlantı: ?edit=ID ya da ?new=1 (sesli komut buradan açar). Adres bir kez okunur.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (loading) return;
+    const edit = params.get('edit'),
+      create = params.get('new') === '1';
+    if (!edit && !create) return;
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('edit');
+        next.delete('new');
+        return next;
+      },
+      { replace: true },
+    );
+    if (busyRef.current) return;
+    if (create) return openForm(null);
+    const group = groups.find((g) => g.id === Number(edit));
+    if (group) openForm(group);
+    else setNotice({ error: true, text: 'Kategori bulunamadı.' });
+    // openForm her çizimde yeniden oluşur; yalnız adres ve yükleme durumu tetikler
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, params]);
   async function toggle(group: Group) {
     if (!begin()) return;
     setGroups((list) =>
