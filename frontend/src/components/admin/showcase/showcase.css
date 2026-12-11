@@ -85,12 +85,17 @@
 .sc-card:hover {
   border-color: var(--admin-accent);
 }
-.sc-card.is-dragging {
-  opacity: 0.45;
+/* Sürüklenen kart havaya kalkar; diğerleri yumuşakça yer açar */
+.sc-card {
+  position: relative;
 }
-.sc-card.is-drop-target {
-  outline: 3px solid var(--admin-accent);
-  outline-offset: 4px;
+.sc-card.is-dragging {
+  z-index: 20;
+  border-color: var(--admin-accent);
+  box-shadow:
+    0 22px 48px -16px rgb(16 24 32 / 0.45),
+    0 0 0 4px color-mix(in srgb, var(--admin-accent) 18%, transparent);
+  cursor: grabbing;
 }
 .sc-card__stage {
   position: relative;
@@ -125,7 +130,7 @@
 .sc-grid--story .sc-card__visual {
   aspect-ratio: 3 / 4;
 }
-.sc-card__number,
+.sc-card__handle,
 .sc-card__duration {
   position: absolute;
   top: 10px;
@@ -141,30 +146,41 @@
   font-size: 11px;
   pointer-events: none;
 }
-.sc-card__number {
+/* Numara rozeti aynı zamanda sürükleme tutamağı: ⠿ 01 */
+.sc-card__handle {
   left: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 9px 0 5px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  transition: background-color 0.15s, transform 0.15s;
+}
+.sc-card__handle svg {
+  opacity: 0.75;
+}
+/* görünür rozet küçük, dokunma alanı 44px */
+.sc-card__handle::before {
+  content: '';
+  position: absolute;
+  inset: -7px -6px;
+}
+.sc-card__handle:hover:not(:disabled) {
+  background: #101820dd;
+}
+.sc-card.is-dragging .sc-card__handle {
+  background: var(--admin-accent);
+  color: var(--admin-btn-primary-text, #fff);
+  transform: scale(1.08);
+  cursor: grabbing;
 }
 .sc-card__duration {
   right: 10px;
-}
-.sc-card__grip {
-  position: absolute;
-  left: 47px;
-  top: 3px;
-  min-width: 44px;
-  min-height: 44px;
-  display: grid;
-  place-items: center;
-  color: white;
-  border-radius: 12px;
-  cursor: grab;
-}
-.sc-card__grip:active {
-  cursor: grabbing;
-}
-.sc-card__grip:hover {
-  background: #10182055;
 }
 .sc-card__caption {
   display: grid;
@@ -487,9 +503,6 @@
     padding: 5px;
     border-radius: 19px;
   }
-  .sc-card__grip {
-    display: none;
-  }
   .sc-card__body {
     padding: 11px 9px 0;
   }
@@ -499,11 +512,11 @@
   .sc-card__name {
     font-size: 14px;
   }
-  .sc-card__number,
+  .sc-card__handle,
   .sc-card__duration {
     top: 8px;
   }
-  .sc-card__number {
+  .sc-card__handle {
     left: 7px;
   }
   .sc-card__duration {
@@ -913,7 +926,7 @@
 /* Listenin sonundaki "Yeni afiş / Yeni hikâye" kartı: diğer kartlarla aynı ölçü, sade zemin */
 .sc-add {
   display: block;
-  border: 1.5px dashed color-mix(in srgb, var(--admin-accent) 32%, var(--admin-card-border));
+  border: 1px dashed color-mix(in srgb, var(--admin-accent) 40%, var(--admin-card-border));
   background: transparent;
   color: var(--admin-text-muted);
   cursor: pointer;
@@ -945,14 +958,29 @@
     0 6px 18px color-mix(in srgb, var(--admin-accent) 18%, transparent);
   transition: transform 220ms cubic-bezier(0.2, 0.9, 0.25, 1.2), background-color 180ms ease, color 180ms ease;
 }
+.sc-add .sc-card__stage,
+.sc-add__body,
+.sc-add__hint {
+  display: block;
+}
+.sc-grid--banner .sc-add__body {
+  display: grid;
+}
+.sc-add__body {
+  text-align: start;
+}
 .sc-add__label {
-  font-size: 15px;
-  font-weight: 650;
   color: var(--admin-text);
 }
 .sc-add__hint {
+  margin-top: 4px;
   font-size: 12px;
+  line-height: 1.5;
   color: var(--admin-text-subtle);
+}
+/* Göster/Gizle satırı kadar yer tutar: kart boyları eşit kalır */
+.sc-add__spacer {
+  min-height: 44px;
 }
 .sc-add:hover:not(:disabled) {
   border-color: var(--admin-accent);
@@ -971,18 +999,6 @@
   opacity: 0.55;
   cursor: default;
 }
-/* afiş kartı kısa kalsın: yüksek boş blok yerine diğer kartların görsel oranı */
-.sc-grid--banner .sc-add__visual {
-  aspect-ratio: 2.3;
-}
-.sc-grid--story .sc-add {
-  align-self: stretch;
-}
-.sc-grid--story .sc-add__visual {
-  height: 100%;
-  aspect-ratio: auto;
-  min-height: 220px;
-}
 @media (prefers-reduced-motion: reduce) {
   .sc-add__icon {
     transition: none;
@@ -995,18 +1011,17 @@
 /* Kart: sil görselin sağ üstünde, Düzenle alt satırın sağında */
 .sc-card__delete {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 10px;
+  right: 10px;
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: #ffffffe6;
-  color: var(--admin-danger, #d92d20);
-  box-shadow: 0 4px 12px #10182033;
-  backdrop-filter: blur(8px);
+  width: 32px;
+  height: 30px;
+  border-radius: 9px;
+  background: #101820a6;
+  color: #fff;
+  backdrop-filter: blur(12px);
   transition: background-color 0.15s, color 0.15s, transform 0.15s;
 }
 .sc-card__delete:hover:not(:disabled) {
@@ -1017,7 +1032,7 @@
 .sc-card__delete::before {
   content: '';
   position: absolute;
-  inset: -3px;
+  inset: -7px -6px;
 }
 .sc-card__duration {
   top: auto;
@@ -1031,8 +1046,8 @@
     left: 7px;
   }
   .sc-card__delete {
-    top: 6px;
-    right: 6px;
+    top: 8px;
+    right: 7px;
   }
   .sc-grid--story .sc-card__tools {
     flex-wrap: wrap;

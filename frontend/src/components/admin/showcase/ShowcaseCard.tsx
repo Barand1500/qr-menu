@@ -8,6 +8,8 @@ import {
 import { imageUrl } from '@/lib/api';
 import { mediaReady, type ShowcaseItem } from './types';
 import VisibilityToggle from '@/components/admin/VisibilityToggle';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 export function ShowcaseImage({
   src,
   alt = '',
@@ -35,41 +37,34 @@ export default function ShowcaseCard({
   item,
   index,
   busy,
-  dragging,
-  dropTarget,
   onEdit,
   onToggle,
   onDelete,
-  onDrag,
-  onDrop,
   onMove,
 }: {
   item: ShowcaseItem;
   index: number;
   busy: boolean;
-  dragging: boolean;
-  dropTarget: boolean;
   onEdit: () => void;
   onToggle: () => void;
   onDelete: () => void;
-  onDrag: (id: number | null) => void;
-  onDrop: (id: number, commit: boolean) => void;
+  /** Klavye: tutamaktayken ok tuşlarıyla bir sıra taşı */
   onMove: (direction: -1 | 1) => void;
 }) {
   const title = item.translations?.find((t) => t.languageCode === 'tr');
+  // Fare ve dokunmatikte aynı: numaralı tutamaktan tutup sürükle
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id: item.id, disabled: busy });
   return (
     <article
+      ref={setNodeRef}
       data-showcase-id={item.id}
-      className={`sc-card ${item.isActive ? '' : 'is-hidden'} ${dragging ? 'is-dragging' : ''} ${dropTarget ? 'is-drop-target' : ''}`}
-      onDragOver={(event) => {
-        if (!busy) {
-          event.preventDefault();
-          onDrop(item.id, false);
-        }
-      }}
-      onDrop={(event) => {
-        event.preventDefault();
-        onDrop(item.id, true);
+      className={`sc-card${item.isActive ? '' : ' is-hidden'}${isDragging ? ' is-dragging' : ''}`}
+      style={{
+        transform: [CSS.Translate.toString(transform), isDragging ? 'scale(1.035) rotate(-1.2deg)' : '']
+          .filter(Boolean)
+          .join(' ') || undefined,
+        transition,
       }}
       onDoubleClick={(event) => {
         if (!busy && !(event.target as Element).closest('button,input,a')) onEdit();
@@ -95,22 +90,15 @@ export default function ShowcaseCard({
             <Pencil size={14} /> Düzenle
           </span>
         </button>
-        <span className="sc-card__number" aria-hidden="true">
-          {String(index + 1).padStart(2, '0')}
-        </span>
         <button
+          ref={setActivatorNodeRef}
           type="button"
-          className="sc-card__grip"
-          draggable={!busy}
+          className="sc-card__handle"
           disabled={busy}
-          aria-label={`${item.name} sırasını değiştir`}
-          title="Sürükle veya ok tuşlarıyla taşı"
-          onDragStart={(event) => {
-            event.dataTransfer.setData('text/plain', String(item.id));
-            event.dataTransfer.effectAllowed = 'move';
-            onDrag(item.id);
-          }}
-          onDragEnd={() => onDrag(null)}
+          aria-label={`${index + 1}. sıradaki ${item.name}: sırasını değiştir`}
+          title="Sürükleyerek sırala (klavyede ok tuşları)"
+          {...attributes}
+          {...listeners}
           onKeyDown={(event) => {
             if (
               ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(
@@ -122,7 +110,8 @@ export default function ShowcaseCard({
             }
           }}
         >
-          <GripVertical size={18} />
+          <GripVertical size={14} aria-hidden="true" />
+          <span>{String(index + 1).padStart(2, '0')}</span>
         </button>
         <button
           type="button"
@@ -133,7 +122,7 @@ export default function ShowcaseCard({
           aria-haspopup="dialog"
           onClick={onDelete}
         >
-          <Trash2 size={17} aria-hidden />
+          <Trash2 size={15} strokeWidth={2.2} aria-hidden />
         </button>
         {item.displayType === 'story' && (
           <span className="sc-card__duration">

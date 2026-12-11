@@ -18,6 +18,15 @@ import {
   type ProductOption,
   type ShowcaseItem,
 } from '@/components/admin/showcase/types';
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
 import '@/components/admin/showcase/showcase.css';
 
 async function allProducts(signal?: AbortSignal) {
@@ -56,9 +65,8 @@ export default function ShowcasePage() {
     lock = useRef(false);
   const [notice, setNotice] = useState<AdminToastNotice>(null);
   const [deleteTarget, setDeleteTarget] = useState<ShowcaseItem | null>(null);
-  const [drag, setDrag] = useState<number | null>(null),
-    [drop, setDrop] = useState<number | null>(null);
-  const dragRef = useRef<number | null>(null);
+  // Tutamak dokunmatikte de anında tutar (kart dışındaki kaydırma serbest kalır)
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const refocusAdd = useRef(false);
   const reload = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -244,9 +252,6 @@ export default function ShowcasePage() {
     }
   }
   async function reorder(id: number, targetId: number) {
-    setDrag(null);
-    setDrop(null);
-    dragRef.current = null;
     const from = visible.findIndex((i) => i.id === id),
       to = visible.findIndex((i) => i.id === targetId);
     if (from < 0 || to < 0 || from === to || !begin()) return;
@@ -312,9 +317,6 @@ export default function ShowcasePage() {
               disabled={busy}
               onClick={() => {
                 setActiveTab(type);
-                setDrag(null);
-                setDrop(null);
-                dragRef.current = null;
               }}
               className={activeTab === type ? 'is-active' : ''}
             >
@@ -359,6 +361,15 @@ export default function ShowcasePage() {
               </Button>
             </div>
           ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragStart={() => navigator.vibrate?.(10)}
+              onDragEnd={({ active, over }: DragEndEvent) => {
+                if (over && active.id !== over.id) void reorder(Number(active.id), Number(over.id));
+              }}
+            >
+            <SortableContext items={visible.map((i) => i.id)} strategy={rectSortingStrategy}>
             <div className={`sc-grid sc-grid--${activeTab}`}>
               {visible.map((item, index) => (
                 <ShowcaseCard
@@ -366,23 +377,11 @@ export default function ShowcasePage() {
                   item={item}
                   index={index}
                   busy={busy}
-                  dragging={drag === item.id}
-                  dropTarget={drop === item.id && drag !== item.id}
                   onEdit={() => open(item)}
                   onToggle={() => void toggle(item)}
                   onDelete={() => {
                     setDeleteTarget(item);
                     setFormError('');
-                  }}
-                  onDrag={(id) => {
-                    dragRef.current = id;
-                    setDrag(id);
-                    setDrop(null);
-                  }}
-                  onDrop={(id, commit) => {
-                    if (dragRef.current === null) return;
-                    if (commit) void reorder(dragRef.current, id);
-                    else setDrop(id);
                   }}
                   onMove={(direction) => move(item, direction)}
                 />
@@ -394,19 +393,27 @@ export default function ShowcasePage() {
                 onClick={() => open()}
                 disabled={busy}
               >
-                <span className="sc-card__visual sc-add__visual">
-                  <span className="sc-add__icon" aria-hidden>
-                    <Plus size={26} strokeWidth={2.4} />
+                {/* Kartla aynı iskelet: görsel alanı + alt satır; boyu kartlarla birebir aynı */}
+                <span className="sc-card__stage">
+                  <span className="sc-card__visual sc-add__visual">
+                    <span className="sc-add__icon" aria-hidden>
+                      <Plus size={26} strokeWidth={2.4} />
+                    </span>
                   </span>
-                  <span className="sc-add__label">
+                </span>
+                <span className="sc-card__body sc-add__body">
+                  <span className="sc-card__name sc-add__label">
                     {activeTab === 'banner' ? 'Yeni Afiş' : 'Yeni Hikâye'}
                   </span>
                   <span className="sc-add__hint">
                     {activeTab === 'banner' ? 'Görsel yükle, ürüne bağla' : 'Fotoğraf veya kısa video'}
                   </span>
+                  <span className="sc-card__tools sc-add__spacer" aria-hidden />
                 </span>
               </button>
             </div>
+            </SortableContext>
+            </DndContext>
           )}
         </>
       )}
