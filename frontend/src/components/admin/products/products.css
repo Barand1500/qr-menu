@@ -688,9 +688,9 @@
   .ap-product__front {
     display: grid;
     grid-template-columns: 60px minmax(0, 1fr) auto;
-    grid-template-areas: 'photo identity identity' 'photo price availability';
-    align-items: center;
-    gap: 4px 12px;
+    grid-template-areas: 'photo identity price' 'photo identity availability';
+    align-items: start;
+    gap: 6px 12px;
     padding: 12px 8px 10px 12px;
     border: 1px solid var(--admin-card-border);
     border-radius: 18px;
@@ -762,31 +762,82 @@
     position: absolute;
     inset: -11px -4px;
   }
+  /* Fiyat sağ üstte etiket gibi; dokununca yerinde düzenlenir */
   .ap-product__price {
     grid-area: price;
-    align-self: center;
-    text-align: start;
-  }
-  /* 44px dokunma alanı kalır, görsel boşluk daralır */
-  .ap-product__price > button,
-  .ap-product__availability .vt--labeled,
-  .ap-product__availability .vt--knob {
-    margin-block: -7px;
+    justify-self: end;
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    text-align: end;
   }
   .ap-product__price > button {
-    max-width: 100%;
-    text-align: start;
+    position: relative;
+    display: grid;
+    justify-items: end;
+    min-height: 36px;
+    padding: 5px 11px 5px 12px;
+    border-radius: 12px 12px 4px 12px;
+    background: linear-gradient(135deg, var(--admin-accent-soft), color-mix(in srgb, var(--admin-accent) 5%, var(--admin-card)));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--admin-accent) 22%, transparent);
+    color: var(--admin-accent-text);
+    text-align: end;
     white-space: nowrap;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  /* görünür etiket küçük, dokunma alanı 44px */
+  .ap-product__price > button::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+  .ap-product__price > button:active:not(:disabled) {
+    transform: scale(0.96);
   }
   .ap-product__price strong {
-    font-size: 16px;
+    font-size: 16.5px;
+    font-weight: 750;
+    line-height: 1.2;
   }
   .ap-product__price > button > small {
     display: block;
-    margin-inline-start: 0;
+    margin: 1px 0 0;
+    color: inherit;
+    opacity: 0.72;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  /* Şefim fiyatı: değiştirilemez, sade gri etiket */
+  .ap-product__price > .ap-price-readonly {
+    background: var(--admin-input-bg);
+    box-shadow: inset 0 0 0 1px var(--admin-card-border);
+    color: var(--admin-text);
+  }
+  .ap-product.is-hidden .ap-product__price > button {
+    filter: grayscale(1);
+    opacity: 0.7;
+  }
+  .ap-product__price .ap-previous {
+    margin: 0;
+    font-size: 10px;
+  }
+  /* Fiyat düzenlenirken alan adın altına iner, ad ezilmez */
+  .ap-product__front:has(.ap-inline) {
+    grid-template-areas: 'photo identity availability' 'photo price price';
+  }
+  .ap-product__front:has(.ap-inline) .ap-product__price,
+  .ap-product__price .ap-inline {
+    justify-self: stretch;
+    width: 100%;
   }
   .ap-product__availability {
     grid-area: availability;
+    align-self: end;
+    justify-self: end;
+  }
+  .ap-product__availability .vt--knob {
+    margin-bottom: -6px;
   }
   .ap-inline input {
     font-size: 16px;
@@ -795,6 +846,25 @@
 
   .ap-active-filter {
     margin-inline: 16px;
+  }
+}
+/* Dar telefonlar: etiket biraz küçülür, ada yer kalır */
+@media (max-width: 360px) {
+  .ap-product__front {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding-inline: 10px 6px;
+  }
+  .ap-product__photo img,
+  .ap-product__photo button > div {
+    width: 52px;
+    height: 52px;
+  }
+  .ap-product__price > button {
+    padding: 4px 9px;
+  }
+  .ap-product__price strong {
+    font-size: 15px;
   }
 }
 @keyframes ap-breathe {

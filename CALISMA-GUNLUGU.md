@@ -1670,3 +1670,8 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Sil düğmesi: 01/02 rozetiyle aynı koyu cam zemin, beyaz ve küçük çöp ikonu (32×30, dokunma alanı 44px); üzerine gelince kırmızı.
 - Yeni Afiş/Hikâye kartı kartla aynı iskelete çevrildi (görsel alanı + ad/açıklama + Göster/Gizle kadar boşluk): boyu kartlarla birebir aynı.
 - Doğrulama: tsc, vite build; 375/1440px afiş ve hikâye: kart boyları eşit ([220×3], [316×4], [314×3], [382×4]); iki genişlikte sürükleyerek sıra değişti; yatay taşma yok. Fiziksel telefonda parmakla denenmedi.
+
+## 2026-12-11 — Ürünler mobil fiyat etiketi; mobilde sayfa kenar boşlukları
+- Ürünler (telefon): fiyat kartın sağ üstünde, etiket biçiminde (açık turuncu zemin, ince çerçeve, kalın rakam; "başlangıç fiyatı" etiketin içinde). Şefim fiyatı gri etiket, gizli üründe soluk. Göster/Gizle sağ altta. Fiyata dokununca düzenleme alanı adın altına tam genişlikte iner (ad ezilmez). 360px altında görsel ve etiket biraz küçülür.
+- Genel (telefon, <640px): admin içerik alanı tüm sayfalarda 10px kenar/üst boşluk; altta yalnızca yüzen menü düğmesi kadar (82px + güvenli alan). Önceden çoğu sayfada 20px kenar ve 112px alt boşluk vardı; Kategoriler/Ürünler için ayrı koşul kaldırıldı (`AdminLayout` → `.admin-main`, kural `index.css`). Vitrin'de sekmelerle kartlar arası 26px → 12px. Tablet/masaüstü değişmedi.
+- Doğrulama: tsc, vite build; 375/320px ürün kartları ve fiyat düzenleme; 18 admin sayfasının 375px görüntüsü; ölçüm: telefon 10/10/82px, tablet 24px, masaüstü 32px; son içerik menü düğmesinin 12px üstünde; yatay taşma yok. Fiziksel telefonda denenmedi.

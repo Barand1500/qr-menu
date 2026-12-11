@@ -241,6 +241,13 @@ body {
   border-radius: 4px;
 }
 
+/* Admin içerik alanı, telefon: kenarlarda ince boşluk; altta yalnızca yüzen menü düğmesi (14px + 56px) kadar yer */
+@media (max-width: 639px) {
+  .admin-main {
+    padding: 10px 10px calc(82px + env(safe-area-inset-bottom));
+  }
+}
+
 @keyframes slide-up {
   from {
     transform: translateY(100%);
