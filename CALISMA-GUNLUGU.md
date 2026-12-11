@@ -1693,3 +1693,11 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Menü karoları (Özet, Kategoriler…): ad 16px/700 → 13.5px/650.
 - Çıkış (üst çubuk): telefon/tablette (<1024px) kırmızı ikon, açık kırmızı zemin; dokununca dolu kırmızı. Masaüstünde eskisi gibi gri. Satır içi stil kaldırılıp `.admin-logout` sınıfına alındı (`index.css`); `aria-label` eklendi.
 - Doğrulama: tsc, vite build; 375/320px açık menü, seçili bölüm; 3x çözünürlükte balon ve üst çubuk yakın görüntüsü. Fiziksel telefonda denenmedi.
+
+## 2026-12-11 — Mobil sesli gezinme (1. aşama): sayfa adını söyle, sayfa açılsın
+- Telefonda (<768px) sağ altta mikrofon düğmesi. Dokununca dinler (tr-TR, tarayıcının konuşma tanıma özelliği); "ürünleri aç", "kategorilere git", "vitrin görselleri" gibi sözlerden sayfayı bulup açar. Panelde ses dalgası, canlı yazı, "✓ Ürünler açılıyor"; anlaşılmazsa "Tekrar dinle"; izin verilmezse açıklama. Örnek sözler dokunularak da çalışır. Escape/X ile kapanır, hareket azaltma tercihine uyar.
+- Eşleştirme `lib/voiceNav.ts`: Türkçe karakter/ek temizliği, eş anlamlılar (ör. "menü öğeleri" → Ürünler), en uzun eşleşme kazanır; yalnızca kullanıcının görebildiği menü sayfaları aranır.
+- Tarayıcı desteklemiyorsa (ör. Firefox) mikrofon hiç görünmez; masaüstünde gösterilmez.
+- Dosyalar: `lib/voiceNav.ts`, `components/admin/voice/VoiceNav.tsx`, `components/admin/voice/voice-nav.css`, `components/admin/MobileNav.tsx`.
+- Doğrulama: tsc, vite build; eşleştirme 26/26 örnek; Playwright'ta sahte konuşma tanıyıcıyla "ürünleri aç" → /admin/products, örnek söz → /admin/groups; dinleme/başarılı/anlaşılmadı/izin yok görüntüleri; masaüstünde mikrofon gizli. Gerçek mikrofon ve fiziksel telefonda denenmedi.
+- Bekleyen: 2. aşama ("latteyi aç" → ürün düzenleme), 3. aşama (sesle alan doldurma, "kaydet") — kullanıcı onayı bekleniyor.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronUp, type LucideIcon } from 'lucide-react';
+import VoiceNav from './voice/VoiceNav';
 import './mobile-nav.css';
 
 export type MobileNavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
@@ -136,6 +137,8 @@ export default function MobileNav({ sections }: { sections: MobileNavSection[] }
   }
 
   const n = sections.length;
+  // Sesli gezinme bütün sayfaları tanır
+  const voicePages = useMemo(() => sections.flatMap((s) => s.items), [sections]);
 
   return (
     <div className={`mnav${open ? ' is-open' : ''}`}>
@@ -265,6 +268,7 @@ export default function MobileNav({ sections }: { sections: MobileNavSection[] }
         <span className="mnav__fab-label">{currentItem?.label ?? current?.label ?? 'Menü'}</span>
         <ChevronUp size={18} className="mnav__fab-chev" aria-hidden />
       </button>
+      <VoiceNav pages={voicePages} hidden={hidden || open} />
     </div>
   );
 }

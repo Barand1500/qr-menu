@@ -1,0 +1,288 @@
+/* Sesli gezinme (telefon). Kapsayıcı .mnav masaüstünde gizli olduğundan burada ayrıca kırılım yok. */
+
+/* Mikrofon: sağ altta, menü düğmesiyle aynı hizada */
+.vnav-mic {
+  position: fixed;
+  right: 14px;
+  bottom: calc(var(--fab-bottom, 14px) + 4px);
+  z-index: 61;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 50%;
+  color: var(--admin-accent);
+  background: color-mix(in srgb, var(--admin-card) 92%, transparent);
+  box-shadow:
+    0 10px 24px -8px rgb(16 24 32 / 0.35),
+    0 2px 6px rgb(16 24 32 / 0.12);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition:
+    transform 0.4s cubic-bezier(0.34, 1.3, 0.64, 1),
+    background-color 0.25s,
+    color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.vnav-mic:active {
+  transform: scale(0.92);
+}
+.vnav-mic.is-hidden {
+  transform: translateY(calc(100% + 40px));
+}
+.vnav-mic:focus-visible {
+  outline: 3px solid var(--admin-accent-soft);
+  outline-offset: 3px;
+}
+.vnav-mic svg {
+  position: relative;
+  z-index: 1;
+}
+/* Dinlerken kırmızı, etrafında yayılan dalga halkaları */
+.vnav-mic.is-listening {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+}
+.vnav-mic__ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 2px solid #ef4444;
+  opacity: 0;
+  pointer-events: none;
+}
+.vnav-mic.is-listening .vnav-mic__ring {
+  animation: vnav-ring 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.vnav-mic.is-listening .vnav-mic__ring--2 {
+  animation-delay: 0.8s;
+}
+
+/* Dinleme paneli: menü düğmesinin üstünde yüzen kart */
+.vnav-panel {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--fab-bottom, 14px) + 68px);
+  z-index: 63;
+  display: grid;
+  gap: 10px;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 12px 14px 14px;
+  color: var(--admin-text);
+  background: color-mix(in srgb, var(--admin-card) 94%, transparent);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 22px;
+  box-shadow: 0 24px 50px -18px rgb(16 24 32 / 0.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  animation: vnav-in 0.32s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+.vnav-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vnav-panel__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--admin-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.vnav-panel__status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: vnav-blink 1s ease-in-out infinite;
+}
+.is-done .vnav-panel__status i {
+  background: #2f9e6f;
+  animation: none;
+}
+.is-miss .vnav-panel__status i,
+.is-error .vnav-panel__status i {
+  background: #e8891c;
+  animation: none;
+}
+.vnav-panel__close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -6px -6px -6px 0;
+  color: var(--admin-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.vnav-panel__close:active {
+  background: var(--admin-input-bg);
+}
+
+/* Ses dalgası: ortadan kenarlara doğru dalgalanan çubuklar */
+.vnav-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 34px;
+}
+.vnav-wave span {
+  width: 4px;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--admin-accent), color-mix(in srgb, var(--admin-accent) 55%, #ef4444));
+  transform: scaleY(0.25);
+  animation: vnav-bar 0.9s ease-in-out infinite;
+  animation-delay: calc((4 - (var(--i) - 4) * (var(--i) - 4) / 4) * -0.12s);
+}
+
+.vnav-panel__text {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.vnav-panel__text.is-empty {
+  color: var(--admin-text-subtle);
+  font-size: 15px;
+  font-weight: 500;
+}
+.vnav-panel__result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  color: #1f7a56;
+  font-size: 14px;
+  font-weight: 700;
+}
+[data-theme='dark'] .vnav-panel__result {
+  color: #5fd0a0;
+}
+.vnav-panel__check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #fff;
+  background: #2f9e6f;
+  animation: vnav-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.vnav-panel__message {
+  margin: 0;
+  color: var(--admin-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.vnav-panel__actions {
+  display: flex;
+  justify-content: center;
+}
+.vnav-panel__retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  color: var(--admin-btn-primary-text, #fff);
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--admin-accent);
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.vnav-panel__examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.vnav-panel__examples > span {
+  width: 100%;
+  color: var(--admin-text-subtle);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.vnav-panel__examples button {
+  min-height: 34px;
+  padding: 0 12px;
+  color: var(--admin-accent-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--admin-accent-soft);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.vnav-panel__note {
+  color: var(--admin-text-subtle);
+  font-size: 10.5px;
+  text-align: center;
+}
+
+@keyframes vnav-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+@keyframes vnav-bar {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes vnav-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+@keyframes vnav-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+@keyframes vnav-pop {
+  from {
+    transform: scale(0.3) rotate(-25deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vnav-mic,
+  .vnav-mic *,
+  .vnav-panel,
+  .vnav-panel * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .vnav-wave span {
+    transform: scaleY(0.6);
+  }
+}
