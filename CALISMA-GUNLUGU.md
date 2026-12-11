@@ -1658,3 +1658,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Masaüstü: Sil düğmesi ürün (tabak) düğmesiyle eşit 44px.
 - Yeni dosya: `components/admin/useSwipeReveal.ts` (Ürünler sayfasında da kullanılabilir). `VisibilityToggle` için isteğe bağlı `knobIcon`.
 - Doğrulama: tsc, vite build; 375/320px kaydırma (aç, sil, tam kaydırma, Şefim kilidi, ipucu), gizli satır ve 1440px görüntüleri; yatay taşma yok. Fiziksel telefonda denenmedi.
+
+## 2026-12-11 — Filtre paneli düğmeye yapışık; Ürünler mobilde kaydırmalı menü
+- Filtre (Kategoriler + Ürünler, mobil + masaüstü): Ürünler panelindeki X kaldırıldı. Panel artık düğmeyle aynı yükseklikte (44px) ve düğmeye yapışık açılıyor; açıkken düğme ile panel tek parça görünür (aradaki boşluk ve çizgi yok). Açılış düğmenin içinden kayarak.
+- Ürünler mobil: her ürün bir kart. Sola kaydırınca "Öner" (altın, yıldız; önerilen ise dolu) ve "Seçenekler"; sağa kaydırınca "Sil" (yarıdan fazla çekip bırakınca onay penceresi). Şefim ürününde sağa çekiş esneyip döner. Önerilen ürünlerde kartta "★ Önerilen" etiketi. Göster/Gizle göz ikonlu anahtar. Gizli ürün kesik çizgili kart; "Kontrol gerekli" vurgusu karta taşındı. İlk mobil ziyarette ilk kart kıpırdar (`ap_swipe_hint_v1`). Masaüstü değişmedi.
+- Ortaklaştırma: kaydırma arka planı/animasyonları `components/admin/swipe-actions.css`, göz ikonlu anahtar `visibility-toggle.css` (`.vt--knob`). Kategoriler de bu ortak yapıya geçirildi. `useSwipeReveal`: sağ taraf için ayrı genişlik, tam kaydırma yalnızca işlem verilirse.
+- Doğrulama: tsc, vite build; 375/1440px görüntüler, filtre panel-düğme boşluğu ölçümü (0), ürün kaydırma (sol/sağ, Şefim, Seçenekler penceresi), Kategoriler kaydırma tekrar; yatay taşma yok. Fiziksel telefonda denenmedi.

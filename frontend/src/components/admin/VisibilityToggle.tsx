@@ -36,7 +36,7 @@ export default function VisibilityToggle({
       aria-label={label}
       title={checked ? 'Gizlemek için dokunun' : 'Göstermek için dokunun'}
       disabled={disabled}
-      className={`vt${checked ? ' is-on' : ''}${showBothLabels ? ' vt--labeled' : ''} ${className}`.trim()}
+      className={`vt${checked ? ' is-on' : ''}${showBothLabels ? ' vt--labeled' : ''}${knobIcon ? ' vt--knob' : ''} ${className}`.trim()}
       onClick={onToggle}
     >
       {showBothLabels && <span aria-hidden="true" className="vt__side vt__side--off">{offText}</span>}

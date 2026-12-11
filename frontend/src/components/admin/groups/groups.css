@@ -609,23 +609,6 @@
     border: 1px solid var(--admin-card-border);
     border-radius: 18px;
     background: var(--admin-card);
-    touch-action: pan-y;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    transition:
-      transform 0.46s cubic-bezier(0.18, 1.25, 0.32, 1),
-      box-shadow 0.25s,
-      border-color 0.25s;
-  }
-  .ag-row__front.is-swiping {
-    transition: box-shadow 0.25s;
-  }
-  .ag-row[data-swipe] .ag-row__front {
-    border-color: transparent;
-    box-shadow:
-      0 1px 0 var(--admin-card-border),
-      0 12px 26px -14px rgb(0 0 0 / 0.45);
   }
   .ag-row.is-hidden .ag-row__front {
     border-style: dashed;
@@ -681,159 +664,6 @@
     color: var(--admin-accent-text);
   }
 
-  /* Göster/Gizle: topuzunda göz olan anahtar, altında durum */
-  .ag-visibility .vt {
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-    min-width: 54px;
-    min-height: 52px;
-    padding: 0 2px;
-  }
-  .ag-visibility .vt__track {
-    width: 48px;
-    height: 28px;
-    background: color-mix(in srgb, var(--admin-text-subtle) 55%, transparent);
-  }
-  .ag-visibility .vt__knob {
-    top: 3px;
-    left: 3px;
-    width: 22px;
-    height: 22px;
-    display: grid;
-    place-items: center;
-    color: var(--admin-text-subtle);
-  }
-  .ag-visibility .vt.is-on .vt__track {
-    background: #2f9e6f;
-  }
-  .ag-visibility .vt.is-on .vt__knob {
-    transform: translateX(20px);
-    color: #2f9e6f;
-  }
-  .ag-visibility .vt__knob svg {
-    animation: ag-eye 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-  .ag-visibility .vt__text {
-    min-width: 0;
-    text-align: center;
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-  }
-
-  /* Arkadaki işlemler */
-  .ag-swipe {
-    position: absolute;
-    inset: 1px;
-    border-radius: 17px;
-    overflow: hidden;
-  }
-  .ag-swipe__act {
-    position: absolute;
-    inset-block: 0;
-    display: grid;
-    grid-template-columns: 92px;
-    align-content: center;
-    justify-items: center;
-    gap: 3px;
-    padding: 0;
-    border-radius: 0;
-    color: #fff;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-  }
-  .ag-swipe__act:disabled {
-    opacity: 1 !important;
-    cursor: default !important;
-  }
-  .ag-swipe__act--delete {
-    inset-inline: 0 50%;
-    justify-content: start;
-    background: linear-gradient(90deg, #d93036, #ef5a5f);
-  }
-  .ag-swipe__act--delete:disabled {
-    background: linear-gradient(90deg, #6b7280, #8b93a1);
-  }
-  .ag-swipe__act--products {
-    --cloche-plus: color-mix(in srgb, var(--admin-accent) 85%, #000);
-    inset-inline: 50% 0;
-    justify-content: end;
-    color: var(--admin-btn-primary-text, #fff);
-    background: linear-gradient(270deg, var(--admin-accent), color-mix(in srgb, var(--admin-accent) 72%, #fff));
-  }
-  .ag-row[data-swipe='end'] .ag-swipe__act--products,
-  .ag-row[data-swipe='start'] .ag-swipe__act--delete {
-    inset-inline: 0;
-  }
-  .ag-row[data-swipe='end'] .ag-swipe__act--delete,
-  .ag-row[data-swipe='start'] .ag-swipe__act--products {
-    visibility: hidden;
-  }
-  .ag-swipe__icon {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.18);
-    transform: scale(0.72);
-    opacity: 0.6;
-    transition:
-      transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1),
-      opacity 0.2s,
-      background-color 0.2s;
-  }
-  .ag-swipe__label {
-    opacity: 0.75;
-    transition: opacity 0.2s;
-  }
-  .ag-row[data-stage='armed'] .ag-swipe__icon,
-  .ag-row.is-peek .ag-swipe__icon {
-    transform: scale(1);
-    opacity: 1;
-  }
-  .ag-row[data-stage='armed'] .ag-swipe__label {
-    opacity: 1;
-  }
-  /* Tam kaydırma: bırakınca çalışır */
-  .ag-row[data-stage='full'] .ag-swipe__icon {
-    transform: scale(1.16);
-    opacity: 1;
-    background: rgb(255 255 255 / 0.3);
-    animation: ag-ring 0.9s ease-out infinite;
-  }
-  .ag-row[data-stage='full'] .ag-swipe__label {
-    opacity: 1;
-  }
-  .ag-swipe__count {
-    position: absolute;
-    top: -3px;
-    right: -6px;
-    min-width: 19px;
-    height: 19px;
-    padding: 0 5px;
-    display: grid;
-    place-items: center;
-    border-radius: 999px;
-    background: #fff;
-    color: var(--admin-accent);
-    font-size: 11px;
-    font-weight: 800;
-    line-height: 1;
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
-  }
-  .ag-swipe__act:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: -4px;
-  }
-
-  /* İlk ziyaret ipucu: kart bir sola bir sağa kıpırdar */
-  .ag-row.is-peek .ag-row__front {
-    animation: ag-peek 2.1s 0.45s cubic-bezier(0.35, 0.8, 0.3, 1) both;
-  }
 
 
   .ag-dialog {
@@ -874,36 +704,6 @@
   }
   to {
     opacity: 1;
-    transform: none;
-  }
-}
-@keyframes ag-peek {
-  0%, 100% {
-    transform: none;
-  }
-  20%, 36% {
-    transform: translateX(-72px);
-  }
-  52% {
-    transform: none;
-  }
-  68%, 82% {
-    transform: translateX(56px);
-  }
-}
-@keyframes ag-ring {
-  0% {
-    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.55);
-  }
-  100% {
-    box-shadow: 0 0 0 14px rgb(255 255 255 / 0);
-  }
-}
-@keyframes ag-eye {
-  from {
-    transform: scale(0.4) rotate(-20deg);
-  }
-  to {
     transform: none;
   }
 }
@@ -1240,16 +1040,20 @@
 }
 .ag-filter-wrap > .ag-filter-panel {
   top: 50%;
-  right: calc(100% + 8px);
+  right: calc(100% - 1px);
   left: auto;
   display: flex;
   align-items: center;
+  box-sizing: border-box;
   width: max-content;
+  height: 44px;
   max-width: none;
   max-height: none;
   overflow: visible;
-  padding: 4px;
-  border-radius: 14px;
+  padding: 3px;
+  border-right: 0;
+  border-radius: 13px 0 0 13px;
+  box-shadow: -16px 0 30px -20px rgb(16 32 48 / 0.4);
   white-space: nowrap;
   transform: translateY(-50%);
   animation: ag-filter-slide 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
@@ -1270,18 +1074,25 @@
 .ag-filter-wrap > .ag-filter-panel .ag-filter-options button {
   min-height: 36px;
 }
+/* Açıkken düğme ve panel tek parça: aralarında boşluk ve çizgi yok */
+.ag-filter-wrap > .ag-filter[aria-expanded='true'] {
+  border-left-color: transparent;
+  border-radius: 0 12px 12px 0;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent-text);
+}
 .ag-filter-wrap > .ag-filter-panel .ag-filter-reset {
   display: none;
 }
 @keyframes ag-filter-slide {
   from {
     opacity: 0;
-    clip-path: inset(0 0 0 100% round 14px);
-    transform: translateY(-50%) translateX(14px);
+    clip-path: inset(0 0 0 100%);
+    transform: translateY(-50%);
   }
   to {
     opacity: 1;
-    clip-path: inset(0 0 0 0 round 14px);
+    clip-path: inset(-40px -40px -40px -40px);
     transform: translateY(-50%);
   }
 }

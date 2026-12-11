@@ -50,6 +50,7 @@ import {
   savePrefCatalog,
   type PrefCatalog,
 } from '@/lib/prefCatalog';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import '@/components/admin/products/products.css';
 
 type Query = {
@@ -103,6 +104,8 @@ function useFilterPanel(
 export default function ProductsPage() {
   const { prepare: prepareImages } = useImageBackground();
   const [params, setParams] = useSearchParams();
+  const mobile = useMediaQuery('(max-width: 767px)');
+  const [peek, setPeek] = useState(false);
   const [products, setProducts] = useState<Product[]>([]),
     [groups, setGroups] = useState<Group[]>([]),
     [languages, setLanguages] = useState<AdminLanguage[]>([]),
@@ -145,6 +148,19 @@ export default function ProductsPage() {
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
   const [photoOrder, setPhotoOrder] = useState<string[]>([]);
+  // Mobilde ilk ziyarette ilk ürün kısaca sağa-sola kıpırdar: kaydırılabildiğini öğretir
+  useEffect(() => {
+    if (!mobile || !products.length) return;
+    try {
+      if (localStorage.getItem('ap_swipe_hint_v1')) return;
+      localStorage.setItem('ap_swipe_hint_v1', '1');
+    } catch {
+      return;
+    }
+    setPeek(true);
+    const t = window.setTimeout(() => setPeek(false), 2600);
+    return () => window.clearTimeout(t);
+  }, [mobile, products.length]);
   useEffect(() => {
     const available = [
       ...images.map((url) => `saved:${url}`),
@@ -886,13 +902,6 @@ export default function ProductsPage() {
                   >
                     <header>
                       <span>Menüde görünürlük</span>
-                      <button
-                        className="ag-icon"
-                        aria-label="Filtreleri kapat"
-                        onClick={() => setStatusOpen(false)}
-                      >
-                        <X size={16} />
-                      </button>
                     </header>
                     {(
                       [
@@ -960,9 +969,11 @@ export default function ProductsPage() {
                 </Button>
               </div>
             ) : products.length ? (
-              products.map((product) => (
+              products.map((product, index) => (
                 <ProductRow
                   key={product.id}
+                  mobile={mobile}
+                  peek={peek && index === 0}
                   product={product}
                   busy={disabled}
                   imageBusy={imageBusyId === product.id}

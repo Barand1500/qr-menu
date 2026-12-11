@@ -1,0 +1,202 @@
+/*
+ * Mobil kaydırmalı liste satırları (Kategoriler, Ürünler).
+ * Satır kapsayıcısı: data-swipe="start|end", data-stage="idle|armed|full", .is-swipe-peek
+ * İçinde: .swipe-tray (arkadaki işlemler) + .swipe-front (parmakla kayan kart).
+ * Sola kaydırma sağdaki (end), sağa kaydırma soldaki (start) işlemleri açar.
+ */
+@media (max-width: 767px) {
+  .swipe-front {
+    position: relative;
+    z-index: 1;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 0.46s cubic-bezier(0.18, 1.25, 0.32, 1),
+      box-shadow 0.25s,
+      border-color 0.25s;
+  }
+  .swipe-front.is-swiping {
+    transition: box-shadow 0.25s;
+  }
+  [data-swipe] > .swipe-front {
+    border-color: transparent;
+    box-shadow:
+      0 1px 0 var(--admin-card-border),
+      0 12px 26px -14px rgb(0 0 0 / 0.45);
+  }
+  .is-swipe-peek > .swipe-front {
+    animation: swipe-peek 2.1s 0.45s cubic-bezier(0.35, 0.8, 0.3, 1) both;
+  }
+}
+
+.swipe-tray {
+  position: absolute;
+  inset: 1px;
+  overflow: hidden;
+  border-radius: var(--swipe-radius, 17px);
+}
+.swipe-side {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+}
+.swipe-side--start {
+  inset-inline: 0 50%;
+  justify-content: flex-start;
+  background: linear-gradient(90deg, #d93036, #ef5a5f);
+}
+.swipe-side--end {
+  inset-inline: 50% 0;
+  justify-content: flex-end;
+  background: linear-gradient(270deg, var(--admin-accent), color-mix(in srgb, var(--admin-accent) 72%, #fff));
+}
+/* Açık taraf tüm satırı kaplar; diğeri gizlenir (fazla çekişte renk kesilmez) */
+[data-swipe='end'] > .swipe-tray > .swipe-side--end,
+[data-swipe='start'] > .swipe-tray > .swipe-side--start {
+  inset-inline: 0;
+}
+[data-swipe='end'] > .swipe-tray > .swipe-side--start,
+[data-swipe='start'] > .swipe-tray > .swipe-side--end {
+  visibility: hidden;
+}
+.swipe-side.is-locked {
+  background: linear-gradient(90deg, #6b7280, #8b93a1);
+}
+/* Birden çok işlem: içteki işlemin rengi boşluğu doldurur */
+.swipe-side--gold {
+  background: linear-gradient(270deg, #e0a019, #f2c14e);
+}
+
+.swipe-act {
+  --cloche-plus: color-mix(in srgb, var(--admin-accent) 85%, #000);
+  flex: none;
+  position: relative;
+  display: grid;
+  width: var(--swipe-act, 92px);
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  -webkit-tap-highlight-color: transparent;
+}
+.swipe-act:disabled {
+  opacity: 1 !important;
+  cursor: default !important;
+}
+.swipe-act--accent {
+  color: var(--admin-btn-primary-text, #fff);
+  background: linear-gradient(270deg, var(--admin-accent), color-mix(in srgb, var(--admin-accent) 80%, #fff));
+}
+.swipe-act--gold {
+  color: #4a3304;
+  background: linear-gradient(270deg, #e6a91f, #f2c14e);
+}
+.swipe-act:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.swipe-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.2);
+  transform: scale(0.72);
+  opacity: 0.6;
+  transition:
+    transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1),
+    opacity 0.2s,
+    background-color 0.2s;
+}
+.swipe-act--gold .swipe-icon {
+  background: rgb(255 255 255 / 0.35);
+}
+.swipe-label {
+  opacity: 0.75;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+[data-stage='armed'] .swipe-icon,
+.is-swipe-peek .swipe-icon {
+  transform: scale(1);
+  opacity: 1;
+}
+[data-stage='armed'] .swipe-label {
+  opacity: 1;
+}
+/* Tam kaydırma: bırakınca çalışır */
+[data-stage='full'] .swipe-icon {
+  transform: scale(1.16);
+  opacity: 1;
+  background: rgb(255 255 255 / 0.3);
+  animation: swipe-ring 0.9s ease-out infinite;
+}
+[data-stage='full'] .swipe-label {
+  opacity: 1;
+}
+.swipe-count {
+  position: absolute;
+  top: -3px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--admin-accent);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+}
+/* Önerilen açıkken yıldız dolu */
+.swipe-act--gold[aria-pressed='true'] .swipe-icon svg {
+  fill: currentColor;
+}
+
+@keyframes swipe-peek {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  36% {
+    transform: translateX(-72px);
+  }
+  52% {
+    transform: none;
+  }
+  68%,
+  82% {
+    transform: translateX(56px);
+  }
+}
+@keyframes swipe-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgb(255 255 255 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipe-front,
+  .swipe-icon,
+  .swipe-label {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,14 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, GripVertical, ImagePlus, Lock, Trash2 } from 'lucide-react';
-import DeleteIconButton from '@/components/admin/DeleteIconButton';
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { imageUrl } from '@/lib/api';
-import MenuMediaPlaceholder from '@/components/public/MenuMediaPlaceholder';
-import type { AdminGroup } from './types';
-import VisibilityToggle from '@/components/admin/VisibilityToggle';
-import { useSwipeReveal } from '@/components/admin/useSwipeReveal';
-import ClocheAddIcon from './ClocheAddIcon';
+import { useEffect, useRef, useState } from "react";
+import {
+  ChevronRight,
+  GripVertical,
+  ImagePlus,
+  Lock,
+  Trash2,
+} from "lucide-react";
+import DeleteIconButton from "@/components/admin/DeleteIconButton";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { imageUrl } from "@/lib/api";
+import MenuMediaPlaceholder from "@/components/public/MenuMediaPlaceholder";
+import type { AdminGroup } from "./types";
+import VisibilityToggle from "@/components/admin/VisibilityToggle";
+import { useSwipeReveal } from "@/components/admin/useSwipeReveal";
+import ClocheAddIcon from "./ClocheAddIcon";
+import "@/components/admin/swipe-actions.css";
 
 /**
  * Kategori satırı.
@@ -67,59 +74,76 @@ export default function GroupListRow({
         setNodeRef(node);
         swipe.ref.current = node;
       }}
-      className={`ag-row${!group.isActive ? ' is-hidden' : ''}${isDragging ? ' is-dragging' : ''}${isOver && !isDragging ? ' is-over' : ''}${peek ? ' is-peek' : ''}`}
+      className={`ag-row${!group.isActive ? " is-hidden" : ""}${isDragging ? " is-dragging" : ""}${isOver && !isDragging ? " is-over" : ""}${peek ? " is-swipe-peek" : ""}`}
       data-group-id={group.id}
       data-swipe={swipe.side || undefined}
       data-stage={swipe.side ? swipe.stage : undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onDoubleClick={(event) => {
-        if (!busy && !mobile && !(event.target as Element).closest('button,input,a')) onEdit(group);
+        if (
+          !busy &&
+          !mobile &&
+          !(event.target as Element).closest("button,input,a")
+        )
+          onEdit(group);
       }}
     >
       {mobile && (
-        <div className="ag-swipe">
-          <button
-            type="button"
-            className="ag-swipe__act ag-swipe__act--delete"
-            disabled={busy || group.sefimLocked}
-            aria-label={
-              group.sefimLocked
-                ? `${group.name}: Şefim'den geliyor, buradan silinemez`
-                : `${group.name} kategorisini sil`
-            }
-            onFocus={() => !group.sefimLocked && swipe.openSide('start')}
-            onClick={() => {
-              swipe.close();
-              onDelete(group);
-            }}
+        <div className="swipe-tray">
+          <div
+            className={`swipe-side swipe-side--start${group.sefimLocked ? " is-locked" : ""}`}
           >
-            <span className="ag-swipe__icon">
-              {group.sefimLocked ? <Lock size={20} /> : <Trash2 size={21} />}
-            </span>
-            <span className="ag-swipe__label">{group.sefimLocked ? 'Şefim’de' : 'Sil'}</span>
-          </button>
-          <button
-            type="button"
-            className="ag-swipe__act ag-swipe__act--products"
-            disabled={busy}
-            aria-label={`${group.name}: ${count} ürün. Ürünleri gör veya ürün ata`}
-            onFocus={() => swipe.openSide('end')}
-            onClick={() => {
-              swipe.close();
-              onProducts(group);
-            }}
-          >
-            <span className="ag-swipe__icon">
-              <ClocheAddIcon size={26} />
-              <b className="ag-swipe__count">{count}</b>
-            </span>
-            <span className="ag-swipe__label">Ürünler</span>
-          </button>
+            <button
+              type="button"
+              className="swipe-act"
+              disabled={busy || group.sefimLocked}
+              aria-label={
+                group.sefimLocked
+                  ? `${group.name}: Şefim'den geliyor, buradan silinemez`
+                  : `${group.name} kategorisini sil`
+              }
+              onFocus={() => !group.sefimLocked && swipe.openSide("start")}
+              onClick={() => {
+                swipe.close();
+                onDelete(group);
+              }}
+            >
+              <span className="swipe-icon">
+                {group.sefimLocked ? <Lock size={20} /> : <Trash2 size={21} />}
+              </span>
+              <span className="swipe-label">
+                {group.sefimLocked ? "Şefim’de" : "Sil"}
+              </span>
+            </button>
+          </div>
+          <div className="swipe-side swipe-side--end">
+            <button
+              type="button"
+              className="swipe-act"
+              disabled={busy}
+              aria-label={`${group.name}: ${count} ürün. Ürünleri gör veya ürün ata`}
+              onFocus={() => swipe.openSide("end")}
+              onClick={() => {
+                swipe.close();
+                onProducts(group);
+              }}
+            >
+              <span className="swipe-icon">
+                <ClocheAddIcon size={26} />
+                <b className="swipe-count">{count}</b>
+              </span>
+              <span className="swipe-label">Ürünler</span>
+            </button>
+          </div>
         </div>
       )}
       <div
-        className={`ag-row__front${swipe.dragging ? ' is-swiping' : ''}`}
-        style={mobile && swipe.offset ? { transform: `translate3d(${swipe.offset}px,0,0)` } : undefined}
+        className={`ag-row__front swipe-front${swipe.dragging ? " is-swiping" : ""}`}
+        style={
+          mobile && swipe.offset
+            ? { transform: `translate3d(${swipe.offset}px,0,0)` }
+            : undefined
+        }
         {...(mobile ? swipe.bind : {})}
       >
         <button
@@ -131,8 +155,8 @@ export default function GroupListRow({
           disabled={!sortable || busy}
           title={
             sortable
-              ? 'Sürükleyerek sırala; klavyede boşluk ve ok tuşları'
-              : 'Sıralamak için filtreleri temizleyin'
+              ? "Sürükleyerek sırala; klavyede boşluk ve ok tuşları"
+              : "Sıralamak için filtreleri temizleyin"
           }
           {...attributes}
           {...listeners}
@@ -147,7 +171,11 @@ export default function GroupListRow({
           onClick={() => file.current?.click()}
         >
           {group.imageUrl && !broken ? (
-            <img src={imageUrl(group.imageUrl)} alt="" onError={() => setBroken(true)} />
+            <img
+              src={imageUrl(group.imageUrl)}
+              alt=""
+              onError={() => setBroken(true)}
+            />
           ) : (
             <MenuMediaPlaceholder kind="group" size="sm" label={group.name} />
           )}
@@ -163,7 +191,7 @@ export default function GroupListRow({
           aria-label={`${group.name} için görsel seç`}
           onChange={(e) => {
             const picked = e.target.files?.[0];
-            e.target.value = '';
+            e.target.value = "";
             if (picked) onImage(group, picked);
           }}
         />
@@ -181,12 +209,12 @@ export default function GroupListRow({
           {mobile && (
             <button
               type="button"
-              className={`ag-meta${count ? '' : ' is-empty'}`}
+              className={`ag-meta${count ? "" : " is-empty"}`}
               aria-haspopup="dialog"
               disabled={busy}
               onClick={() => onProducts(group)}
             >
-              {count ? `${count} ürün` : 'Ürün yok · ekle'}
+              {count ? `${count} ürün` : "Ürün yok · ekle"}
               <ChevronRight size={13} strokeWidth={2.4} aria-hidden />
             </button>
           )}

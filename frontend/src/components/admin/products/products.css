@@ -304,6 +304,10 @@
   background: var(--admin-input-bg);
   border-radius: 12px;
 }
+/* Masaüstünde ön katman yok sayılır; çocuklar satır ızgarasına yerleşir */
+.ap-product__front {
+  display: contents;
+}
 .ap-product__photo img,
 .ap-product__photo button > div {
   width: 68px;
@@ -660,17 +664,55 @@
   .ap-section-head p {
     font-size: 8px;
   }
+  /* Mobil: her ürün bir kart; sola kaydır = Öner + Seçenekler, sağa kaydır = Sil */
   .ap-list {
-    padding: 0 4px;
+    display: grid;
+    gap: 8px;
+    padding: 10px 8px;
   }
-  /* Mobil ürün kartı: solda kare görsel; sağda grup, ad, etiketler; altta fiyat ve Göster tek satırda */
-  .ap-product {
+  .ap-product,
+  .ap-product:hover,
+  .ap-product:focus-within,
+  .ap-product.is-check,
+  .ap-product.is-check:hover,
+  .ap-product.is-check:focus-within {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    background: transparent;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  /* solda kare görsel; sağda grup, ad, etiketler; altta fiyat ve Göster/Gizle */
+  .ap-product__front {
+    display: grid;
     grid-template-columns: 60px minmax(0, 1fr) auto;
     grid-template-areas: 'photo identity identity' 'photo price availability';
-    position: relative;
     align-items: center;
-    gap: 6px 12px;
-    padding: 12px 6px;
+    gap: 4px 12px;
+    padding: 12px 8px 10px 12px;
+    border: 1px solid var(--admin-card-border);
+    border-radius: 18px;
+    background: var(--admin-card);
+  }
+  .ap-product.is-hidden .ap-product__front {
+    border-style: dashed;
+    background: color-mix(in srgb, var(--admin-input-bg) 70%, var(--admin-card));
+  }
+  .ap-product.is-check .ap-product__front {
+    border-color: color-mix(in srgb, var(--ap-check) 30%, var(--admin-card-border));
+    background: linear-gradient(100deg, color-mix(in srgb, var(--ap-check) 15%, var(--admin-card)) 0%, color-mix(in srgb, var(--ap-check) 7%, var(--admin-card)) 60%, var(--admin-card) 100%);
+  }
+  .ap-rec-badge {
+    color: #9a6a06;
+    background: color-mix(in srgb, #f2c14e 26%, transparent) !important;
+  }
+  [data-theme='dark'] .ap-rec-badge {
+    color: #f2c14e;
+  }
+  .ap-rec-badge svg {
+    fill: currentColor;
   }
   .ap-product__photo {
     grid-area: photo;
@@ -727,22 +769,14 @@
   }
   /* 44px dokunma alanı kalır, görsel boşluk daralır */
   .ap-product__price > button,
-  .ap-product__availability .vt--labeled {
+  .ap-product__availability .vt--labeled,
+  .ap-product__availability .vt--knob {
     margin-block: -7px;
   }
   .ap-product__price > button {
     max-width: 100%;
     text-align: start;
     white-space: nowrap;
-  }
-  /* Yıldız mobilde kartın sağ üst köşesinde; alt satırda fiyata yer kalır */
-  .ap-product__identity {
-    padding-inline-end: 34px;
-  }
-  .ap-star {
-    position: absolute;
-    top: 4px;
-    right: 0;
   }
   .ap-product__price strong {
     font-size: 16px;
@@ -817,17 +851,21 @@
 }
 .ap-status-wrap > .ap-filter-panel {
   top: 50%;
-  right: calc(100% + 8px);
+  right: calc(100% - 1px);
   left: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  box-sizing: border-box;
   width: max-content;
+  height: 44px;
   max-width: none;
   max-height: none;
   overflow: visible;
-  padding: 4px 4px 4px 14px;
-  border-radius: 14px;
+  padding: 3px 3px 3px 12px;
+  border-right: 0;
+  border-radius: 13px 0 0 13px;
+  box-shadow: -16px 0 30px -20px rgb(16 32 48 / 0.4);
   white-space: nowrap;
   transform: translateY(-50%);
   transform-origin: right center;
@@ -842,10 +880,12 @@
   color: var(--admin-text-muted);
   font-size: 11px;
 }
-.ap-status-wrap > .ap-filter-panel header .ag-icon {
-  order: 9;
-  width: 36px;
-  height: 36px;
+/* Açıkken düğme ve panel tek parça: aralarında boşluk ve çizgi yok */
+.ap-status-wrap > .ap-filter[aria-expanded='true'] {
+  border-left-color: transparent;
+  border-radius: 0 12px 12px 0;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent-text);
 }
 .ap-status-wrap > .ap-filter-panel > button {
   min-height: 36px;
@@ -855,24 +895,24 @@
 @keyframes filter-slide-left {
   from {
     opacity: 0;
-    clip-path: inset(0 0 0 100% round 14px);
-    transform: translateY(-50%) translateX(14px);
+    clip-path: inset(0 0 0 100%);
+    transform: translateY(-50%);
   }
   to {
     opacity: 1;
-    clip-path: inset(0 0 0 0 round 14px);
+    clip-path: inset(-40px -40px -40px -40px);
     transform: translateY(-50%);
   }
 }
 @keyframes filter-slide-right {
   from {
     opacity: 0;
-    clip-path: inset(0 100% 0 0 round 14px);
-    transform: translateY(-50%) translateX(-14px);
+    clip-path: inset(0 100% 0 0);
+    transform: translateY(-50%);
   }
   to {
     opacity: 1;
-    clip-path: inset(0 0 0 0 round 14px);
+    clip-path: inset(-40px -40px -40px -40px);
     transform: translateY(-50%);
   }
 }
@@ -880,9 +920,18 @@
 @media (max-width: 767px) {
   .ap-status-wrap > .ap-filter-panel {
     right: auto;
-    left: calc(100% + 6px);
-    padding: 4px 4px 4px 10px;
+    left: calc(100% - 1px);
+    padding: 3px 3px 3px 3px;
+    border-right: 1px solid var(--admin-card-border);
+    border-left: 0;
+    border-radius: 0 13px 13px 0;
+    box-shadow: 16px 0 30px -20px rgb(16 32 48 / 0.4);
     animation-name: filter-slide-right;
+  }
+  .ap-status-wrap > .ap-filter[aria-expanded='true'] {
+    border-left-color: var(--admin-card-border);
+    border-right-color: transparent;
+    border-radius: 12px 0 0 12px;
   }
   .ap-status-wrap > .ap-filter-panel header span {
     display: none;

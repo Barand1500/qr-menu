@@ -17,6 +17,7 @@ const FULL_RATIO = 0.5;
 export function useSwipeReveal({
   enabled,
   width = 92,
+  widthEnd,
   allowStart = true,
   allowEnd = true,
   onFullStart,
@@ -25,13 +26,18 @@ export function useSwipeReveal({
   enabled: boolean;
   /** Açık durumda görünen işlem genişliği (px) */
   width?: number;
+  /** Sağdaki (sola kaydırınca açılan) işlemlerin genişliği; verilmezse width */
+  widthEnd?: number;
   /** Sağa kaydırma (soldaki işlem) */
   allowStart?: boolean;
   /** Sola kaydırma (sağdaki işlem) */
   allowEnd?: boolean;
+  /** Yarıdan fazla kaydırıp bırakınca çalışır; verilmezse o yönde tam kaydırma yok */
   onFullStart?: () => void;
   onFullEnd?: () => void;
 }) {
+  const wEnd = widthEnd ?? width;
+  const sideWidth = (v: number) => (v < 0 ? wEnd : width);
   const ref = useRef<HTMLDivElement>(null);
   const id = useRef(Math.random().toString(36).slice(2));
   const [offset, setOffset] = useState(0);
@@ -69,12 +75,12 @@ export function useSwipeReveal({
   }, [set]);
   const openSide = useCallback(
     (side: Exclude<SwipeSide, null>) => {
-      set(side === 'end' ? -width : width);
+      set(side === 'end' ? -wEnd : width);
       stageRef.current = 'armed';
       setStage('armed');
       window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: id.current }));
     },
-    [set, width],
+    [set, width, wEnd],
   );
 
   // Başka satır açılınca, dışarı dokununca veya masaüstüne geçince kapan
@@ -145,15 +151,19 @@ export function useSwipeReveal({
     let next = d.base + dx;
     const allowed = next < 0 ? allowEnd : allowStart;
     const abs = Math.abs(next);
+    const w = sideWidth(next);
     if (!allowed) {
       // Kapalı yön: hafif esneyip geri döner
       next = Math.sign(next) * Math.min(28, abs * 0.25);
-    } else if (abs > width) {
-      next = Math.sign(next) * (width + (abs - width) * 0.8);
+    } else if (abs > w) {
+      // Tam kaydırma yoksa daha sert esner
+      const canFull = next < 0 ? onFullEnd : onFullStart;
+      next = Math.sign(next) * (w + (abs - w) * (canFull ? 0.8 : 0.3));
     }
     set(next);
-    const full = allowed && Math.abs(next) > d.rowWidth * FULL_RATIO;
-    setStageSafe(!allowed ? 'idle' : full ? 'full' : Math.abs(next) >= width * 0.5 ? 'armed' : 'idle');
+    const canFull = Boolean(next < 0 ? onFullEnd : onFullStart);
+    const full = allowed && canFull && Math.abs(next) > Math.max(d.rowWidth * FULL_RATIO, w + 24);
+    setStageSafe(!allowed ? 'idle' : full ? 'full' : Math.abs(next) >= w * 0.5 ? 'armed' : 'idle');
   };
   const finish = (cancelled: boolean) => {
     const d = drag.current;
@@ -170,7 +180,7 @@ export function useSwipeReveal({
     }
     // Hızlı fiske de açar
     const flick = Math.abs(d.v) > 0.45 && Math.sign(d.v) === Math.sign(cur);
-    if (!cancelled && allowed && (Math.abs(cur) >= width * 0.5 || (flick && Math.abs(cur) > 16))) {
+    if (!cancelled && allowed && (Math.abs(cur) >= sideWidth(cur) * 0.5 || (flick && Math.abs(cur) > 16))) {
       openSide(side);
     } else close();
   };
