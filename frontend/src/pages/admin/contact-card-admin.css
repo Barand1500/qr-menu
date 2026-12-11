@@ -32,8 +32,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.ccp__help,
-.ccp__tip {
+.ccp__help {
   margin: 0;
   color: var(--admin-text-muted);
   font-size: 12px;
@@ -54,11 +53,6 @@
   color: var(--admin-text-muted);
   font-size: 12px;
   line-height: 1.4;
-}
-.ccp__save {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 12px;
 }
 
 /* renk seçimi */
@@ -163,21 +157,188 @@
   cursor: not-allowed;
 }
 
-/* telefonda alt çubuk */
+/* Kayıt durumu: yeşil nokta = kayıtlı, nefes alan turuncu nokta = kaydedilmemiş değişiklik */
+.ccp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--admin-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ccp-status i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f9e6f;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #2f9e6f 20%, transparent);
+}
+.ccp-status.is-dirty {
+  color: var(--admin-text);
+}
+.ccp-status.is-dirty i {
+  background: #e8891c;
+  animation: ccp-pulse 1.6s ease-in-out infinite;
+}
+
+/* Kaydet: değişiklik yokken sakin, varken dolu vurgu, kaydedince kısa süre yeşil ✓ */
+.ccp-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  color: var(--admin-text-muted);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--admin-input-bg);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 13px;
+  cursor: default;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    box-shadow 0.25s,
+    transform 0.15s;
+}
+.ccp-save__icon {
+  display: grid;
+}
+.ccp-save.is-dirty {
+  color: var(--admin-btn-primary-text, #fff);
+  background: var(--admin-accent);
+  border-color: transparent;
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--admin-accent) 80%, transparent);
+  cursor: pointer;
+}
+.ccp-save.is-dirty:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px -10px color-mix(in srgb, var(--admin-accent) 85%, transparent);
+}
+.ccp-save.is-dirty:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.ccp-save.is-dirty:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+.ccp-save.is-done {
+  color: #fff;
+  background: #2f9e6f;
+  border-color: transparent;
+}
+.ccp-save.is-done .ccp-save__icon {
+  animation: ccp-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.ccp-save:focus-visible,
+.ccp-peek:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+
+/* Telefon: yüzen cam dock — solda kartın canlı minyatürü (Önizle), sağda Kaydet */
 .ccp__bar {
   position: sticky;
   bottom: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 16px -16px -8px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: var(--admin-card);
-  border-top: 1px solid var(--admin-card-border);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--admin-card) 86%, transparent);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 20px;
+  box-shadow: 0 16px 34px -16px rgb(16 24 32 / 0.45);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
 }
-.ccp__bar button {
-  min-height: 48px;
+.ccp__bar .ccp-save {
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 15px;
+}
+.ccp-peek {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 10px 4px 8px;
+  color: var(--admin-text);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: 15px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s;
+}
+.ccp-peek:active {
+  background: var(--admin-input-bg);
+}
+.ccp-peek__mini {
+  flex: none;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 34px;
+  height: 44px;
+  padding: 5px;
+  border-radius: 7px;
+  background: linear-gradient(150deg, var(--cc-a), var(--cc-b));
+  box-shadow:
+    0 8px 14px -6px color-mix(in srgb, var(--cc-a) 80%, transparent),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  transform: rotate(-7deg);
+  transition:
+    transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1),
+    background 0.4s;
+}
+.ccp-peek:hover .ccp-peek__mini,
+.ccp-peek:active .ccp-peek__mini {
+  transform: rotate(0deg) scale(1.08);
+}
+.ccp-peek__mini b {
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  margin-bottom: 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--cc-ink) 14%, transparent);
+  color: var(--cc-accent);
+  font-size: 8px;
+  font-weight: 900;
+  line-height: 1;
+}
+.ccp-peek__mini i {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cc-ink);
+  opacity: 0.55;
+}
+.ccp-peek__mini i:last-child {
+  width: 60%;
+  opacity: 0.3;
+}
+.ccp-peek__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ccp-peek__text strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+.ccp-peek__text .ccp-status {
+  font-size: 11.5px;
 }
 
 /* telefonda önizleme: alttan açılan sayfa */
@@ -213,10 +374,20 @@
   border-radius: 50%;
   cursor: pointer;
 }
+/* kartın arkasında seçilen rengin yumuşak ışığı */
 .ccp-sheet__body {
-  padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 20px 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  background: radial-gradient(70% 45% at 50% 42%, color-mix(in srgb, var(--cc-accent) 20%, transparent), transparent 72%);
+}
+.ccp-sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--admin-card-border);
 }
 @keyframes ccp-sheet-in {
   from {
@@ -233,16 +404,57 @@
   .ccp__row {
     grid-template-columns: 1fr 1fr;
   }
+  /* Önizleme stüdyosu: kart, seçilen rengin ışığıyla aydınlanan sahnede; altta kayıt durumu + Kaydet */
   .ccp__preview {
     position: sticky;
     top: 16px;
     display: grid;
-    gap: 14px;
+    gap: 16px;
     justify-items: center;
-    padding: 18px;
+    padding: 18px 18px 14px;
+    overflow: hidden;
+    isolation: isolate;
     background: var(--admin-card);
     border: 1px solid var(--admin-card-border);
     border-radius: 22px;
+  }
+  .ccp__preview::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(55% 40% at 50% 44%, color-mix(in srgb, var(--cc-accent) 24%, transparent), transparent 72%),
+      linear-gradient(180deg, color-mix(in srgb, var(--cc-a) 7%, var(--admin-card)), var(--admin-card) 78%);
+  }
+  .ccp__stage {
+    position: relative;
+  }
+  /* kartın altında yere düşen yumuşak gölge */
+  .ccp__stage::after {
+    content: '';
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    bottom: 26px;
+    z-index: -1;
+    height: 28px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--cc-a) 55%, transparent);
+    filter: blur(18px);
+  }
+  .ccp__dock {
+    justify-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 8px 8px 14px;
+    background: color-mix(in srgb, var(--admin-input-bg) 85%, transparent);
+    border: 1px solid var(--admin-card-border);
+    border-radius: 16px;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
   .ccp__stage {
     width: 100%;
@@ -273,9 +485,26 @@
     background: var(--admin-accent);
   }
 }
+@keyframes ccp-pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, #e8891c 0%, transparent);
+    transform: scale(0.85);
+  }
+}
+@keyframes ccp-pop {
+  from {
+    transform: scale(0.3) rotate(-25deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .ccp-sheet {
-    animation: none;
+  .ccp-sheet,
+  .ccp-status i,
+  .ccp-save__icon {
+    animation: none !important;
+  }
+  .ccp-save,
+  .ccp-peek__mini {
+    transition: none;
   }
 }
 

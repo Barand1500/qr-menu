@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Eye, ImagePlus, Save, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Check, ImagePlus, Save, Trash2, X } from 'lucide-react';
 import AdminOverlay from '@/components/admin/AdminOverlay';
 import AdminToast, { type AdminToastNotice } from '@/components/admin/AdminToast';
 import VisibilityToggle from '@/components/admin/VisibilityToggle';
 import ContactCardView, { type ContactCardLayout } from '@/components/contact-card/ContactCardView';
 import ContactMapPicker from '@/components/contact-card/ContactMapPicker';
 import SignaturePad from '@/components/contact-card/SignaturePad';
-import { Button, Input, PageHeader, Spinner } from '@/components/ui';
+import { Input, PageHeader, Spinner } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { api, imageUrl } from '@/lib/api';
 import {
@@ -29,6 +29,8 @@ export default function ContactCardAdminPage() {
   const [restaurant, setRestaurant] = useState<Restaurant>({ name: 'Restoran', slug: '', logoUrl: null });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Kaydedince düğme kısa süre ✓ Kaydedildi olur
+  const [justSaved, setJustSaved] = useState(false);
   const [notice, setNotice] = useState<AdminToastNotice>(null);
   const [sheet, setSheet] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -100,6 +102,8 @@ export default function ContactCardAdminPage() {
       });
       setCard(data.card);
       setSaved(JSON.stringify(data.card));
+      setJustSaved(true);
+      window.setTimeout(() => setJustSaved(false), 1800);
       setNotice({
         text: data.card.enabled && contactCardHasContent(data.card) ? 'Kart kaydedildi, menüde görünüyor.' : 'Kart kaydedildi.',
         error: false,
@@ -120,6 +124,28 @@ export default function ContactCardAdminPage() {
   }
 
   const phoneLike = { type: 'tel', inputMode: 'tel' as const, autoComplete: 'off', maxLength: 30, placeholder: '+90 532 123 45 67' };
+
+  const palette = CONTACT_CARD_PALETTES[preview.tone] || CONTACT_CARD_PALETTES.ember;
+  const tone = {
+    '--cc-a': palette.bg[0],
+    '--cc-b': palette.bg[1],
+    '--cc-accent': palette.accent,
+    '--cc-ink': palette.ink,
+  } as CSSProperties;
+  const statusText = dirty ? 'Kaydedilmemiş değişiklik var' : 'Tüm değişiklikler kayıtlı';
+  const saveButton = () => (
+    <button
+      type="button"
+      className={`ccp-save${dirty ? ' is-dirty' : ''}${justSaved ? ' is-done' : ''}`}
+      onClick={() => void save()}
+      disabled={saving || !dirty}
+    >
+      <span className="ccp-save__icon" aria-hidden="true">
+        {justSaved ? <Check size={17} strokeWidth={2.6} /> : <Save size={16} />}
+      </span>
+      <span>{saving ? 'Kaydediliyor…' : justSaved ? 'Kaydedildi' : 'Kaydet'}</span>
+    </button>
+  );
 
   const cardPreview = (layout: ContactCardLayout) => (
     <ContactCardView
@@ -252,7 +278,7 @@ export default function ContactCardAdminPage() {
         </div>
 
         {wide ? (
-          <aside className="ccp__preview" aria-label="Kart önizlemesi">
+          <aside className="ccp__preview" aria-label="Kart önizlemesi" style={tone}>
             <div className="ccp__device" role="group" aria-label="Önizleme cihazı">
               <button type="button" className={device === 'portrait' ? 'is-active' : ''} onClick={() => setDevice('portrait')}>
                 Telefon
@@ -262,27 +288,37 @@ export default function ContactCardAdminPage() {
               </button>
             </div>
             <div className={`ccp__stage${device === 'landscape' ? ' is-wide' : ''}`}>{cardPreview(device)}</div>
-            <p className="ccp__tip">Kartı çevirmek için tıklayın.</p>
+            <div className="ccp__dock">
+              <span className={`ccp-status${dirty ? ' is-dirty' : ''}`} role="status">
+                <i aria-hidden="true" />
+                {statusText}
+              </span>
+              {saveButton()}
+            </div>
           </aside>
         ) : null}
       </div>
 
       {!wide ? (
-        <div className="ccp__bar">
-          <Button variant="secondary" onClick={() => setSheet(true)}>
-            <Eye size={17} aria-hidden="true" /> Önizle
-          </Button>
-          <Button onClick={() => void save()} disabled={saving || !dirty}>
-            <Save size={16} aria-hidden="true" /> {saving ? 'Kaydediliyor…' : 'Kaydet'}
-          </Button>
+        <div className="ccp__bar" style={tone}>
+          {/* Önizle: kartın canlı minyatürü; renk değişince o da değişir */}
+          <button type="button" className="ccp-peek" aria-haspopup="dialog" onClick={() => setSheet(true)}>
+            <span className="ccp-peek__mini" aria-hidden="true">
+              <b>{(restaurant.name || 'R').trim().charAt(0).toLocaleUpperCase('tr')}</b>
+              <i />
+              <i />
+            </span>
+            <span className="ccp-peek__text">
+              <strong>Önizle</strong>
+              <small className={`ccp-status${dirty ? ' is-dirty' : ''}`} role="status">
+                <i aria-hidden="true" />
+                {dirty ? 'Kaydedilmedi' : 'Kayıtlı'}
+              </small>
+            </span>
+          </button>
+          {saveButton()}
         </div>
-      ) : (
-        <div className="ccp__save">
-          <Button onClick={() => void save()} disabled={saving || !dirty}>
-            <Save size={16} aria-hidden /> {saving ? 'Kaydediliyor…' : 'Kaydet'}
-          </Button>
-        </div>
-      )}
+      ) : null}
 
       {sheet && !wide ? (
         <AdminOverlay label="Kart önizlemesi" className="ccp-overlay" onClose={() => setSheet(false)}>
@@ -293,7 +329,15 @@ export default function ContactCardAdminPage() {
                 <X size={20} />
               </button>
             </header>
-            <div className="ccp-sheet__body">{cardPreview('portrait')}</div>
+            <div className="ccp-sheet__body" style={tone}>{cardPreview('portrait')}</div>
+            {/* Beğendiyse önizlemeden çıkmadan kaydeder */}
+            <footer className="ccp-sheet__foot">
+              <span className={`ccp-status${dirty ? ' is-dirty' : ''}`}>
+                <i aria-hidden="true" />
+                {statusText}
+              </span>
+              {saveButton()}
+            </footer>
           </div>
         </AdminOverlay>
       ) : null}

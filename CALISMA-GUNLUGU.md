@@ -1675,3 +1675,10 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Ürünler (telefon): fiyat kartın sağ üstünde, etiket biçiminde (açık turuncu zemin, ince çerçeve, kalın rakam; "başlangıç fiyatı" etiketin içinde). Şefim fiyatı gri etiket, gizli üründe soluk. Göster/Gizle sağ altta. Fiyata dokununca düzenleme alanı adın altına tam genişlikte iner (ad ezilmez). 360px altında görsel ve etiket biraz küçülür.
 - Genel (telefon, <640px): admin içerik alanı tüm sayfalarda 10px kenar/üst boşluk; altta yalnızca yüzen menü düğmesi kadar (82px + güvenli alan). Önceden çoğu sayfada 20px kenar ve 112px alt boşluk vardı; Kategoriler/Ürünler için ayrı koşul kaldırıldı (`AdminLayout` → `.admin-main`, kural `index.css`). Vitrin'de sekmelerle kartlar arası 26px → 12px. Tablet/masaüstü değişmedi.
 - Doğrulama: tsc, vite build; 375/320px ürün kartları ve fiyat düzenleme; 18 admin sayfasının 375px görüntüsü; ölçüm: telefon 10/10/82px, tablet 24px, masaüstü 32px; son içerik menü düğmesinin 12px üstünde; yatay taşma yok. Fiziksel telefonda denenmedi.
+
+## 2026-12-11 — İletişim Kartı: kaydet ve önizleme yeniden tasarlandı
+- Masaüstü (≥1100px): önizleme paneli "stüdyo" oldu; kart seçilen rengin ışığıyla aydınlanan sahnede, altında yumuşak gölge. Panelin altında kayıt durumu (yeşil nokta "Tüm değişiklikler kayıtlı" / nefes alan turuncu nokta "Kaydedilmemiş değişiklik var") ve Kaydet. Sağ altta tek başına duran Kaydet ve tekrarlanan "Kartı çevirmek için tıklayın" yazısı kaldırıldı.
+- Kaydet düğmesi: değişiklik yokken sakin gri, varken dolu vurgu ve gölge, kaydedince 1,8 sn yeşil "✓ Kaydedildi".
+- Telefon: alt çubuk yüzen cam dock; solda kartın canlı minyatürü (renk değişince değişir) + "Önizle" + durum, sağda Kaydet. Önizleme penceresinde kartın arkasında renk ışığı ve altta durum + Kaydet (önizlemeden çıkmadan kaydedilir).
+- Dosyalar: `pages/admin/ContactCardAdminPage.tsx`, `pages/admin/contact-card-admin.css`.
+- Doğrulama: tsc, vite build; 1440px (kayıtlı, değişiklik var, kaydedildi) ve 375px (dock, önizleme penceresi) görüntüleri; yatay taşma yok. Gerçek sunucuya kayıt denenmedi (sahte API).
