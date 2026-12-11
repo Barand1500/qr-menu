@@ -832,7 +832,6 @@ export default function ProductsPage() {
                     ? selectedGroup.name
                     : 'Tüm Gruplar'}
                 </span>
-                <small>{refreshing ? '…' : `${total} ürün`}</small>
                 <ChevronDown size={15} className={categoryOpen ? 'is-open' : ''} />
               </button>
               {categoryOpen && (

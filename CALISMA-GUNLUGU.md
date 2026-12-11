@@ -1634,3 +1634,7 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Afiş ve hikâye kartlarındaki ayrı "Düzenle" düğmesi kaldırıldı (hikâyelerde taşıyordu). Eskisi gibi görsel üzerine gelince ortada "Düzenle" beliriyor; görsel, ad ve çift tıklama düzenlemeyi açıyor.
 - Afiş: Göster/Gizle ad ile aynı satırda sağda (ayrı satır boşluğu kalktı). Hikâye: Göster/Gizle ortada.
 - Doğrulama: tsc, vite build; 1440/375px ekran görüntüleri.
+
+## 2026-12-11 — Ürünler: kategori seçici yüksekliği sınırlı
+- Panel 320px genişlik, en fazla 440px (telefonda 420px) yükseklik; başlık, arama ve "Tüm Ürünler" sabit, kategori listesi kendi içinde kayar. Seçili kategoride sağda küçük nokta.
+- Doğrulama: vite build; 40 kategoriyle 1440/375px görüntü.
