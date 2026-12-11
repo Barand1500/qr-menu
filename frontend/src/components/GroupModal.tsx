@@ -170,16 +170,6 @@ export default function GroupModal({
               <small>İsteğe bağlı · En fazla 5 MB</small>
             </button>
           )}
-          <label className="ag-form-visible">
-            <input
-              type="checkbox"
-              checked={form.isActive}
-              onChange={(e) =>
-                onFormChange({ ...form, isActive: e.target.checked })
-              }
-            />
-            Menüde Göster
-          </label>
         </fieldset>
         <div className="ag-form-actions">
           <Button type="submit" disabled={saving || !current}>

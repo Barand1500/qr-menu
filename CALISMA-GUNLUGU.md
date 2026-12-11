@@ -1648,3 +1648,13 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 ## 2026-12-11 — Kullanıcılar: arama kutusunda çift çerçeve
 - Sayfanın genel `:focus-visible` kuralı arama kutusunun içindeki input'a ikinci bir çerçeve çiziyordu. Arama input'u bu kuraldan çıkarıldı; odakta yalnızca kutu vurgulanıyor (turuncu kenar + hafif halka). Diğer düğme/alanların odak çizgisi korunuyor.
 - Doğrulama: vite build; 1440px odaklı ekran görüntüsü.
+
+## 2026-12-11 — Kategoriler: mobilde kaydırmalı kartlar, sadeleştirme
+- Mobilde her kategori ayrı bir kart. Sola kaydırınca sağda "Ürünler" (tabak ikonu + ürün sayısı), sağa kaydırınca solda "Sil" açılır. Yarıdan fazla kaydırıp bırakınca işlem doğrudan çalışır (silmede onay penceresi yine açılır). Eşik geçince kısa titreşim ve ikon büyümesi; aynı anda tek satır açık; dışarı dokunma/Escape kapatır. Şefim kategorisinde sağa kaydırma esneyip geri döner.
+- Kaydırma tek yol değil: ad altındaki "N ürün ›" bağlantısı ürünleri açar; arkadaki düğmeler klavye/ekran okuyucu odağıyla da açılır.
+- Mobil Göster/Gizle: topuzunda göz ikonlu anahtar, altında durum yazısı. Gizli kategori kesik çizgili ve soluk kart.
+- İlk mobil ziyarette ilk kart bir kez sola-sağa kıpırdar (localStorage `ag_swipe_hint_v1`); hareket azaltma tercihinde kapalı.
+- Kaldırılanlar: alttaki "Sıra, ad ve görünürlük…" yazısı, "Menüdeki Sıra · Ayrıntıları açmak için…" satırı, kategori penceresindeki "Menüde Göster" kutusu (görünürlük satırdaki anahtardan yönetilir; düzenlemede mevcut değer korunur, yeni kategori görünür başlar).
+- Masaüstü: Sil düğmesi ürün (tabak) düğmesiyle eşit 44px.
+- Yeni dosya: `components/admin/useSwipeReveal.ts` (Ürünler sayfasında da kullanılabilir). `VisibilityToggle` için isteğe bağlı `knobIcon`.
+- Doğrulama: tsc, vite build; 375/320px kaydırma (aç, sil, tam kaydırma, Şefim kilidi, ipucu), gizli satır ve 1440px görüntüleri; yatay taşma yok. Fiziksel telefonda denenmedi.

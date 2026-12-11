@@ -38,6 +38,7 @@ import GroupListRow from '@/components/admin/groups/GroupListRow';
 import GroupsDialog from '@/components/admin/groups/GroupsDialog';
 import GroupFilters from '@/components/admin/groups/GroupFilters';
 import AdminToast from '@/components/admin/AdminToast';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { AdminGroup as Group } from '@/components/admin/groups/types';
 import '@/components/admin/groups/groups.css';
 
@@ -45,6 +46,7 @@ const emptyForm: GroupFormState = {
   translations: {},
   isActive: true,
 };
+const SWIPE_HINT_KEY = 'ag_swipe_hint_v1';
 const byOrder = (a: Group, b: Group) =>
   a.sortOrder - b.sortOrder || a.id - b.id;
 type Status = 'all' | 'active' | 'passive';
@@ -75,6 +77,21 @@ export default function GroupsPage() {
   const [productsGroup, setProductsGroup] = useState<Group | null>(null),
     [assignGroup, setAssignGroup] = useState<Group | null>(null),
     [deleteTarget, setDeleteTarget] = useState<Group | null>(null);
+  const mobile = useMediaQuery('(max-width: 767px)');
+  // Mobilde ilk ziyarette ilk satır kısaca sağa-sola kıpırdar: kaydırılabildiğini öğretir
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (!mobile || loading || !groups.length) return;
+    try {
+      if (localStorage.getItem(SWIPE_HINT_KEY)) return;
+      localStorage.setItem(SWIPE_HINT_KEY, '1');
+    } catch {
+      return;
+    }
+    setPeek(true);
+    const t = window.setTimeout(() => setPeek(false), 2600);
+    return () => window.clearTimeout(t);
+  }, [mobile, loading, groups.length]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, {
@@ -393,12 +410,6 @@ export default function GroupsPage() {
             <button onClick={clearFilters}>Temizle</button>
           </div>
         )}
-        <div className="ag-list-label">
-          <span>Menüdeki Sıra.</span>
-          <span className="ag-desktop-hint">
-            Ayrıntıları açmak için ada tıkla · Sürükleyerek Sırala.
-          </span>
-        </div>
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -409,7 +420,7 @@ export default function GroupsPage() {
             strategy={verticalListSortingStrategy}
           >
             <div className="ag-list">
-              {visible.map((group) => (
+              {visible.map((group, index) => (
                 <GroupListRow
                   key={group.id}
                   group={group}
@@ -424,6 +435,8 @@ export default function GroupsPage() {
                   onImage={quickImage}
                   busy={busy}
                   sortable={!filtering}
+                  mobile={mobile}
+                  peek={peek && index === 0}
                 />
               ))}
               {!visible.length && (
@@ -460,9 +473,6 @@ export default function GroupsPage() {
           onPageChange={setPage}
         />
       </div>
-      <p className="ag-footnote">
-        Sıra, ad ve görünürlük değişiklikleri doğrudan menünüze yansır.
-      </p>
 
       <GroupModal
         open={modalMode !== null}

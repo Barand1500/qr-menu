@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react';
 import './visibility-toggle.css';
 
 /**
@@ -13,6 +14,7 @@ export default function VisibilityToggle({
   disabled,
   className = '',
   showBothLabels = true,
+  knobIcon = false,
 }: {
   checked: boolean;
   onToggle: () => void;
@@ -23,6 +25,8 @@ export default function VisibilityToggle({
   disabled?: boolean;
   className?: string;
   showBothLabels?: boolean;
+  /** Topuzun içinde göz ikonu (mobil Kategoriler satırı) */
+  knobIcon?: boolean;
 }) {
   return (
     <button
@@ -37,7 +41,9 @@ export default function VisibilityToggle({
     >
       {showBothLabels && <span aria-hidden="true" className="vt__side vt__side--off">{offText}</span>}
       <span className="vt__track" aria-hidden="true">
-        <span className="vt__knob" />
+        <span className="vt__knob">
+          {knobIcon && (checked ? <Eye size={13} strokeWidth={2.4} /> : <EyeOff size={13} strokeWidth={2.4} />)}
+        </span>
       </span>
       {showBothLabels
         ? <span aria-hidden="true" className="vt__side vt__side--on">{onText}</span>

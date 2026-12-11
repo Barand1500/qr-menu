@@ -91,20 +91,12 @@
   color: var(--admin-accent-text);
   min-height: 28px;
 }
-.ag-list-label {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 24px 6px;
-  color: var(--admin-text-subtle);
-  font-size: 11px;
-}
-.ag-list-label > span:first-child {
-  font-weight: 600;
-  letter-spacing: 0.03em;
-}
 .ag-list {
-  padding: 0 16px 12px;
+  padding: 12px 16px;
+}
+/* Masaüstünde ön katman yok sayılır; çocuklar satır ızgarasına yerleşir */
+.ag-row__front {
+  display: contents;
 }
 .ag-row {
   position: relative;
@@ -306,11 +298,6 @@
   font-size: 12px;
   color: var(--admin-accent-text);
 }
-.ag-footnote {
-  margin: 15px 4px;
-  font-size: 11px;
-  color: var(--admin-text-subtle);
-}
 .ag-empty {
   display: grid;
   justify-items: center;
@@ -455,18 +442,6 @@
 .ag-languages button {
   min-height: 44px;
 }
-.ag-form-visible {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  min-height: 44px;
-  font-size: 13px;
-}
-.ag-form-visible input {
-  accent-color: var(--admin-accent);
-  width: 18px;
-  height: 18px;
-}
 .ag-form-actions {
   display: flex;
   gap: 10px;
@@ -602,51 +577,262 @@
     display: grid;
     place-items: center;
   }
-  .ag-list-label {
-    padding: 8px 12px 2px;
-    font-size: 10px;
-  }
-  .ag-desktop-hint {
-    display: none;
-  }
+  /* Mobil: her kategori bir kart; sola kaydır = Ürünler, sağa kaydır = Sil */
   .ag-list {
-    padding: 0 4px 4px;
+    display: grid;
+    gap: 8px;
+    padding: 10px 8px 8px;
   }
-  .ag-row {
-    grid-template-columns: 36px 48px minmax(0, 1fr) auto;
-    grid-template-areas: 'drag photo name name' 'drag photo products visibility';
-    column-gap: 6px;
-    row-gap: 0;
-    padding: 6px 4px;
-    padding-inline-end: 4px;
+  .ag-row,
+  .ag-row:hover,
+  .ag-row:focus-within {
+    display: block;
+    padding: 0;
+    border-radius: 18px;
+    background: transparent;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .ag-row.is-over::before {
+    z-index: 2;
+    inset: 0 14px auto;
+  }
+  .ag-row__front {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 26px 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 74px;
+    padding: 10px 8px 10px 0;
+    border: 1px solid var(--admin-card-border);
+    border-radius: 18px;
+    background: var(--admin-card);
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 0.46s cubic-bezier(0.18, 1.25, 0.32, 1),
+      box-shadow 0.25s,
+      border-color 0.25s;
+  }
+  .ag-row__front.is-swiping {
+    transition: box-shadow 0.25s;
+  }
+  .ag-row[data-swipe] .ag-row__front {
+    border-color: transparent;
+    box-shadow:
+      0 1px 0 var(--admin-card-border),
+      0 12px 26px -14px rgb(0 0 0 / 0.45);
+  }
+  .ag-row.is-hidden .ag-row__front {
+    border-style: dashed;
+    background: color-mix(in srgb, var(--admin-input-bg) 70%, var(--admin-card));
   }
   .ag-drag {
-    grid-area: drag;
-    width: 36px;
-    justify-self: center;
+    width: 26px;
+    color: color-mix(in srgb, var(--admin-text-subtle) 80%, transparent);
   }
   .ag-photo {
-    grid-area: photo;
-    width: 48px;
-    height: 48px;
-    border-radius: 8px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--admin-text) 6%, transparent);
   }
   .ag-row__identity {
-    grid-area: name;
-    align-self: end;
+    display: grid;
+    justify-items: start;
+    gap: 1px;
   }
   .ag-name {
-    font-size: 15px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 15.5px;
+    line-height: 1.3;
   }
-  .ag-products {
-    grid-area: products;
-    justify-self: start;
-    width: 40px;
-    height: 40px;
+  .ag-meta {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 26px;
+    color: var(--admin-text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
   }
-  .ag-visibility {
-    grid-area: visibility;
-    justify-self: end;
+  /* görünmez büyük dokunma alanı */
+  .ag-meta::before {
+    content: '';
+    position: absolute;
+    inset: -8px -10px;
+  }
+  .ag-meta svg {
+    color: var(--admin-accent);
+    transition: transform 0.2s;
+  }
+  .ag-meta:active svg {
+    transform: translateX(2px);
+  }
+  .ag-meta.is-empty {
+    color: var(--admin-accent-text);
+  }
+
+  /* Göster/Gizle: topuzunda göz olan anahtar, altında durum */
+  .ag-visibility .vt {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    min-width: 54px;
+    min-height: 52px;
+    padding: 0 2px;
+  }
+  .ag-visibility .vt__track {
+    width: 48px;
+    height: 28px;
+    background: color-mix(in srgb, var(--admin-text-subtle) 55%, transparent);
+  }
+  .ag-visibility .vt__knob {
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    color: var(--admin-text-subtle);
+  }
+  .ag-visibility .vt.is-on .vt__track {
+    background: #2f9e6f;
+  }
+  .ag-visibility .vt.is-on .vt__knob {
+    transform: translateX(20px);
+    color: #2f9e6f;
+  }
+  .ag-visibility .vt__knob svg {
+    animation: ag-eye 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .ag-visibility .vt__text {
+    min-width: 0;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  /* Arkadaki işlemler */
+  .ag-swipe {
+    position: absolute;
+    inset: 1px;
+    border-radius: 17px;
+    overflow: hidden;
+  }
+  .ag-swipe__act {
+    position: absolute;
+    inset-block: 0;
+    display: grid;
+    grid-template-columns: 92px;
+    align-content: center;
+    justify-items: center;
+    gap: 3px;
+    padding: 0;
+    border-radius: 0;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .ag-swipe__act:disabled {
+    opacity: 1 !important;
+    cursor: default !important;
+  }
+  .ag-swipe__act--delete {
+    inset-inline: 0 50%;
+    justify-content: start;
+    background: linear-gradient(90deg, #d93036, #ef5a5f);
+  }
+  .ag-swipe__act--delete:disabled {
+    background: linear-gradient(90deg, #6b7280, #8b93a1);
+  }
+  .ag-swipe__act--products {
+    --cloche-plus: color-mix(in srgb, var(--admin-accent) 85%, #000);
+    inset-inline: 50% 0;
+    justify-content: end;
+    color: var(--admin-btn-primary-text, #fff);
+    background: linear-gradient(270deg, var(--admin-accent), color-mix(in srgb, var(--admin-accent) 72%, #fff));
+  }
+  .ag-row[data-swipe='end'] .ag-swipe__act--products,
+  .ag-row[data-swipe='start'] .ag-swipe__act--delete {
+    inset-inline: 0;
+  }
+  .ag-row[data-swipe='end'] .ag-swipe__act--delete,
+  .ag-row[data-swipe='start'] .ag-swipe__act--products {
+    visibility: hidden;
+  }
+  .ag-swipe__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.18);
+    transform: scale(0.72);
+    opacity: 0.6;
+    transition:
+      transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1),
+      opacity 0.2s,
+      background-color 0.2s;
+  }
+  .ag-swipe__label {
+    opacity: 0.75;
+    transition: opacity 0.2s;
+  }
+  .ag-row[data-stage='armed'] .ag-swipe__icon,
+  .ag-row.is-peek .ag-swipe__icon {
+    transform: scale(1);
+    opacity: 1;
+  }
+  .ag-row[data-stage='armed'] .ag-swipe__label {
+    opacity: 1;
+  }
+  /* Tam kaydırma: bırakınca çalışır */
+  .ag-row[data-stage='full'] .ag-swipe__icon {
+    transform: scale(1.16);
+    opacity: 1;
+    background: rgb(255 255 255 / 0.3);
+    animation: ag-ring 0.9s ease-out infinite;
+  }
+  .ag-row[data-stage='full'] .ag-swipe__label {
+    opacity: 1;
+  }
+  .ag-swipe__count {
+    position: absolute;
+    top: -3px;
+    right: -6px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--admin-accent);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+  }
+  .ag-swipe__act:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+  }
+
+  /* İlk ziyaret ipucu: kart bir sola bir sağa kıpırdar */
+  .ag-row.is-peek .ag-row__front {
+    animation: ag-peek 2.1s 0.45s cubic-bezier(0.35, 0.8, 0.3, 1) both;
   }
 
 
@@ -681,8 +867,6 @@
     font-size: 16px;
   }
 }
-@media (hover: none) {
-}
 @keyframes ag-reveal {
   from {
     opacity: 0;
@@ -690,6 +874,36 @@
   }
   to {
     opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ag-peek {
+  0%, 100% {
+    transform: none;
+  }
+  20%, 36% {
+    transform: translateX(-72px);
+  }
+  52% {
+    transform: none;
+  }
+  68%, 82% {
+    transform: translateX(56px);
+  }
+}
+@keyframes ag-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgb(255 255 255 / 0);
+  }
+}
+@keyframes ag-eye {
+  from {
+    transform: scale(0.4) rotate(-20deg);
+  }
+  to {
     transform: none;
   }
 }
@@ -1198,11 +1412,18 @@
   .ag-visibility > .vt {
     order: 1;
   }
-  .ag-row > .ag-products {
+  .ag-row .ag-products {
     order: 2;
     justify-self: center;
   }
   .ag-visibility > .admin-delete-icon {
     order: 3;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .ag-visibility > .admin-delete-icon svg {
+    width: 21px;
+    height: 21px;
   }
 }
