@@ -1701,3 +1701,13 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Dosyalar: `lib/voiceNav.ts`, `components/admin/voice/VoiceNav.tsx`, `components/admin/voice/voice-nav.css`, `components/admin/MobileNav.tsx`.
 - Doğrulama: tsc, vite build; eşleştirme 26/26 örnek; Playwright'ta sahte konuşma tanıyıcıyla "ürünleri aç" → /admin/products, örnek söz → /admin/groups; dinleme/başarılı/anlaşılmadı/izin yok görüntüleri; masaüstünde mikrofon gizli. Gerçek mikrofon ve fiziksel telefonda denenmedi.
 - Bekleyen: 2. aşama ("latteyi aç" → ürün düzenleme), 3. aşama (sesle alan doldurma, "kaydet") — kullanıcı onayı bekleniyor.
+
+## 2026-12-11 — Mobil sesli gezinme (2. aşama): ürün adını söyle, düzenleme penceresi açılsın
+- "Latteyi aç", "kaşarlı tostu düzenle", "kapuçino aç" → ürün bulunur. Panelde ürün kartı belirir (fotoğraf/baş harfler, kategori, fiyat etiketi, kartın üstünden geçen ışık); cümlede ürün adına uyan sözcükler vurgulanır. Alttaki çizgi ~1,1 sn'de dolar, panel yukarı süzülür ve ürünün düzenleme penceresi açılır (`/products?edit=ID`, mevcut derin bağlantı).
+- Birden çok ürün uyarsa ("tostu aç"): en fazla 4 numaralı satır (fotoğraf, ad, kategori, fiyat). Mikrofon kendiliğinden yeniden dinler; "ikinci", "3", "sonuncu" ya da adın söylenmesi seçer. Dokunarak da seçilir; sessiz kalınca liste kapanmaz.
+- "Yeni ürün ekle" boş ürün formunu açar (`?new=1`).
+- Sayfa mı ürün mü: ürün adının tamamı söylendiyse ve sayfa sözcüğünden uzunsa ürün kazanır ("ev yemeği" ürünü > "yemek" → Ürünler sayfası); "ürünleri aç" yine sayfayı açar.
+- Eşleştirme (`lib/voiceNav.ts`): Türkçe ekler ("lattenin", "tostu"), bir harf tanıma hatası, yabancı yazım/söyleyiş yakınlığı ("cappuccino" ≈ "kapuçino"). Ürün listesi `/api/admin/products/picker` ile mikrofona basınca alınır, 1 dk saklanır. Ürünler sayfası menüde yoksa (yetki) ürün araması yapılmaz.
+- Dinlerken örneklerden biri restoranın kendi ürünlerinden rastgele seçilir ("Türk Kahvesi aç").
+- Doğrulama: tsc, vite build; eşleştirme 18/18 örnek, sıra sözcükleri 6/6; Playwright (sahte tanıyıcı, 375px): "latteyi aç" → düzenleme penceresi (fiyat 95 doğru ürün), "tostu aç" → 3 seçenek → "ikinci" → Kaşarlı Tost (120), dokunarak 3. → Karışık Tost (155), "yeni ürün ekle" → boş form; 320px karanlık temada kart görüntüsü; 1. aşama testi yeniden geçti. Gerçek mikrofon ve fiziksel telefonda denenmedi.
+- Bekleyen: 3. aşama (sesle alan doldurma: "adını latte max yap", "fiyatını 120 yap", "kaydet") — kullanıcı onayı bekleniyor.

@@ -81,7 +81,18 @@
   box-shadow: 0 24px 50px -18px rgb(16 24 32 / 0.5);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
-  animation: vnav-in 0.32s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+  max-height: calc(100dvh - var(--fab-bottom, 14px) - 140px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: vnav-in 0.32s cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+  transition:
+    opacity 0.18s ease-in,
+    transform 0.22s cubic-bezier(0.5, 0, 0.75, 0);
+}
+/* Ürün açılırken panel yukarı, pencerenin geleceği yere doğru süzülür */
+.vnav-panel.is-leaving {
+  opacity: 0;
+  transform: translateY(-36px) scale(1.04);
 }
 .vnav-panel__head {
   display: flex;
@@ -104,7 +115,8 @@
   background: #ef4444;
   animation: vnav-blink 1s ease-in-out infinite;
 }
-.is-done .vnav-panel__status i {
+.is-done .vnav-panel__status i,
+.is-found .vnav-panel__status i {
   background: #2f9e6f;
   animation: none;
 }
@@ -239,6 +251,318 @@
   text-align: center;
 }
 
+/* ── 2. aşama: bulunan ürün ── */
+
+/* Söylenen cümlede ürün adına uyan sözcük işaretlenir */
+.vnav-panel__heard {
+  margin: 0;
+  color: var(--admin-text-muted);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.vnav-panel__heard mark {
+  padding: 0 3px;
+  color: var(--admin-accent-text);
+  font-weight: 750;
+  background: linear-gradient(var(--admin-accent-soft), var(--admin-accent-soft)) no-repeat left / 0% 100%;
+  border-radius: 5px;
+  animation: vnav-mark 0.5s 0.1s cubic-bezier(0.3, 0.8, 0.3, 1) forwards;
+}
+
+/* Ürün kartı: fotoğraf, kategori, ad, fiyat; altında dolan "açılıyor" çizgisi */
+.vnav-ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--admin-accent) 16%, transparent), transparent 60%),
+    var(--admin-input-bg);
+  border: 1px solid color-mix(in srgb, var(--admin-accent) 22%, var(--admin-card-border));
+  border-radius: 18px;
+  animation: vnav-ticket-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+/* Kartın üzerinden bir kez geçen ışık */
+.vnav-ticket__halo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: vnav-sweep 0.9s 0.25s ease-out forwards;
+  pointer-events: none;
+}
+[data-theme='dark'] .vnav-ticket__halo {
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.12) 50%, transparent 65%);
+}
+.vnav-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(135deg, var(--admin-accent), color-mix(in srgb, var(--admin-accent) 45%, #1f2937));
+}
+.vnav-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vnav-thumb b {
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+.vnav-thumb--lg {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 3px var(--admin-card),
+    0 0 0 5px var(--admin-accent),
+    0 12px 22px -10px color-mix(in srgb, var(--admin-accent) 70%, transparent);
+  animation: vnav-thumb-in 0.6s 0.08s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.vnav-thumb--lg b {
+  font-size: 20px;
+}
+.vnav-thumb--sm {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+.vnav-thumb--sm b {
+  font-size: 13px;
+}
+.vnav-ticket__body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.vnav-ticket__body small {
+  color: var(--admin-text-subtle);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vnav-ticket__body strong {
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.vnav-ticket__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+.vnav-ticket__off {
+  padding: 2px 8px;
+  color: var(--admin-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  background: var(--admin-card);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 999px;
+}
+.vnav-price {
+  padding: 3px 9px;
+  color: var(--admin-accent-text);
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--admin-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--admin-accent) 25%, transparent);
+  border-radius: 9px;
+}
+.vnav-price--sm {
+  padding: 2px 7px;
+  font-size: 12px;
+}
+.vnav-ticket__go {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  color: var(--admin-text-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.vnav-ticket__go i {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  background: var(--admin-card-border);
+  border-radius: 4px;
+}
+.vnav-ticket__go i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--admin-accent), color-mix(in srgb, var(--admin-accent) 60%, #f59e0b));
+  border-radius: inherit;
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: vnav-fill var(--open, 1100ms) linear forwards;
+}
+
+/* Birden çok ürün: numaralı seçim listesi */
+.vnav-choices {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vnav-choices li {
+  animation: vnav-choice-in 0.38s calc(var(--n) * 70ms) cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.vnav-choices button {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 10px 8px 8px;
+  color: var(--admin-text);
+  text-align: left;
+  background: var(--admin-input-bg);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 15px;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.vnav-choices button:active {
+  transform: scale(0.98);
+  border-color: var(--admin-accent);
+}
+.vnav-choices__no {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--admin-btn-primary-text, #fff);
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--admin-accent);
+  border-radius: 50%;
+}
+.vnav-choices__name {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.vnav-choices__name strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.vnav-choices__name small {
+  color: var(--admin-text-subtle);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vnav-pick-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  min-height: 34px;
+  color: var(--admin-text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.vnav-pick-hint.is-on {
+  color: var(--admin-accent-text);
+}
+.vnav-pick-hint button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  color: var(--admin-accent-text);
+  font: inherit;
+  background: var(--admin-accent-soft);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.vnav-mini-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+.vnav-mini-wave i {
+  width: 3px;
+  height: 100%;
+  background: var(--admin-accent);
+  border-radius: 3px;
+  animation: vnav-bar 0.8s ease-in-out infinite;
+}
+.vnav-mini-wave i:nth-child(2) {
+  animation-delay: -0.2s;
+}
+.vnav-mini-wave i:nth-child(3) {
+  animation-delay: -0.4s;
+}
+.vnav-mini-wave i:nth-child(4) {
+  animation-delay: -0.6s;
+}
+
+@keyframes vnav-mark {
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes vnav-ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+    filter: blur(4px);
+  }
+}
+@keyframes vnav-thumb-in {
+  from {
+    transform: scale(0.4) rotate(-12deg);
+  }
+}
+@keyframes vnav-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes vnav-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes vnav-choice-in {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
 @keyframes vnav-ring {
   from {
     opacity: 0.7;
@@ -278,11 +602,27 @@
   .vnav-mic,
   .vnav-mic *,
   .vnav-panel,
-  .vnav-panel * {
+  .vnav-panel *,
+  .vnav-panel *::before,
+  .vnav-panel *::after {
     animation: none !important;
     transition: none !important;
   }
   .vnav-wave span {
     transform: scaleY(0.6);
   }
+  .vnav-ticket__go i::after {
+    transform: none;
+  }
+  .vnav-panel__heard mark {
+    background-size: 100% 100%;
+  }
+}
+/* Seçim listesi: durum noktası vurgu renginde, yalnız dinlerken yanıp söner */
+.is-pick .vnav-panel__status i {
+  background: var(--admin-accent);
+  animation: none;
+}
+.is-pick.is-hearing .vnav-panel__status i {
+  animation: vnav-blink 1s ease-in-out infinite;
 }

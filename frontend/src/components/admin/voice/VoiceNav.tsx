@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, Mic, MicOff, RotateCcw, X } from 'lucide-react';
-import { isCancel, matchPage, type VoicePage } from '@/lib/voiceNav';
+import { api, formatMoney, imageUrl } from '@/lib/api';
+import {
+  isCancel,
+  isNewProduct,
+  markProductWords,
+  matchPage,
+  matchProducts,
+  parseOrdinal,
+  voicePathKey,
+  type ProductHit,
+  type VoicePage,
+  type VoiceProduct,
+} from '@/lib/voiceNav';
 import './voice-nav.css';
 
 /* Tarayıcının ses tanıma arayüzü (TypeScript'in DOM tanımlarında yok) */
@@ -28,7 +40,8 @@ function recognitionCtor(): RecognitionCtor | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-type Phase = 'idle' | 'listening' | 'done' | 'miss' | 'error';
+/** listening: komut bekliyor · found: ürün bulundu, açılıyor · pick: birden çok ürün, seçim bekliyor */
+type Phase = 'idle' | 'listening' | 'done' | 'found' | 'pick' | 'miss' | 'error';
 
 const ERRORS: Record<string, string> = {
   'not-allowed': 'Mikrofon izni verilmedi. Tarayıcı ayarlarından izin verebilirsiniz.',
@@ -37,11 +50,45 @@ const ERRORS: Record<string, string> = {
   'audio-capture': 'Mikrofon bulunamadı.',
   network: 'Ses tanıma için internet bağlantısı gerekiyor.',
 };
-const EXAMPLES = ['Ürünleri aç', 'Kategorilere git', 'Vitrin görselleri'];
+const ORDINALS = ['Birinci', 'İkinci', 'Üçüncü', 'Dördüncü'];
+/** Ürün kartı bu süre görünür, altındaki çizgi dolunca düzenleme penceresi açılır. */
+const OPEN_DELAY = 1100;
+
+/* Ürün listesi bir dakika saklanır; her mikrofona basışta yeniden indirilmez. */
+let productCache: { at: number; list: VoiceProduct[] } | null = null;
+function loadProducts(): Promise<VoiceProduct[]> {
+  if (productCache && Date.now() - productCache.at < 60_000) return Promise.resolve(productCache.list);
+  return api<{ products: VoiceProduct[] }>('/api/admin/products/picker')
+    .then((res) => {
+      productCache = { at: Date.now(), list: res.products || [] };
+      return productCache.list;
+    })
+    .catch(() => productCache?.list || []);
+}
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toLocaleUpperCase('tr'))
+    .join('');
+}
+
+function Thumb({ product, size }: { product: VoiceProduct; size: 'lg' | 'sm' }) {
+  const src = product.imageUrl ? imageUrl(product.imageUrl) : '';
+  return (
+    <span className={`vnav-thumb vnav-thumb--${size}`} aria-hidden="true">
+      {src ? <img src={src} alt="" loading="lazy" /> : <b>{initials(product.name)}</b>}
+    </span>
+  );
+}
 
 /**
- * Telefon: sesli gezinme düğmesi ve dinleme paneli (1. aşama: sayfa açma).
- * Düğmeye basınca dinler; söylenen sayfa bulunursa kısa onayla açılır.
+ * Telefon: sesli gezinme düğmesi ve dinleme paneli.
+ * 1. aşama: sayfa adı → sayfa açılır.
+ * 2. aşama: ürün adı → ürünün düzenleme penceresi açılır; birden çok ürün uyarsa numaralı
+ * liste çıkar, numarası/adı söylenerek ya da dokunarak seçilir. "Yeni ürün ekle" boş formu açar.
  * Ses tanımayı desteklemeyen tarayıcılarda (ör. Firefox) hiç görünmez.
  */
 export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden: boolean }) {
@@ -51,129 +98,273 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
   const [phase, setPhase] = useState<Phase>('idle');
   const [text, setText] = useState('');
   const [message, setMessage] = useState('');
+  const [found, setFound] = useState<VoiceProduct | null>(null);
+  const [choices, setChoices] = useState<ProductHit[]>([]);
+  const [pickOn, setPickOn] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [sample, setSample] = useState('');
   const rec = useRef<Recognition | null>(null);
   const heard = useRef(false);
-  const timer = useRef<number>(0);
+  const timers = useRef<number[]>([]);
+  const products = useRef<Promise<VoiceProduct[]> | null>(null);
+  const picking = useRef<ProductHit[]>([]);
+  const listenRef = useRef<(mode?: 'command' | 'pick') => void>(() => {});
 
+  // Ürünler sayfası menüde yoksa (yetki), ürün araması da yapılmaz.
+  const productsPage = useMemo(() => pages.find((p) => voicePathKey(p.to) === 'products') || null, [pages]);
+
+  const later = useCallback((fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  }, []);
+  const clearTimers = () => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  };
   const stop = useCallback(() => {
     rec.current?.abort();
     rec.current = null;
+    setPickOn(false);
   }, []);
   const close = useCallback(() => {
     stop();
-    window.clearTimeout(timer.current);
+    clearTimers();
+    picking.current = [];
     setPhase('idle');
     setText('');
     setMessage('');
+    setFound(null);
+    setChoices([]);
+    setLeaving(false);
   }, [stop]);
 
-  const handle = useCallback(
-    (alternatives: string[]) => {
-      heard.current = true;
-      if (alternatives.some(isCancel)) return close();
-      const found = matchPage(alternatives, pages);
-      if (!found) {
-        setPhase('miss');
-        setMessage('Hangi sayfayı istediğinizi anlayamadım.');
-        return;
-      }
-      const here = pathname.replace(/\/+$/, '') === found.page.to.replace(/\/+$/, '');
+  const goPage = useCallback(
+    (to: string, note: string, here = false) => {
       setPhase('done');
-      setMessage(here ? `Zaten ${found.page.label} sayfasındasınız` : `${found.page.label} açılıyor`);
+      setMessage(note);
       navigator.vibrate?.(12);
-      timer.current = window.setTimeout(() => {
-        if (!here) navigate(found.page.to);
-        window.setTimeout(close, 650);
+      later(() => {
+        if (!here) navigate(to);
+        later(close, 650);
       }, here ? 300 : 420);
     },
-    [close, navigate, pages, pathname],
+    [close, later, navigate],
   );
 
-  const listen = useCallback(() => {
-    if (!Ctor) return;
-    stop();
-    window.clearTimeout(timer.current);
-    const r = new Ctor();
-    r.lang = 'tr-TR';
-    r.interimResults = true;
-    r.maxAlternatives = 3;
-    r.continuous = false;
-    heard.current = false;
-    r.onresult = (e) => {
-      let live = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        if (res.isFinal) {
-          const alts: string[] = [];
-          for (let k = 0; k < res.length; k++) alts.push(res[k].transcript);
-          setText(alts[0] || '');
-          handle(alts);
-          return;
-        }
-        live += res[0]?.transcript || '';
-      }
-      setText(live);
-    };
-    r.onerror = (e) => {
-      if (e.error === 'aborted') return;
-      heard.current = true;
-      setPhase('error');
-      setMessage(ERRORS[e.error] || 'Ses tanıma şu an çalışmadı.');
-    };
-    r.onend = () => {
-      if (rec.current !== r) return;
-      rec.current = null;
-      if (!heard.current) {
-        setPhase('miss');
-        setMessage('Sesinizi duyamadım.');
-      }
-    };
-    rec.current = r;
-    setText('');
-    setMessage('');
-    setPhase('listening');
-    navigator.vibrate?.(8);
-    try {
-      r.start();
-    } catch {
-      setPhase('error');
-      setMessage('Ses tanıma başlatılamadı.');
-    }
-  }, [Ctor, handle, stop]);
+  /** Ürün kartı gösterilir, dolan çizgi biter bitmez düzenleme penceresi açılır. */
+  const openProduct = useCallback(
+    (product: VoiceProduct) => {
+      if (!productsPage) return;
+      stop();
+      clearTimers();
+      picking.current = [];
+      setFound(product);
+      setChoices([]);
+      setLeaving(false);
+      setPhase('found');
+      navigator.vibrate?.([10, 40, 14]);
+      later(() => setLeaving(true), OPEN_DELAY);
+      later(() => {
+        navigate(`${productsPage.to}?edit=${product.id}`);
+        later(close, 260);
+      }, OPEN_DELAY + 180);
+    },
+    [close, later, navigate, productsPage, stop],
+  );
 
-  // Escape kapatır; sayfadan çıkınca dinleme biter
+  /** Birden çok ürün: numaralı liste, ardından hemen yeniden dinleme ("ikinci"). */
+  const askPick = useCallback(
+    (hits: ProductHit[]) => {
+      const list = hits.slice(0, 4);
+      picking.current = list;
+      setChoices(list);
+      setPhase('pick');
+      setMessage('Numarasını ya da adını söyleyin');
+      navigator.vibrate?.(10);
+      later(() => picking.current.length && listenRef.current('pick'), 450);
+    },
+    [later],
+  );
+
+  const handle = useCallback(
+    async (alternatives: string[]) => {
+      heard.current = true;
+      if (alternatives.some(isCancel)) return close();
+
+      // Listeden seçim: "ikinci", "3" ya da listedeki bir adın söylenmesi
+      if (picking.current.length) {
+        const list = picking.current;
+        for (const alt of alternatives) {
+          const index = parseOrdinal(alt, list.length);
+          if (index >= 0 && list[index]) return openProduct(list[index].product);
+        }
+        const again = matchProducts(alternatives, list.map((h) => h.product));
+        if (again[0] && (again.length === 1 || again[0].chars > again[1].chars)) return openProduct(again[0].product);
+        setMessage('Anlayamadım; numarasını söyleyin ya da dokunun');
+        return;
+      }
+
+      if (productsPage && alternatives.some(isNewProduct)) {
+        return goPage(`${productsPage.to}?new=1`, 'Yeni ürün penceresi açılıyor');
+      }
+
+      const page = matchPage(alternatives, pages);
+      const hits = productsPage ? matchProducts(alternatives, await (products.current || loadProducts())) : [];
+      const full = hits.filter((h) => h.full);
+      const top = full[0];
+
+      // Ürün adı sayfa sözcüğünden daha uzun/özelse ürün kazanır ("ev yemeği" > "yemek")
+      if (top && (!page || top.chars > page.score)) {
+        const rivals = full.filter((h) => h.chars === top.chars);
+        return rivals.length === 1 ? openProduct(top.product) : askPick(rivals);
+      }
+      if (page) {
+        const here = pathname.replace(/\/+$/, '') === page.page.to.replace(/\/+$/, '');
+        return goPage(page.page.to, here ? `Zaten ${page.page.label} sayfasındasınız` : `${page.page.label} açılıyor`, here);
+      }
+      if (hits.length === 1) return openProduct(hits[0].product);
+      if (hits.length > 1) return askPick(hits);
+
+      setPhase('miss');
+      setMessage(productsPage ? 'Bu adla bir sayfa ya da ürün bulamadım.' : 'Hangi sayfayı istediğinizi anlayamadım.');
+    },
+    [askPick, close, goPage, openProduct, pages, pathname, productsPage],
+  );
+
+  const listen = useCallback(
+    (mode: 'command' | 'pick' = 'command') => {
+      if (!Ctor) return;
+      stop();
+      if (mode === 'command') {
+        clearTimers();
+        picking.current = [];
+        setChoices([]);
+        setFound(null);
+        if (productsPage) {
+          products.current = loadProducts();
+          void products.current.then((list) => {
+            const short = list.filter((p) => p.isActive && p.name.length <= 16);
+            const pick = short[Math.floor(Math.random() * short.length)];
+            if (pick) setSample(pick.name);
+          });
+        }
+      }
+      const r = new Ctor();
+      r.lang = 'tr-TR';
+      r.interimResults = true;
+      r.maxAlternatives = 3;
+      r.continuous = false;
+      heard.current = false;
+      r.onresult = (e) => {
+        let live = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const res = e.results[i];
+          if (res.isFinal) {
+            const alts: string[] = [];
+            for (let k = 0; k < res.length; k++) alts.push(res[k].transcript);
+            setText(alts[0] || '');
+            void handle(alts);
+            return;
+          }
+          live += res[0]?.transcript || '';
+        }
+        setText(live);
+      };
+      r.onerror = (e) => {
+        if (e.error === 'aborted') return;
+        heard.current = true;
+        // Seçim listesindeyken susmak listeyi kapatmaz; dokunarak seçilebilir.
+        if (picking.current.length && e.error === 'no-speech') return;
+        setPhase('error');
+        setMessage(ERRORS[e.error] || 'Ses tanıma şu an çalışmadı.');
+      };
+      r.onend = () => {
+        if (rec.current !== r) return;
+        rec.current = null;
+        setPickOn(false);
+        if (picking.current.length) return;
+        if (!heard.current) {
+          setPhase('miss');
+          setMessage('Sesinizi duyamadım.');
+        }
+      };
+      rec.current = r;
+      if (mode === 'command') {
+        setText('');
+        setMessage('');
+        setPhase('listening');
+      } else {
+        setPickOn(true);
+      }
+      navigator.vibrate?.(8);
+      try {
+        r.start();
+      } catch {
+        setPickOn(false);
+        setPhase('error');
+        setMessage('Ses tanıma başlatılamadı.');
+      }
+    },
+    [Ctor, handle, productsPage, stop],
+  );
+  listenRef.current = listen;
+
+  // Escape kapatır; bileşen kalkınca dinleme biter
   useEffect(() => {
     if (phase === 'idle') return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [phase, close]);
-  useEffect(() => () => {
-    rec.current?.abort();
-    window.clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      rec.current?.abort();
+      timers.current.forEach((t) => window.clearTimeout(t));
+    },
+    [],
+  );
+
+  const examples = useMemo(
+    () =>
+      productsPage
+        ? ['Ürünleri aç', sample ? `${sample} aç` : 'Kategorilere git', 'Yeni ürün ekle']
+        : ['Kategorilere git', 'Vitrin görselleri', 'Ayarları aç'],
+    [productsPage, sample],
+  );
 
   if (!Ctor) return null;
   const listening = phase === 'listening';
-  const status =
-    phase === 'listening' ? 'Dinliyorum' : phase === 'done' ? 'Anladım' : phase === 'miss' ? 'Tekrar deneyin' : 'Olmadı';
+  const resting = phase === 'idle' || phase === 'miss' || phase === 'error';
+  const status = {
+    idle: '',
+    listening: 'Dinliyorum',
+    done: 'Anladım',
+    found: 'Buldum',
+    pick: `${choices.length} ürün buldum`,
+    miss: 'Tekrar deneyin',
+    error: 'Olmadı',
+  }[phase];
 
   return (
     <>
       <button
         type="button"
-        className={`vnav-mic${listening ? ' is-listening' : ''}${hidden && phase === 'idle' ? ' is-hidden' : ''}`}
-        aria-label={listening ? 'Dinlemeyi durdur' : 'Sesli komut: sayfa adını söyleyin'}
-        aria-pressed={listening}
-        onClick={() => (listening ? close() : listen())}
+        className={`vnav-mic${listening || pickOn ? ' is-listening' : ''}${hidden && phase === 'idle' ? ' is-hidden' : ''}`}
+        aria-label={resting ? 'Sesli komut: sayfa ya da ürün adını söyleyin' : 'Sesli komutu kapat'}
+        aria-pressed={listening || pickOn}
+        onClick={() => (resting ? listen() : close())}
       >
         <span className="vnav-mic__ring" aria-hidden="true" />
         <span className="vnav-mic__ring vnav-mic__ring--2" aria-hidden="true" />
-        {listening ? <MicOff size={21} strokeWidth={2.1} /> : <Mic size={21} strokeWidth={2.1} />}
+        {resting ? <Mic size={21} strokeWidth={2.1} /> : <MicOff size={21} strokeWidth={2.1} />}
       </button>
 
       {phase !== 'idle' && (
-        <section className={`vnav-panel is-${phase}`} role="dialog" aria-label="Sesli komut" aria-live="polite">
+        <section
+          className={`vnav-panel is-${phase}${leaving ? ' is-leaving' : ''}${pickOn ? ' is-hearing' : ''}`}
+          role="dialog"
+          aria-label="Sesli komut"
+          aria-live="polite"
+        >
           <header className="vnav-panel__head">
             <span className="vnav-panel__status">
               <i aria-hidden="true" />
@@ -192,9 +383,89 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
             </div>
           )}
 
-          <p className={`vnav-panel__text${text ? '' : ' is-empty'}`}>
-            {text ? `“${text}”` : listening ? 'Sayfa adını söyleyin…' : ''}
-          </p>
+          {phase === 'found' && found ? (
+            text && (
+              <p className="vnav-panel__heard">
+                “
+                {markProductWords(text, found.name).map((w, i) => (
+                  <span key={i}>
+                    {i > 0 && ' '}
+                    {w.hit ? <mark>{w.word}</mark> : w.word}
+                  </span>
+                ))}
+                ”
+              </p>
+            )
+          ) : phase === 'pick' ? (
+            text && <p className="vnav-panel__heard">“{text}”</p>
+          ) : (
+            <p className={`vnav-panel__text${text ? '' : ' is-empty'}`}>
+              {text ? `“${text}”` : listening ? 'Sayfa ya da ürün adını söyleyin…' : ''}
+            </p>
+          )}
+
+          {phase === 'found' && found && (
+            <article className="vnav-ticket">
+              <span className="vnav-ticket__halo" aria-hidden="true" />
+              <Thumb product={found} size="lg" />
+              <div className="vnav-ticket__body">
+                <small>{found.groupName}</small>
+                <strong>{found.name}</strong>
+                <span className="vnav-ticket__meta">
+                  <span className="vnav-price">{formatMoney(found.price, found.currency)}</span>
+                  {!found.isActive && <span className="vnav-ticket__off">Menüde gizli</span>}
+                </span>
+              </div>
+              <div className="vnav-ticket__go" style={{ ['--open' as string]: `${OPEN_DELAY}ms` }}>
+                <span>Düzenleme açılıyor</span>
+                <i aria-hidden="true" />
+              </div>
+            </article>
+          )}
+
+          {phase === 'pick' && (
+            <>
+              <ol className="vnav-choices">
+                {choices.map((hit, i) => (
+                  <li key={hit.product.id} style={{ ['--n' as string]: i }}>
+                    <button type="button" onClick={() => openProduct(hit.product)}>
+                      <span className="vnav-choices__no" aria-label={ORDINALS[i]}>
+                        {i + 1}
+                      </span>
+                      <Thumb product={hit.product} size="sm" />
+                      <span className="vnav-choices__name">
+                        <strong>{hit.product.name}</strong>
+                        <small>{hit.product.groupName}</small>
+                      </span>
+                      <span className="vnav-price vnav-price--sm">
+                        {formatMoney(hit.product.price, hit.product.currency)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <div className={`vnav-pick-hint${pickOn ? ' is-on' : ''}`}>
+                {pickOn ? (
+                  <>
+                    <span className="vnav-mini-wave" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    {message}
+                  </>
+                ) : (
+                  <>
+                    <span>Dokunarak seçin ya da</span>
+                    <button type="button" onClick={() => listen('pick')}>
+                      <Mic size={14} aria-hidden="true" /> numarasını söyleyin
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
 
           {phase === 'done' && (
             <p className="vnav-panel__result">
@@ -209,7 +480,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
             <>
               <p className="vnav-panel__message">{message}</p>
               <div className="vnav-panel__actions">
-                <button type="button" className="vnav-panel__retry" onClick={listen}>
+                <button type="button" className="vnav-panel__retry" onClick={() => listen()}>
                   <RotateCcw size={16} aria-hidden="true" /> Tekrar dinle
                 </button>
               </div>
@@ -219,14 +490,14 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
           {(listening || phase === 'miss') && (
             <div className="vnav-panel__examples">
               <span>Örneğin</span>
-              {EXAMPLES.map((example) => (
+              {examples.map((example) => (
                 <button
                   key={example}
                   type="button"
                   onClick={() => {
                     stop();
                     setText(example);
-                    handle([example]);
+                    void handle([example]);
                   }}
                 >
                   “{example}”
