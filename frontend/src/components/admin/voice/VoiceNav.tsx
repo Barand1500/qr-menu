@@ -14,6 +14,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Star,
   Type,
   X,
 } from 'lucide-react';
@@ -73,8 +74,11 @@ function recognitionCtor(): RecognitionCtor | null {
  * applied: pencerede alanlar dolduruldu, sıradaki komut bekleniyor
  */
 type Phase = 'idle' | 'listening' | 'done' | 'found' | 'pick' | 'applied' | 'miss' | 'error';
-/** command: sayfa/kayıt komutu · pick/more: liste ya da pencerede devam (susmak hata sayılmaz) · form: pencerede ilk komut */
-type ListenMode = 'command' | 'pick' | 'form' | 'more';
+/**
+ * command: sayfa/kayıt komutu · pick/more: liste ya da pencerede devam (susmak hata sayılmaz)
+ * form: pencerede ilk komut · soft: sesle açılan pencerede kısa dinleme (susulursa panel kendiliğinden kapanır)
+ */
+type ListenMode = 'command' | 'pick' | 'form' | 'more' | 'soft';
 /** Panelde gösterilen, açılmak üzere olan kayıt */
 type Ticket = {
   kicker: string;
@@ -93,9 +97,10 @@ const FIELD_ICONS: Record<FormField, typeof Type> = {
   group: FolderOpen,
   description: AlignLeft,
   visible: Eye,
+  recommended: Star,
 };
 const FORM_EXAMPLES: Record<EntityKind, string[]> = {
-  product: ['Adını … yap', 'Fiyatını 120 yap', 'Menüde gizle', 'Kaydet'],
+  product: ['Adını … yap', 'Fiyatını 120 yap', 'Menüde gizle', 'Öne çıkar', 'Kaydet'],
   group: ['Adını … yap', 'Menüde gizle', 'Kaydet'],
 };
 const EMPTY: FormCommand = { changes: [], save: false };
@@ -201,7 +206,6 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
   const [plan, setPlan] = useState<AppliedChange[]>([]);
   const [choices, setChoices] = useState<ProductHit[]>([]);
   const [pickOn, setPickOn] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const [sample, setSample] = useState('');
   const [formMode, setFormMode] = useState(false);
   const [formKind, setFormKind] = useState<EntityKind>('product');
@@ -218,6 +222,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
   const pending = useRef<{ kind: EntityKind; command: FormCommand } | null>(null);
   const inForm = useRef(false);
   const quiet = useRef(false);
+  const soft = useRef(false);
   const listenRef = useRef<(mode?: ListenMode) => void>(() => {});
 
   // Menüde olmayan (yetkisi olmayan) sayfaların kayıtları aranmaz.
@@ -253,7 +258,6 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     setFormMode(false);
     setHost(null);
     setSavingSoon(false);
-    setLeaving(false);
   }, [stop]);
 
   const goPage = useCallback(
@@ -271,7 +275,8 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
 
   /**
    * Kayıt kartını gösterir, çizgi dolunca penceresini açar. Komut varsa kart altında "sırada" satırları
-   * görünür ve pencere açılınca (watchVoiceForm) alanlar doldurulur.
+   * görünür ve pencere açılınca (watchVoiceForm) alanlar doldurulur; komut yoksa panel pencerede kısa
+   * süre dinler ("latteyi aç" … duraklama … "fiyatını 20 yap" de çalışsın diye).
    */
   const launch = useCallback(
     (kind: EntityKind, url: string, card: Ticket, command: FormCommand) => {
@@ -279,21 +284,18 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
       clearTimers();
       picking.current = [];
       const work = hasWork(command);
-      pending.current = work ? { kind, command } : null;
+      pending.current = { kind, command };
       setTicket(card);
       setPlan(work ? describeChanges(command.changes) : []);
       setChoices([]);
       setApplied([]);
-      setLeaving(false);
       setFormKind(kind);
-      // Komut varsa panel pencerenin üstünde kalır (is-form) ve pencere açılınca dolum sürer
-      setFormMode(work);
+      // Panel pencerenin üstünde kalır (is-form); pencere açılınca dolum ya da dinleme sürer
+      setFormMode(true);
       setPhase('found');
       navigator.vibrate?.([10, 40, 14]);
-      if (!work) later(() => setLeaving(true), OPEN_DELAY);
       later(() => {
         navigate(url);
-        if (!work) return later(close, 260);
         later(() => {
           if (!pending.current) return;
           pending.current = null;
@@ -303,7 +305,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         }, OPEN_TIMEOUT);
       }, OPEN_DELAY + 180);
     },
-    [close, later, navigate, stop],
+    [later, navigate, stop],
   );
 
   const launchProduct = useCallback(
@@ -382,9 +384,24 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         later(
           () => {
             target.save();
+            setSavingSoon(false);
             setPhase('done');
             setMessage('Kaydediliyor…');
-            later(close, 900);
+            // Başarıda pencere kapanır, panel de onunla kapanır (watchVoiceForm). Pencere açık kalıp
+            // hata gösterirse (eksik fiyat vb.) panel nedenini söyler ve yeniden dinlemeye hazır olur.
+            const started = Date.now();
+            const check = () => {
+              if (getVoiceForm() !== target) return;
+              const { saving, error } = target.status();
+              if (!saving && error) {
+                setPhase('miss');
+                setMessage(`Kaydedilemedi: ${error}`);
+                return;
+              }
+              if (Date.now() - started > 20_000) return close();
+              later(check, 300);
+            };
+            later(check, 400);
           },
           command.changes.length ? 1000 : 0,
         );
@@ -484,9 +501,21 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         }
         if (hits.length === 1) return launchProduct(hits[0].product, productCommand);
         if (hits.length > 1) return askPick(hits, productCommand);
-        setPhase('miss');
-        setMessage(`“${intent.product.ref}” adında bir ürün bulamadım.`);
-        return;
+        // "sıcak içeceklerin adını … yap": ürün değil kategori olabilir
+        const groupHits = groupsPage ? matchProducts([intent.product.ref], groups.map(asSearchable)).filter((h) => h.full) : [];
+        if (groupHits[0] && (groupHits.length === 1 || groupHits[0].chars > groupHits[1].chars))
+          return launchGroup(groups.find((g) => g.id === groupHits[0].product.id)!, productCommand);
+        if (!intent.product.ref.trim()) {
+          setPhase('miss');
+          setMessage('Hangi kayıt? Örneğin “lattenin fiyatını 120 yap” deyin.');
+          return;
+        }
+        // "ürünleri göster" gibi sayfa komutları aşağıda; hiçbiri değilse bulunamadı
+        if (!matchPage(alternatives, pages)) {
+          setPhase('miss');
+          setMessage(`“${intent.product.ref}” adında bir ürün ya da kategori bulamadım.`);
+          return;
+        }
       }
 
       // 4) Yalnız açma: sayfa mı ürün mü?
@@ -517,8 +546,9 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
       if (!Ctor) return;
       stop();
       quiet.current = mode === 'pick' || mode === 'more';
+      soft.current = mode === 'soft';
       setSavingSoon(false);
-      if (mode === 'form') {
+      if (mode === 'form' || mode === 'soft') {
         const target = getVoiceForm();
         if (!target) return;
         clearTimers();
@@ -579,6 +609,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         heard.current = true;
         // Liste/pencere devamında susmak paneli kapatmaz; dokunarak devam edilebilir.
         if (quiet.current && e.error === 'no-speech') return;
+        if (soft.current && e.error === 'no-speech') return close();
         setPhase('error');
         setMessage(ERRORS[e.error] || 'Ses tanıma şu an çalışmadı.');
       };
@@ -587,13 +618,14 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         rec.current = null;
         setPickOn(false);
         if (quiet.current) return;
+        if (soft.current && !heard.current) return close();
         if (!heard.current) {
           setPhase('miss');
           setMessage('Sesinizi duyamadım.');
         }
       };
       rec.current = r;
-      if (mode === 'command' || mode === 'form') {
+      if (mode === 'command' || mode === 'form' || mode === 'soft') {
         setText('');
         setMessage('');
         setPhase('listening');
@@ -609,7 +641,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         setMessage('Ses tanıma başlatılamadı.');
       }
     },
-    [Ctor, groupsPage, handle, productsPage, stop],
+    [Ctor, close, groupsPage, handle, productsPage, stop],
   );
   listenRef.current = listen;
 
@@ -646,7 +678,8 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         // Pencerenin açılış hareketi bitsin; alanlar ondan sonra sırayla dolsun
         later(() => {
           setHost(target.host?.() || null);
-          applyCommand(target, waiting.command);
+          if (hasWork(waiting.command)) applyCommand(target, waiting.command);
+          else listenRef.current('soft');
         }, 420);
       }),
     [applyCommand, close, later],
@@ -697,7 +730,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
 
   const panel = phase !== 'idle' && (
     <section
-      className={`vnav-panel is-${phase}${leaving ? ' is-leaving' : ''}${pickOn ? ' is-hearing' : ''}${formMode ? ' is-form' : ''}`}
+      className={`vnav-panel is-${phase}${pickOn ? ' is-hearing' : ''}${formMode ? ' is-form' : ''}`}
       role="dialog"
       aria-label="Sesli komut"
       aria-live="polite"

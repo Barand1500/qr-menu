@@ -7,7 +7,7 @@
  * Hangi kaydın kastedildiğine (adın gerçekten bir ürün/kategori olup olmadığına) çağıran karar verir.
  */
 import { normalizeSpeech } from './voiceNav';
-import { fieldOf, titleCase } from './voiceForm';
+import { commandIndex, titleCase } from './voiceForm';
 
 export type EntityKind = 'product' | 'group';
 export type Intent = {
@@ -15,7 +15,7 @@ export type Intent = {
   create?: { kind: EntityKind; name: string; openExisting: boolean; rest: string };
   /** "X kategorisini/kategorisinin …": X bir kategoriyse o açılır */
   group?: { ref: string; rest: string };
-  /** Ürün varsayımı: ilk alan sözcüğünden önceki kısım ürün adı, sonrası komut */
+  /** Ürün varsayımı: komutun başladığı sözcükten önceki kısım ürün adı, sonrası komut (ad boş olabilir) */
   product: { ref: string; rest: string };
 };
 
@@ -68,7 +68,8 @@ export function parseIntent(text: string): Intent {
   const g = norm.findIndex((w, i) => i > 0 && /^kategori(si|sini|sinin|nin|yi|ye|ya)?$/.test(w));
   if (g > 0) intent.group = { ref: join(0, g), rest: join(g + 1) };
 
-  const k = norm.findIndex((w) => fieldOf(w) !== null);
-  if (k > 0) intent.product = { ref: join(0, k), rest: join(k) };
+  // "latteyi gizle", "latteyi 25 lira yap" de komut sayılır (alan sözcüğü olmadan)
+  const k = commandIndex(text);
+  if (k >= 0) intent.product = { ref: join(0, k), rest: join(k) };
   return intent;
 }

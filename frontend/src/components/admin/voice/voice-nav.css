@@ -85,14 +85,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   animation: vnav-in 0.32s cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
-  transition:
-    opacity 0.18s ease-in,
-    transform 0.22s cubic-bezier(0.5, 0, 0.75, 0);
-}
-/* Ürün açılırken panel yukarı, pencerenin geleceği yere doğru süzülür */
-.vnav-panel.is-leaving {
-  opacity: 0;
-  transform: translateY(-36px) scale(1.04);
 }
 .vnav-panel__head {
   display: flex;

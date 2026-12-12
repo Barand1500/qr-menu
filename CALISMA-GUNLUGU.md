@@ -1733,3 +1733,18 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Dosyalar: yeni `lib/voiceIntent.ts` (cümleyi "hangi kayıt" + "ne yapılacak" diye ayırır); `lib/voiceForm.ts` (hedef türü/host, değişiklik özeti; "kategorinin" iyelik eki alan sayılmaz); `lib/voiceNav.ts` (kullanılmayan `isNewProduct` kaldırıldı); `VoiceNav.tsx`, `voice-nav.css`, `ProductModal.tsx`, `GroupModal.tsx`, `GroupsPage.tsx`.
 - Doğrulama: tsc, vite build; cümle ayrıştırma 16 örnek; Playwright (sahte tanıyıcı, 375px): "lattenin adını barna yap" → pencere Barna, "kaydet" → PUT adı Barna; "baran adlı ürün aç fiyatını 20 tl yap kategorisini kahvaltılar yap" → yeni form Baran/Kahvaltılar/20; "kahvaltılar kategorisinin adını sabah kahvaltısı yap ve kaydet" → PUT /groups/1 "Sabah Kahvaltısı", panel pencere içinde; "yeni kategori ekle adını tatlılar yap" → Tatlılar; kategori penceresindeki mikrofonla "menüde gizle"; "kahvaltılar kategorisini aç". Önceki üç aşamanın testleri yeniden geçti. Gerçek mikrofon ve fiziksel telefonda denenmedi.
 - Bekleyen: diğer sayfalar (vitrin, iletişim kartı, ayarlar…) sesle doldurma — kullanıcıyla sırası konuşulacak.
+
+## 2026-12-12 — Sesli komut denetimi: eksikler giderildi
+- Denetim (sahte tanıyıcı + cümle sınamaları) bulguları ve düzeltmeler:
+  - Duraklama: Chrome kısa bir susmada dinlemeyi bitirir; "latteyi aç … fiyatını 30 yap" ikinci yarıyı kaybediyordu. Artık sesle açılan pencerede panel kısa süre dinlemeye devam eder; söylenirse uygular, susulursa kendiliğinden kapanır (pencere açık kalır).
+  - Alan sözcüğü olmadan komutlar çalışmıyordu: "latteyi gizle", "latteyi menüden kaldır / menüye ekle", "latteyi 25 lira yap", "₺25", "25tl", "yirmi beş lira yap ve kaydet" artık anlaşılıyor.
+  - "25 lira 50 kuruş" → 25,50 (önce 25 oluyordu).
+  - Yeni komut: "öne çıkar / önerilen yap / önerilenden çıkar" (ürünün yıldızı).
+  - "sıcak içeceklerin adını … yap" ("kategorisi" demeden): ürün bulunamazsa kategori aranır.
+  - Kaydet hatası sessiz kalıyordu (panel "Kaydediliyor…" deyip kapanıyordu). Artık pencere hata verirse panelde "Kaydedilemedi: Geçerli bir fiyat yazın." görünür ve yeniden dinlemeye hazır olur. Pencereler sesli komuta kayıt/hata durumunu bildirir (`status`).
+  - Yalnız "kaydet" (açık pencere yokken) → "Hangi kayıt? …" yönlendirmesi; "ürünleri göster" yine sayfayı açar.
+  - Adlarda "ve/ile" küçük kalır ("Latte ve Süt").
+  - Kullanılmayan `is-leaving` hareketi ve `fieldLabel` kaldırıldı.
+- Dosyalar: `lib/voiceForm.ts`, `lib/voiceIntent.ts`, `components/admin/voice/VoiceNav.tsx`, `voice-nav.css`, `components/ProductModal.tsx`, `components/GroupModal.tsx`.
+- Doğrulama: tsc, vite build; cümle sınamaları (29 + 20 örnek); Playwright (375px): duraklamalı açma+fiyat, susunca panel kapanır/pencere kalır, "latteyi gizle", "latteyi 25 lira 50 kuruş yap ve öne çıkar" (fiyat 25,50, yıldız açık), fiyatsız yeni ürün kaydında panelde hata, kategori geri dönüşü, "ürünleri göster", yalnız "kaydet"; önceki tüm ses testleri yeniden geçti (2. aşama testi yeni dinleme davranışına göre güncellendi). Gerçek mikrofon ve fiziksel telefonda denenmedi.
+- Bilinen sınırlar: yabancı adların okunuşu çok farklıysa ("cheesecake" ↔ "çizkeyk") eşleşmeyebilir; sesli komut ürün ve kategori pencereleriyle sınırlı.

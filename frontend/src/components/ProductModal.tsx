@@ -36,6 +36,7 @@ import {
   requestVoiceListen,
   setVoiceForm,
   voiceSupported,
+  switchText,
   type AppliedChange,
   type FormChange,
 } from '@/lib/voiceForm';
@@ -344,8 +345,8 @@ export default function ProductModal({
   // Sesli komut (telefon): pencere açıkken alanlar sesle doldurulabilir. Güncel form ve
   // işlevler ref'te tutulur; kayıt yalnızca açılışta yapılır.
   const voice = useRef<{ apply: (changes: FormChange[]) => AppliedChange[] } | null>(null);
-  const latest = useRef({ form, groups, onSave, saving });
-  latest.current = { form, groups, onSave, saving };
+  const latest = useRef({ form, groups, onSave, saving, error });
+  latest.current = { form, groups, onSave, saving, error };
   const shellRef = useRef<HTMLDivElement>(null);
   const [canVoice] = useState(voiceSupported);
   useEffect(() => {
@@ -356,6 +357,7 @@ export default function ProductModal({
       groups: () => latest.current.groups,
       apply: (changes) => voice.current?.apply(changes) || [],
       save: () => !latest.current.saving && latest.current.onSave(),
+      status: () => ({ saving: Boolean(latest.current.saving), error: latest.current.error || '' }),
     });
     return () => setVoiceForm(null);
   }, [open, canVoice]);
@@ -481,11 +483,10 @@ export default function ProductModal({
           applied.push({ field: 'description', label: 'Açıklama', value: change.value });
         } else if (change.field === 'visible') {
           next = { ...next, isActive: change.value };
-          applied.push({
-            field: 'visible',
-            label: 'Menüde',
-            value: change.value ? 'Gösteriliyor' : 'Gizli',
-          });
+          applied.push({ field: 'visible', label: 'Menüde', value: switchText('visible', change.value) });
+        } else if (change.field === 'recommended') {
+          next = { ...next, isRecommended: change.value };
+          applied.push({ field: 'recommended', label: 'Önerilen', value: switchText('recommended', change.value) });
         }
       }
       // Ad alanı odaktaysa öneri listesi açılıp formu örter; sesle doldururken odak bırakılır

@@ -6,11 +6,13 @@
  */
 import { matchProducts, normalizeSpeech, type VoiceProduct } from './voiceNav';
 
-export type FormField = 'name' | 'price' | 'description' | 'group' | 'visible';
+export type FormField = 'name' | 'price' | 'description' | 'group' | 'visible' | 'recommended';
+/** Değeri alan sözcüğünden sonra söylenenler ("adını … yap") */
+type KeyedField = 'name' | 'price' | 'description' | 'group';
 export type FormChange =
   | { field: 'name' | 'price' | 'description'; value: string }
   | { field: 'group'; value: string; id: number }
-  | { field: 'visible'; value: boolean };
+  | { field: 'visible' | 'recommended'; value: boolean };
 export type FormCommand = { changes: FormChange[]; save: boolean };
 /** Uygulanan (ya da kilitli olduğu için uygulanamayan) değişikliğin panelde görünen özeti */
 export type AppliedChange = { field: FormField; label: string; value: string; locked?: boolean };
@@ -25,6 +27,8 @@ export type VoiceFormTarget = {
   groups: () => { id: number; name: string }[];
   apply: (changes: FormChange[]) => AppliedChange[];
   save: () => void;
+  /** Kayıt sürüyor mu, pencerede hata var mı: "kaydet" sonrası panel sonucu buna bakarak söyler */
+  status: () => { saving: boolean; error: string };
 };
 
 /* ───────────── Hedef kaydı ───────────── */
@@ -79,6 +83,8 @@ export function parsePrice(words: string[]): string {
     const [whole, frac] = raw.split(',');
     const rest = normalizeSpeech(joined.slice((digits.index || 0) + digits[0].length));
     if (!frac && / ?bucuk/.test(` ${rest}`)) return `${whole},50`;
+    const cents = rest.match(/(\d{1,2}) kurus/);
+    if (!frac && cents) return `${whole},${cents[1].padStart(2, '0')}`;
     return frac ? `${whole},${frac.padEnd(2, '0').slice(0, 2)}` : whole;
   }
   let total = 0;
@@ -104,7 +110,7 @@ export function parsePrice(words: string[]): string {
 /* ───────────── Komut çözümleme ───────────── */
 
 /** Sözcük hangi alanı başlatıyor? ("adını", "fiyatı", "açıklamasını", "kategorisini") */
-export function fieldOf(word: string): Exclude<FormField, 'visible'> | null {
+export function fieldOf(word: string): KeyedField | null {
   if (/^(ad|adi|adini|adina|isim|ismi|ismini|isimi|isimini)$/.test(word)) return 'name';
   if (word.startsWith('fiyat')) return 'price';
   if (word.startsWith('aciklama')) return 'description';
@@ -116,15 +122,65 @@ const TAIL = new Set([
   'ayarla', 'olacak', 'sec', 'al', 've', 'de', 'da', 'ile', 'lutfen',
 ]);
 const LEAD = new Set(['de', 'da', 've', 'olarak', 'yeni']);
-const PRICE_NOISE = new Set(['lira', 'tl', 'turk', 'kurus']);
+/** Fiyat değerinin sonunda atılan para birimi sözcükleri ("kuruş" kalır: "25 lira 50 kuruş") */
+const PRICE_TAIL = new Set(['lira', 'tl', 'turk']);
 const isSave = (w: string) => w.startsWith('kaydet');
-const visibility = (w: string): boolean | null =>
-  /^gizle/.test(w) ? false : /^(goster|yayinla|gorunur)/.test(w) ? true : null;
+const isNumberWord = (w: string) => /\d/.test(w) || w in UNITS || w in TENS || /^(yuz|bin|bucuk|virgul)$/.test(w);
+const MONEY = /^(lira|tl|\d+tl)$/;
 
+/**
+ * Alan sözcüğü olmadan söylenen kısa komut: "gizle", "menüden kaldır", "öne çıkar", "kaydet".
+ * size: komutun kaç sözcük olduğu.
+ */
+function controlAt(norm: string[], i: number): { change?: FormChange; save?: boolean; size: number } | null {
+  const w = norm[i];
+  const next = norm[i + 1] || '';
+  if (isSave(w)) return { save: true, size: 1 };
+  if (/^gizle/.test(w)) return { change: { field: 'visible', value: false }, size: 1 };
+  if (/^(goster|yayinla|gorunur)/.test(w)) return { change: { field: 'visible', value: true }, size: 1 };
+  if (w.startsWith('menuden') && /^(kaldir|cikar)/.test(next)) return { change: { field: 'visible', value: false }, size: 2 };
+  if ((w.startsWith('menuye') || w.startsWith('yayina')) && /^(ekle|al|koy)/.test(next))
+    return { change: { field: 'visible', value: true }, size: 2 };
+  if (/^(onerilenden|oneriden)/.test(w)) return { change: { field: 'recommended', value: false }, size: /^(kaldir|cikar)/.test(next) ? 2 : 1 };
+  if (/^(oner|onerilen|onerili)$/.test(w)) return { change: { field: 'recommended', value: true }, size: 1 };
+  if (w === 'one' && /^cikar/.test(next)) return { change: { field: 'recommended', value: true }, size: 2 };
+  return null;
+}
+
+/** "25 lira", "yirmi beş tl", "₺30", "30 yap": alan sözcüğü olmadan söylenen fiyat (sözcük aralığı). */
+function moneySpan(words: string[], norm: string[]): { from: number; to: number } | null {
+  for (let i = 0; i < norm.length; i++) {
+    const unit = MONEY.test(norm[i]) || words[i].includes('₺');
+    if (!unit && !/^(yap|olsun)$/.test(norm[i])) continue;
+    let from = i;
+    while (from > 0 && isNumberWord(norm[from - 1])) from--;
+    // "25tl" / "₺25" tek sözcükte; yoksa önünde sayı olmalı
+    const ownNumber = unit && /\d/.test(words[i]);
+    if (from === i && !ownNumber) continue;
+    let to = unit ? i + 1 : i;
+    // "25 lira 50 kuruş"
+    if (unit && /\d/.test(norm[to] || '') && /^kurus/.test(norm[to + 1] || '')) to += 2;
+    return { from, to };
+  }
+  return null;
+}
+
+/** Cümlede komutun başladığı sözcük (öncesi kayıt adıdır): alan sözcüğü, fiyat ya da kısa komut. -1: yok */
+export function commandIndex(text: string): number {
+  const words = text.split(/\s+/).filter(Boolean);
+  const norm = words.map((w) => normalizeSpeech(w).replace(/\s+/g, ''));
+  const money = moneySpan(words, norm);
+  for (let i = 0; i < norm.length; i++) {
+    if (fieldOf(norm[i]) || controlAt(norm, i) || money?.from === i) return i;
+  }
+  return -1;
+}
+
+const MINOR = new Set(['ve', 'ile', 'de', 'da']);
 export function titleCase(words: string[]): string {
   return words
     .map((w) => w.toLocaleLowerCase('tr'))
-    .map((w) => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1))
+    .map((w, i) => (i > 0 && MINOR.has(w) ? w : w.charAt(0).toLocaleUpperCase('tr') + w.slice(1)))
     .join(' ');
 }
 function sentenceCase(words: string[]): string {
@@ -139,7 +195,7 @@ function sentenceCase(words: string[]): string {
 export function parseFormCommand(text: string, groups: { id: number; name: string }[]): FormCommand {
   const words = text.split(/\s+/).filter(Boolean);
   const norm = words.map((w) => normalizeSpeech(w).replace(/\s+/g, ''));
-  const starts: { at: number; field: Exclude<FormField, 'visible'> }[] = [];
+  const starts: { at: number; field: KeyedField }[] = [];
   norm.forEach((w, at) => {
     const field = fieldOf(w);
     if (field) starts.push({ at, field });
@@ -153,7 +209,7 @@ export function parseFormCommand(text: string, groups: { id: number; name: strin
     let from = s.at + 1;
     let to = end;
     // Değerin sonunda kalan komutlar ("… yap ve kaydet") değerden ayrılır
-    while (to > from && (TAIL.has(norm[to - 1]) || isSave(norm[to - 1]) || (s.field === 'price' && PRICE_NOISE.has(norm[to - 1])))) to--;
+    while (to > from && (TAIL.has(norm[to - 1]) || isSave(norm[to - 1]) || (s.field === 'price' && PRICE_TAIL.has(norm[to - 1])))) to--;
     while (from < to && LEAD.has(norm[from])) from++;
     for (let i = from; i < to; i++) used.add(i);
     const value = words.slice(from, to);
@@ -161,7 +217,7 @@ export function parseFormCommand(text: string, groups: { id: number; name: strin
     if (s.field === 'name') command.changes.push({ field: 'name', value: titleCase(value) });
     else if (s.field === 'description') command.changes.push({ field: 'description', value: sentenceCase(value) });
     else if (s.field === 'price') {
-      const price = parsePrice(value.filter((_, i) => !PRICE_NOISE.has(norm[from + i])));
+      const price = parsePrice(value);
       if (price) command.changes.push({ field: 'price', value: price });
     } else {
       const list = groups.map((g) => ({ id: g.id, name: g.name }) as VoiceProduct);
@@ -170,15 +226,27 @@ export function parseFormCommand(text: string, groups: { id: number; name: strin
     }
   });
 
-  norm.forEach((w, i) => {
-    if (used.has(i)) return;
-    if (isSave(w)) command.save = true;
-    else {
-      const visible = visibility(w);
-      if (visible !== null && !command.changes.some((c) => c.field === 'visible'))
-        command.changes.push({ field: 'visible', value: visible });
+  // Alan sözcüğü olmadan fiyat: "latteyi 25 lira yap", pencerede "30 yap"
+  if (!starts.some((s) => s.field === 'price')) {
+    const money = moneySpan(words, norm);
+    if (money && ![...Array(money.to - money.from).keys()].some((k) => used.has(money.from + k))) {
+      const price = parsePrice(words.slice(money.from, money.to));
+      if (price) {
+        command.changes.push({ field: 'price', value: price });
+        for (let k = money.from; k < money.to; k++) used.add(k);
+      }
     }
-  });
+  }
+
+  for (let i = 0; i < norm.length; i++) {
+    if (used.has(i)) continue;
+    const control = controlAt(norm, i);
+    if (!control) continue;
+    if (control.save) command.save = true;
+    const change = control.change;
+    if (change && !command.changes.some((c) => c.field === change.field)) command.changes.push(change);
+    i += control.size - 1;
+  }
   return command;
 }
 
@@ -188,15 +256,18 @@ const LABELS: Record<FormField, string> = {
   description: 'Açıklama',
   group: 'Kategori',
   visible: 'Menüde',
+  recommended: 'Önerilen',
 };
+/** Açık/kapalı değişikliklerin panelde okunan değeri */
+export function switchText(field: 'visible' | 'recommended', on: boolean): string {
+  if (field === 'visible') return on ? 'Gösteriliyor' : 'Gizli';
+  return on ? 'Öne çıkarıldı' : 'Öne çıkarılmadı';
+}
 /** Henüz uygulanmamış değişikliklerin panelde "sırada" diye görünen özeti */
 export function describeChanges(changes: FormChange[]): AppliedChange[] {
   return changes.map((c) => ({
     field: c.field,
     label: LABELS[c.field],
-    value: c.field === 'visible' ? (c.value ? 'Gösteriliyor' : 'Gizli') : c.value,
+    value: typeof c.value === 'boolean' ? switchText(c.field as 'visible' | 'recommended', c.value) : c.value,
   }));
-}
-export function fieldLabel(field: FormField): string {
-  return LABELS[field];
 }

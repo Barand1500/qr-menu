@@ -8,6 +8,7 @@ import {
   requestVoiceListen,
   setVoiceForm,
   voiceSupported,
+  switchText,
   type AppliedChange,
 } from '@/lib/voiceForm';
 
@@ -75,8 +76,8 @@ export default function GroupModal({
   // Sesli komut (telefon): "adını tatlılar yap", "menüde gizle", "kaydet". Kategori penceresi
   // tarayıcının üst katmanında açıldığından panel pencerenin içine çizilir (host).
   const [canVoice] = useState(voiceSupported);
-  const latest = useRef({ form, onFormChange, onSave, saving });
-  latest.current = { form, onFormChange, onSave, saving };
+  const latest = useRef({ form, onFormChange, onSave, saving, error });
+  latest.current = { form, onFormChange, onSave, saving, error };
   useEffect(() => {
     if (!open || !canVoice) return;
     setVoiceForm({
@@ -93,7 +94,7 @@ export default function GroupModal({
             applied.push({ field: 'name', label: 'Ad', value: change.value });
           } else if (change.field === 'visible') {
             next = { ...next, isActive: change.value };
-            applied.push({ field: 'visible', label: 'Menüde', value: change.value ? 'Gösteriliyor' : 'Gizli' });
+            applied.push({ field: 'visible', label: 'Menüde', value: switchText('visible', change.value) });
           }
         }
         if (!applied.length) return applied;
@@ -115,6 +116,7 @@ export default function GroupModal({
         return applied;
       },
       save: () => !latest.current.saving && latest.current.onSave(),
+      status: () => ({ saving: Boolean(latest.current.saving), error: latest.current.error || '' }),
     });
     return () => setVoiceForm(null);
   }, [open, canVoice]);
