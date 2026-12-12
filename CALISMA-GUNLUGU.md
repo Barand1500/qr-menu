@@ -1748,3 +1748,13 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Dosyalar: `lib/voiceForm.ts`, `lib/voiceIntent.ts`, `components/admin/voice/VoiceNav.tsx`, `voice-nav.css`, `components/ProductModal.tsx`, `components/GroupModal.tsx`.
 - Doğrulama: tsc, vite build; cümle sınamaları (29 + 20 örnek); Playwright (375px): duraklamalı açma+fiyat, susunca panel kapanır/pencere kalır, "latteyi gizle", "latteyi 25 lira 50 kuruş yap ve öne çıkar" (fiyat 25,50, yıldız açık), fiyatsız yeni ürün kaydında panelde hata, kategori geri dönüşü, "ürünleri göster", yalnız "kaydet"; önceki tüm ses testleri yeniden geçti (2. aşama testi yeni dinleme davranışına göre güncellendi). Gerçek mikrofon ve fiziksel telefonda denenmedi.
 - Bilinen sınırlar: yabancı adların okunuşu çok farklıysa ("cheesecake" ↔ "çizkeyk") eşleşmeyebilir; sesli komut ürün ve kategori pencereleriyle sınırlı.
+
+## 2026-12-12 — Sesli komut: hazırlanma süresi ve kalori
+- Yeni söyleyişler (ana mikrofondan tek cümlede ya da ürün penceresindeki mikrofonla):
+  - Süre: "hazırlanma süresini 10 dakika yap", "hazırlık süresi 15 dk", "süresi on beş dakika olsun", "pişme süresi 12 dakika", "10 dakika".
+  - Kalori: "kalorisini 250 yap", "250 kalori", "kalori iki yüz elli".
+  - Birlikte: "lattenin hazırlanma süresini 10 dakika yap 250 kalori", "fiyatını 20 yap hazırlanma süresi 10 dakika kalorisi 300 kaydet".
+- Sayı, alan sözcüğünden önce de söylenebilir ("250 kalori"); bu sayılar önceki alanın değerine karışmaz. Değer tam sayıya çevrilir.
+- Panelde "Hazırlanma 10 dk", "Kalori 250 kcal" satırları (saat ve alev simgeleri); pencerede alanlar parlar. Dolan alan artık pencerenin ortasına kaydırılır (alttaki panel örtmesin). Pencere ipuçlarına "Süresi 10 dakika", "250 kalori" eklendi.
+- Dosyalar: `lib/voiceForm.ts`, `components/admin/voice/VoiceNav.tsx`, `components/ProductModal.tsx`.
+- Doğrulama: tsc, vite build; cümle sınamaları 14 yeni + önceki 20 örnek; Playwright (375px): tek cümleyle 10 dk / 250 kcal ve "kaydet" → PUT prepTimeMinutes 10, calories 250; pencere mikrofonuyla "süresi on beş dakika olsun kalorisi iki yüz elli" → 15 / 250; önceki tüm ses testleri yeniden geçti. Gerçek mikrofon ve fiziksel telefonda denenmedi.

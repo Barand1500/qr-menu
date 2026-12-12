@@ -2,15 +2,16 @@
  * Sesli komut (3. aşama): açık ürün penceresindeki alanları sesle doldurma.
  * Pencere kendini hedef olarak kaydeder; sesli komut paneli söyleneni çözümleyip hedefe uygular.
  *   "adını latte max yap fiyatını 120 yap" → { name: 'Latte Max', price: '120' }
- *   "kaydet" · "menüde gizle" (vazgeçme sözleri yalnız paneli kapatır, pencereye dokunmaz)
+ *   "hazırlanma süresini 10 dakika yap" · "250 kalori" · "kaydet" · "menüde gizle"
+ *   (vazgeçme sözleri yalnız paneli kapatır, pencereye dokunmaz)
  */
 import { matchProducts, normalizeSpeech, type VoiceProduct } from './voiceNav';
 
-export type FormField = 'name' | 'price' | 'description' | 'group' | 'visible' | 'recommended';
-/** Değeri alan sözcüğünden sonra söylenenler ("adını … yap") */
-type KeyedField = 'name' | 'price' | 'description' | 'group';
+export type FormField = 'name' | 'price' | 'description' | 'group' | 'prep' | 'calories' | 'visible' | 'recommended';
+/** Değeri alan sözcüğünden sonra (sayılarda önce de olabilir: "250 kalori") söylenenler */
+type KeyedField = 'name' | 'price' | 'description' | 'group' | 'prep' | 'calories';
 export type FormChange =
-  | { field: 'name' | 'price' | 'description'; value: string }
+  | { field: 'name' | 'price' | 'description' | 'prep' | 'calories'; value: string }
   | { field: 'group'; value: string; id: number }
   | { field: 'visible' | 'recommended'; value: boolean };
 export type FormCommand = { changes: FormChange[]; save: boolean };
@@ -115,6 +116,9 @@ export function fieldOf(word: string): KeyedField | null {
   if (word.startsWith('fiyat')) return 'price';
   if (word.startsWith('aciklama')) return 'description';
   if ((word.startsWith('kategori') && !word.endsWith('nin')) || /^(grup|grubu|grubunu|grubuna)$/.test(word)) return 'group';
+  // "hazırlanma süresini 10 dakika yap", "hazırlık süresi", "süresi 10 dk", "10 dakika"
+  if (/^(hazirlanma|hazirlik|pisme|sure|suresi|suresini|dakika|dakikada|dk)$/.test(word)) return 'prep';
+  if (/^(kalori|kalorisi|kalorisini|kcal|kkal)$/.test(word)) return 'calories';
   return null;
 }
 const TAIL = new Set([
@@ -171,9 +175,22 @@ export function commandIndex(text: string): number {
   const norm = words.map((w) => normalizeSpeech(w).replace(/\s+/g, ''));
   const money = moneySpan(words, norm);
   for (let i = 0; i < norm.length; i++) {
-    if (fieldOf(norm[i]) || controlAt(norm, i) || money?.from === i) return i;
+    const field = fieldOf(norm[i]);
+    if (field === 'prep' || field === 'calories') {
+      // "latte 250 kalori": sayı da komuta aittir
+      let back = i;
+      while (back > 0 && isNumberWord(norm[back - 1])) back--;
+      return back;
+    }
+    if (field || controlAt(norm, i) || money?.from === i) return i;
   }
   return -1;
+}
+
+/** "10", "on beş", "250" → tam sayı metni; anlaşılmazsa '' */
+function wholeNumber(words: string[]): string {
+  const value = parsePrice(words);
+  return value ? value.split(',')[0] : '';
 }
 
 const MINOR = new Set(['ve', 'ile', 'de', 'da']);
@@ -201,24 +218,45 @@ export function parseFormCommand(text: string, groups: { id: number; name: strin
     if (field) starts.push({ at, field });
   });
 
+  // Sayı alanında değer önce söylenmiş olabilir ("250 kalori", "10 dakika"): o sayılar alanın
+  // kendisine ayrılır, önceki alanın değerine karışmaz.
+  const lead = starts.map((s, k) => {
+    if (s.field !== 'prep' && s.field !== 'calories') return s.at;
+    // Hemen önünde sayı varsa birim gibi kullanılmıştır ("10 dakika"); yoksa değer sonra gelir
+    if (s.at === 0 || !isNumberWord(norm[s.at - 1])) return s.at;
+    const floor = k > 0 ? starts[k - 1].at + 1 : 0;
+    let back = s.at;
+    while (back > floor && isNumberWord(norm[back - 1])) back--;
+    return back;
+  });
+
   const command: FormCommand = { changes: [], save: false };
   const used = new Set<number>();
   starts.forEach((s, k) => {
     used.add(s.at);
-    const end = k + 1 < starts.length ? starts[k + 1].at : words.length;
+    const end = k + 1 < starts.length ? lead[k + 1] : words.length;
     let from = s.at + 1;
     let to = end;
-    // Değerin sonunda kalan komutlar ("… yap ve kaydet") değerden ayrılır
-    while (to > from && (TAIL.has(norm[to - 1]) || isSave(norm[to - 1]) || (s.field === 'price' && PRICE_TAIL.has(norm[to - 1])))) to--;
-    while (from < to && LEAD.has(norm[from])) from++;
-    for (let i = from; i < to; i++) used.add(i);
+    if (lead[k] < s.at) {
+      from = lead[k];
+      to = s.at;
+    } else {
+      // Değerin sonunda kalan komutlar ("… yap ve kaydet") değerden ayrılır
+      while (to > from && (TAIL.has(norm[to - 1]) || isSave(norm[to - 1]) || (s.field === 'price' && PRICE_TAIL.has(norm[to - 1])))) to--;
+      while (from < to && LEAD.has(norm[from])) from++;
+    }
     const value = words.slice(from, to);
+    if (command.changes.some((c) => c.field === s.field)) return;
+    for (let i = from; i < to; i++) used.add(i);
     if (!value.length) return;
     if (s.field === 'name') command.changes.push({ field: 'name', value: titleCase(value) });
     else if (s.field === 'description') command.changes.push({ field: 'description', value: sentenceCase(value) });
     else if (s.field === 'price') {
       const price = parsePrice(value);
       if (price) command.changes.push({ field: 'price', value: price });
+    } else if (s.field === 'prep' || s.field === 'calories') {
+      const number = wholeNumber(value);
+      if (number) command.changes.push({ field: s.field, value: number });
     } else {
       const list = groups.map((g) => ({ id: g.id, name: g.name }) as VoiceProduct);
       const hit = matchProducts([value.join(' ')], list)[0];
@@ -255,6 +293,8 @@ const LABELS: Record<FormField, string> = {
   price: 'Fiyat',
   description: 'Açıklama',
   group: 'Kategori',
+  prep: 'Hazırlanma',
+  calories: 'Kalori',
   visible: 'Menüde',
   recommended: 'Önerilen',
 };
@@ -263,11 +303,19 @@ export function switchText(field: 'visible' | 'recommended', on: boolean): strin
   if (field === 'visible') return on ? 'Gösteriliyor' : 'Gizli';
   return on ? 'Öne çıkarıldı' : 'Öne çıkarılmadı';
 }
+/** Değişikliğin panelde okunan değeri: "10 dk", "250 kcal", "Gizli" … */
+export function changeText(c: FormChange): string {
+  const value = c.value;
+  if (typeof value === 'boolean') return switchText(c.field === 'visible' ? 'visible' : 'recommended', value);
+  if (c.field === 'prep') return `${value} dk`;
+  if (c.field === 'calories') return `${value} kcal`;
+  return value;
+}
 /** Henüz uygulanmamış değişikliklerin panelde "sırada" diye görünen özeti */
 export function describeChanges(changes: FormChange[]): AppliedChange[] {
   return changes.map((c) => ({
     field: c.field,
     label: LABELS[c.field],
-    value: typeof c.value === 'boolean' ? switchText(c.field as 'visible' | 'recommended', c.value) : c.value,
+    value: changeText(c),
   }));
 }

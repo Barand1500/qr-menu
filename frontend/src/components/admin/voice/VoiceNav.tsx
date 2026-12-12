@@ -14,7 +14,9 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Flame,
   Star,
+  Timer,
   Type,
   X,
 } from 'lucide-react';
@@ -96,11 +98,13 @@ const FIELD_ICONS: Record<FormField, typeof Type> = {
   price: Banknote,
   group: FolderOpen,
   description: AlignLeft,
+  prep: Timer,
+  calories: Flame,
   visible: Eye,
   recommended: Star,
 };
 const FORM_EXAMPLES: Record<EntityKind, string[]> = {
-  product: ['Adını … yap', 'Fiyatını 120 yap', 'Menüde gizle', 'Öne çıkar', 'Kaydet'],
+  product: ['Fiyatını 120 yap', 'Süresi 10 dakika', '250 kalori', 'Menüde gizle', 'Öne çıkar', 'Kaydet'],
   group: ['Adını … yap', 'Menüde gizle', 'Kaydet'],
 };
 const EMPTY: FormCommand = { changes: [], save: false };

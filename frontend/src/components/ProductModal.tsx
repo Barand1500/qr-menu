@@ -36,6 +36,7 @@ import {
   requestVoiceListen,
   setVoiceForm,
   voiceSupported,
+  changeText,
   switchText,
   type AppliedChange,
   type FormChange,
@@ -484,6 +485,9 @@ export default function ProductModal({
         } else if (change.field === 'visible') {
           next = { ...next, isActive: change.value };
           applied.push({ field: 'visible', label: 'Menüde', value: switchText('visible', change.value) });
+        } else if (change.field === 'prep' || change.field === 'calories') {
+          next = { ...next, [change.field === 'prep' ? 'prepTimeMinutes' : 'calories']: change.value };
+          applied.push({ field: change.field, label: change.field === 'prep' ? 'Hazırlanma' : 'Kalori', value: changeText(change) });
         } else if (change.field === 'recommended') {
           next = { ...next, isRecommended: change.value };
           applied.push({ field: 'recommended', label: 'Önerilen', value: switchText('recommended', change.value) });
@@ -507,6 +511,8 @@ export default function ProductModal({
       price: '.pe-price',
       group: '.pe-combo',
       description: '.pe-description',
+      prep: 'input[aria-label="Hazırlanma (dk.)"]',
+      calories: 'input[aria-label="Kalori (kcal)"]',
     };
     // Alanlar sekme değişiminden sonra çizilir; iki kare bekle
     requestAnimationFrame(() =>
@@ -514,7 +520,8 @@ export default function ProductModal({
         const found = fields
           .map((field) => selectors[field] && shellRef.current?.querySelector<HTMLElement>(selectors[field]))
           .filter((el): el is HTMLElement => Boolean(el));
-        found[0]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        // Ortaya kaydır: alttaki sesli komut paneli alanın üstünü örtmesin
+        found[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         found.forEach((el, i) => {
           el.classList.remove('is-voice-filled');
           el.style.setProperty('--vf-delay', `${i * 120}ms`);
