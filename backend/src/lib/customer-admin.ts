@@ -10,7 +10,7 @@ export type CustomerDiscount = {
 
 export type CustomerDiscountsMap = Record<string, CustomerDiscount>;
 
-export type PointsRewardKind = 'custom' | 'product' | 'group' | 'wallet';
+export type PointsRewardKind = 'custom' | 'product' | 'group' | 'wallet' | 'stamp';
 
 export type PointsRewardRule = {
   id: string;
@@ -26,12 +26,15 @@ export type PointsRewardRule = {
   groupName: string;
   discountPercent: number | null;
   amountValue: number | null;
+  /** Damga kartı: kaç damgada bir hediye (ürün ya da grup siparişi sayılır) */
+  stampGoal: number | null;
 };
 
 export const POINTS_REWARDS_KEY = 'customer_points_rewards';
 
 function asKind(raw: unknown): PointsRewardKind {
-  if (raw === 'product' || raw === 'group' || raw === 'wallet' || raw === 'custom') return raw;
+  if (raw === 'product' || raw === 'group' || raw === 'wallet' || raw === 'custom' || raw === 'stamp')
+    return raw;
   return 'custom';
 }
 
@@ -63,25 +66,27 @@ export function normalizePointsRewards(raw: unknown): PointsRewardRule[] {
     if (!item || typeof item !== 'object') return;
     const row = item as Record<string, unknown>;
     const kind = asKind(row.kind);
-    const pointsCost = Math.round(Number(row.pointsCost));
-    if (!Number.isFinite(pointsCost) || pointsCost <= 0) return;
+    const stamp = kind === 'stamp';
+    // Damga kartı puanla alınmaz: maliyeti 0, yerine hedef damga sayısı.
+    const pointsCost = stamp ? 0 : Math.round(Number(row.pointsCost));
+    if (!stamp && (!Number.isFinite(pointsCost) || pointsCost <= 0)) return;
+    const goalRaw = Math.round(Number(row.stampGoal));
+    const stampGoal = stamp && Number.isFinite(goalRaw) && goalRaw >= 2 ? Math.min(50, goalRaw) : null;
+    if (stamp && !stampGoal) return;
 
-    const productId = kind === 'product' ? asOptionalId(row.productId) : null;
-    const groupId = kind === 'group' ? asOptionalId(row.groupId) : null;
+    const productId = kind === 'product' || stamp ? asOptionalId(row.productId) : null;
+    const groupId = kind === 'group' || (stamp && !productId) ? asOptionalId(row.groupId) : null;
     const discountPercent = kind === 'group' ? asOptionalPercent(row.discountPercent) : null;
     const amountValue = kind === 'wallet' ? asOptionalAmount(row.amountValue) : null;
     const productName =
-      kind === 'product' && typeof row.productName === 'string'
-        ? row.productName.trim().slice(0, 120)
-        : '';
+      productId && typeof row.productName === 'string' ? row.productName.trim().slice(0, 120) : '';
     const groupName =
-      kind === 'group' && typeof row.groupName === 'string'
-        ? row.groupName.trim().slice(0, 120)
-        : '';
+      groupId && typeof row.groupName === 'string' ? row.groupName.trim().slice(0, 120) : '';
 
     if (kind === 'product' && !productId) return;
     if (kind === 'group' && (!groupId || !discountPercent)) return;
     if (kind === 'wallet' && !amountValue) return;
+    if (stamp && !productId && !groupId) return;
 
     let title = typeof row.title === 'string' ? row.title.trim().slice(0, 80) : '';
     if (!title) {
@@ -91,6 +96,10 @@ export function normalizePointsRewards(raw: unknown): PointsRewardRule[] {
           ? `${groupName} %${discountPercent} indirim`
           : `%${discountPercent} grup indirimi`;
       else if (kind === 'wallet') title = `${pointsCost} puan = ${amountValue}₺`;
+      else if (stamp)
+        title = productId
+          ? `${stampGoal} ${productName || 'ürün'} alana 1 ${productName || 'ürün'} bedava`
+          : `${stampGoal} ${groupName || 'ürün'} siparişine 1 hediye`;
       else return;
     }
 
@@ -112,6 +121,7 @@ export function normalizePointsRewards(raw: unknown): PointsRewardRule[] {
       groupName,
       discountPercent,
       amountValue,
+      stampGoal,
     });
   });
   out.sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title, 'tr'));

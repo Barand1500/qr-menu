@@ -13,6 +13,7 @@ import { resolveTableContext, formatTableServiceLabel } from '@/lib/tableContext
 import { notifyTableRequestCreated } from '@/lib/tableRequestNotify';
 import { notifyWaiterCalled } from '@/lib/menuGames';
 import { rememberLastOrder } from '@/lib/tableWelcome';
+import { customerOrderHeaders } from '@/lib/stampCards';
 import { allergenLabel, loadDietaryPrefs } from '@/lib/dietAllergens';
 import { useTableSessionCode } from '@/components/public/TableSessionCodeGate';
 import { presenceVisitorId } from '@/lib/tablePresence';
@@ -99,7 +100,7 @@ export default function SiparisCartSheet({ lang }: { lang: string }) {
           currency: currency ?? null,
         },
       };
-      const post = () => api<TableRequestResponse>(`/api/menu/${hookSlug}/table-request`, { method: 'POST', body: JSON.stringify(body) });
+      const post = () => api<TableRequestResponse>(`/api/menu/${hookSlug}/table-request`, { method: 'POST', body: JSON.stringify(body), headers: customerOrderHeaders() });
 
       let res: TableRequestResponse;
       try {

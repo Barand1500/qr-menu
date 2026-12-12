@@ -36,6 +36,7 @@ import {
 import { issueCustomerQrChallenge } from '@/lib/customerUnlock';
 import { avatarHue } from '@/lib/customerAvatar';
 import { ContactRow, NameRow } from './CustomerContactRow';
+import StampCards from './StampCards';
 import './customer-account.css';
 
 type Tab = 'code' | 'prefs' | 'info' | 'perks';
@@ -583,6 +584,8 @@ export default function MenuCustomerProfileModal({
                     <span>{ui.pointsAvailable}</span>
                   </div>
                 </div>
+
+                <StampCards restaurantId={restaurantId} lang={lang} />
 
                 <div className="ca-pair">
                   <div>

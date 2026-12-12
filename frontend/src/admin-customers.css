@@ -1862,3 +1862,141 @@
     font-size: 16px;
   }
 }
+
+/* ── Damga kartı: ödül penceresi ve müşteri detayı ── */
+.admin-customers__reward-fields > .customer-reward-field--wide {
+  grid-column: 1 / -1;
+}
+.customer-reward-target {
+  display: flex;
+  gap: 8px;
+}
+.customer-reward-target > button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 12px;
+  background: var(--admin-input-bg);
+  color: var(--admin-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.customer-reward-target > button.is-active {
+  border-color: var(--admin-accent-text);
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent-text);
+}
+@media (max-width: 420px) {
+  /* Beş ödül türü dar ekranda sığsın: simge üstte, yazı altta */
+  .admin-customers__reward-kinds > button {
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 2px;
+    font-size: 10.5px;
+  }
+}
+
+.customer-stamps {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.customer-stamps > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.customer-stamps__card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 14px;
+  background: var(--admin-card);
+}
+.customer-stamps__card.is-ready {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px #f59e0b26;
+}
+.customer-stamps__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.customer-stamps__top strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.customer-stamps__top span {
+  flex-shrink: 0;
+  color: var(--admin-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.customer-stamps__card.is-ready .customer-stamps__top span {
+  color: #b45309;
+}
+.customer-stamps__dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.customer-stamps__dots > li {
+  width: 16px;
+  height: 16px;
+  border: 1.5px dashed var(--admin-card-border);
+  border-radius: 50%;
+}
+.customer-stamps__dots > li.is-on {
+  border: 0;
+  background: var(--admin-accent-text);
+}
+.customer-stamps__dots > li:last-child {
+  border-color: #f59e0b;
+}
+.customer-stamps__dots > li:last-child.is-on {
+  background: #f59e0b;
+}
+.customer-stamps__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.customer-stamps__actions > button {
+  display: inline-flex;
+  flex: 1 1 140px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 10px;
+  background: var(--admin-input-bg);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.customer-stamps__actions > button.is-gift:not(:disabled) {
+  border-color: #f59e0b;
+  background: #f59e0b;
+  color: #3b2205;
+}
+.customer-stamps__actions > button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

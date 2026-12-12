@@ -34,6 +34,7 @@ import {
   Hash,
   ArrowLeft,
   ArrowUpRight,
+  Stamp,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader, Spinner } from '@/components/ui';
@@ -78,7 +79,7 @@ type LedgerEntry = {
   createdAt: string;
 };
 
-type PointsRewardKind = 'custom' | 'product' | 'group' | 'wallet';
+type PointsRewardKind = 'custom' | 'product' | 'group' | 'wallet' | 'stamp';
 
 type PointsRewardRule = {
   id: string;
@@ -94,9 +95,19 @@ type PointsRewardRule = {
   groupName: string;
   discountPercent: number | null;
   amountValue: number | null;
+  /** Damga kartı: kaç damgada bir hediye */
+  stampGoal?: number | null;
 };
 
 type RewardOption = { id: number; name: string };
+
+type AdminStampCard = {
+  id: string;
+  targetName: string;
+  goal: number;
+  progress: number;
+  ready: number;
+};
 
 type RewardDraft = {
   kind: PointsRewardKind;
@@ -107,6 +118,8 @@ type RewardDraft = {
   groupId: string;
   discountPercent: string;
   amountValue: string;
+  stampGoal: string;
+  stampTarget: 'product' | 'group';
 };
 
 type DiscountType = 'percent' | 'amount';
@@ -121,6 +134,12 @@ const REWARD_KINDS: {
   { id: 'product', label: 'Ürün', hint: 'Seçili ürün bedava', icon: Package },
   { id: 'group', label: 'Grup', hint: 'Gruba % indirim', icon: Folders },
   { id: 'wallet', label: 'Tutar', hint: 'Puan = ₺ indirim', icon: Wallet },
+  {
+    id: 'stamp',
+    label: 'Damga',
+    hint: 'Her siparişte damga, kart dolunca hediye. Giriş yapan müşterinin siparişi onaylanınca damga kendiliğinden basılır.',
+    icon: Stamp,
+  },
 ];
 
 const REWARD_TEMPLATES: Record<
@@ -181,6 +200,10 @@ const REWARD_TEMPLATES: Record<
       percent: '10',
     },
   ],
+  stamp: [
+    { label: '10 alana 1 bedava', points: '10', title: '', amount: '1', percent: '10' },
+    { label: '5 alana 1 bedava', points: '5', title: '', amount: '1', percent: '10' },
+  ],
   product: [
     {
       label: '100 puan',
@@ -209,6 +232,8 @@ function emptyRewardDraft(kind: PointsRewardKind = 'custom'): RewardDraft {
     groupId: '',
     discountPercent: '10',
     amountValue: '1',
+    stampGoal: '10',
+    stampTarget: 'product',
   };
 }
 
@@ -217,6 +242,14 @@ function rewardKindMeta(kind: PointsRewardKind) {
 }
 
 function rewardCardCopy(rule: PointsRewardRule) {
+  if (rule.kind === 'stamp') {
+    return {
+      headline: rule.productName || rule.groupName || rule.title,
+      detail: rule.productId
+        ? `${rule.stampGoal ?? 0} alana 1 bedava`
+        : `${rule.stampGoal ?? 0} siparişe 1 hediye`,
+    };
+  }
   if (rule.kind === 'product') {
     return {
       headline: rule.productName || rule.title,
@@ -289,6 +322,7 @@ function ledgerKindLabel(kind: string) {
   if (kind === 'payment') return 'Ödeme';
   if (kind === 'discount') return 'İndirim';
   if (kind === 'points') return 'Puan';
+  if (kind === 'stamp') return 'Damga';
   return kind;
 }
 
@@ -411,6 +445,8 @@ export default function CustomersPage() {
   const pageSize = 12;
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<CustomerRow | null>(null);
+  const [stampCards, setStampCards] = useState<AdminStampCard[]>([]);
+  const [stampBusy, setStampBusy] = useState<string | null>(null);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [ledgerPage, setLedgerPage] = useState(1);
   const [ledgerTotal, setLedgerTotal] = useState(0);
@@ -690,6 +726,25 @@ export default function CustomersPage() {
     });
   }
 
+  /** Damga kartı: elle +1 damga ya da hazır hediyeyi kullan; hareket geçmişi de yenilenir. */
+  async function changeStamp(ruleId: string, action: 'add' | 'redeem') {
+    if (selectedId == null || stampBusy) return;
+    setStampBusy(ruleId);
+    try {
+      const res = await api<{ stampCards: AdminStampCard[] }>(`/api/admin/customers/${selectedId}/stamps`, {
+        method: 'POST',
+        body: JSON.stringify({ ruleId, action }),
+      });
+      setStampCards(res.stampCards);
+      setToast(action === 'redeem' ? 'Hediye kullanıldı' : '1 damga eklendi');
+      await openCustomer(selectedId, { keepTab: true, skipAnim: true });
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : 'İşlem yapılamadı', true);
+    } finally {
+      setStampBusy(null);
+    }
+  }
+
   async function openCustomer(
     id: number,
     opts?: { keepTab?: boolean; skipAnim?: boolean; ledgerPage?: number },
@@ -729,11 +784,13 @@ export default function CustomersPage() {
       });
       const res = await api<{
         customer: CustomerRow;
+        stampCards?: AdminStampCard[];
         ledger: LedgerEntry[];
         ledgerPagination?: { page: number; limit: number; total: number };
       }>(`/api/admin/customers/${id}?${qs}`);
       if (token !== animTokenRef.current) return;
       setDetail(res.customer);
+      setStampCards(res.stampCards ?? []);
       setLedger(res.ledger);
       setLedgerTotal(res.ledgerPagination?.total ?? res.ledger.length);
       if (res.ledgerPagination?.page) setLedgerPage(res.ledgerPagination.page);
@@ -1030,6 +1087,8 @@ export default function CustomersPage() {
       discountPercent:
         rule.discountPercent != null ? String(rule.discountPercent) : '10',
       amountValue: rule.amountValue != null ? String(rule.amountValue) : '1',
+      stampGoal: rule.stampGoal != null ? String(rule.stampGoal) : '10',
+      stampTarget: rule.kind === 'stamp' && rule.groupId && !rule.productId ? 'group' : 'product',
     });
     setComposerOpen(true);
   }
@@ -1043,6 +1102,38 @@ export default function CustomersPage() {
 
   function buildRuleFromDraft(): PointsRewardRule | null {
     const kind = rewardDraft.kind;
+    if (kind === 'stamp') {
+      const goal = Math.round(Number(rewardDraft.stampGoal) || 0);
+      if (!(goal >= 2 && goal <= 50)) {
+        setToast('Kaç adette bir hediye? 2 ile 50 arası girin', true);
+        return null;
+      }
+      const byProduct = rewardDraft.stampTarget === 'product';
+      const product = rewardProducts.find((p) => p.id === Number(rewardDraft.productId));
+      const group = rewardGroups.find((g) => g.id === Number(rewardDraft.groupId));
+      if (byProduct ? !product : !group) {
+        setToast(byProduct ? 'Ürün seçin' : 'Grup seçin', true);
+        return null;
+      }
+      return {
+        id: editingRewardId || crypto.randomUUID(),
+        kind,
+        title: byProduct
+          ? `${goal} ${product!.name} alana 1 ${product!.name} bedava`
+          : `${goal} ${group!.name} siparişine 1 hediye`,
+        pointsCost: 0,
+        description: rewardDraft.description.trim(),
+        active: true,
+        sortOrder: rewardRules.length,
+        productId: byProduct ? product!.id : null,
+        productName: byProduct ? product!.name : '',
+        groupId: byProduct ? null : group!.id,
+        groupName: byProduct ? '' : group!.name,
+        discountPercent: null,
+        amountValue: null,
+        stampGoal: goal,
+      };
+    }
     const pointsCost = Math.max(
       0,
       Math.round(Number(rewardDraft.pointsCost) || 0),
@@ -1412,7 +1503,52 @@ export default function CustomersPage() {
                         ))}
                         <p>Yapmak istediğiniz işlemi seçin.</p>
                       </div>
-                    ) : (
+                    ) : null}
+                    {!operation && stampCards.length ? (
+                      <section className="customer-stamps" aria-label="Damga kartları">
+                        <h3>
+                          <Stamp className="w-4 h-4" /> Damga kartları
+                        </h3>
+                        {stampCards.map((card) => {
+                          const filled = card.ready > 0 ? card.goal : card.progress;
+                          return (
+                            <div key={card.id} className={`customer-stamps__card${card.ready ? ' is-ready' : ''}`}>
+                              <div className="customer-stamps__top">
+                                <strong>{card.targetName}</strong>
+                                <span>
+                                  {card.ready
+                                    ? `Hediye hazır${card.ready > 1 ? ` ×${card.ready}` : ''}`
+                                    : `${card.progress}/${card.goal} damga`}
+                                </span>
+                              </div>
+                              <ol className="customer-stamps__dots" aria-hidden="true">
+                                {Array.from({ length: card.goal }, (_, i) => (
+                                  <li key={i} className={i < filled ? 'is-on' : ''} />
+                                ))}
+                              </ol>
+                              <div className="customer-stamps__actions">
+                                <button
+                                  type="button"
+                                  disabled={stampBusy != null}
+                                  onClick={() => void changeStamp(card.id, 'add')}
+                                >
+                                  <Plus className="w-3.5 h-3.5" /> 1 damga
+                                </button>
+                                <button
+                                  type="button"
+                                  className="is-gift"
+                                  disabled={stampBusy != null || card.ready < 1}
+                                  onClick={() => void changeStamp(card.id, 'redeem')}
+                                >
+                                  <Gift className="w-3.5 h-3.5" /> Hediyeyi kullan
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </section>
+                    ) : null}
+                    {!operation ? null : (
                       <button
                         type="button"
                         className="customer-action-back"
@@ -1682,7 +1818,11 @@ export default function CustomersPage() {
                                   ) : null}
                                 </div>
                                 <em>
-                                  {e.kind === 'points'
+                                  {e.kind === 'stamp'
+                                    ? e.amount < 0
+                                      ? 'Hediye'
+                                      : `+${e.amount} damga`
+                                    : e.kind === 'points'
                                     ? `${e.amount > 0 ? '+' : ''}${e.amount} p`
                                     : e.kind === 'discount'
                                       ? e.amount <= 0
@@ -2107,13 +2247,17 @@ export default function CustomersPage() {
                             key={preset.label}
                             disabled={rewardsBusy}
                             onClick={() =>
-                              setRewardDraft((d) => ({
-                                ...d,
-                                title: preset.title,
-                                pointsCost: preset.points,
-                                amountValue: preset.amount,
-                                discountPercent: preset.percent,
-                              }))
+                              setRewardDraft((d) =>
+                                d.kind === 'stamp'
+                                  ? { ...d, stampGoal: preset.points }
+                                  : {
+                                      ...d,
+                                      title: preset.title,
+                                      pointsCost: preset.points,
+                                      amountValue: preset.amount,
+                                      discountPercent: preset.percent,
+                                    },
+                              )
                             }
                           >
                             <Plus size={13} />
@@ -2134,7 +2278,18 @@ export default function CustomersPage() {
                     <div>
                       <small>Müşterinizin göreceği ödül</small>
                       <strong>
-                        {rewardDraft.kind === 'custom'
+                        {rewardDraft.kind === 'stamp'
+                          ? rewardDraft.stampTarget === 'product'
+                            ? (() => {
+                                const n =
+                                  rewardProducts.find((p) => String(p.id) === rewardDraft.productId)?.name ||
+                                  'Ürün';
+                                return `${rewardDraft.stampGoal || '—'} ${n} alana 1 ${n} bedava`;
+                              })()
+                            : `${rewardDraft.stampGoal || '—'} ${
+                                rewardGroups.find((g) => String(g.id) === rewardDraft.groupId)?.name || 'Grup'
+                              } siparişine 1 hediye`
+                          : rewardDraft.kind === 'custom'
                           ? rewardDraft.title.trim() || 'Bir güzellik sizden.'
                           : rewardDraft.kind === 'product'
                             ? rewardProducts.find(
@@ -2150,9 +2305,15 @@ export default function CustomersPage() {
                               : (rewardDraft.amountValue || '0') + ' ₺ indirim'}
                       </strong>
                     </div>
-                    <span className="customer-reward-preview-points">
-                      <b>{rewardDraft.pointsCost || '—'}</b> puan
-                    </span>
+                    {rewardDraft.kind === 'stamp' ? (
+                      <span className="customer-reward-preview-points">
+                        <b>{rewardDraft.stampGoal || '—'}</b> damga
+                      </span>
+                    ) : (
+                      <span className="customer-reward-preview-points">
+                        <b>{rewardDraft.pointsCost || '—'}</b> puan
+                      </span>
+                    )}
                   </div>
 
                   <fieldset
@@ -2299,6 +2460,80 @@ export default function CustomersPage() {
                       </>
                     ) : null}
 
+                    {rewardDraft.kind === 'stamp' ? (
+                      <>
+                        <div className="customer-reward-field customer-reward-field--wide">
+                          <span>Ne sayılsın?</span>
+                          <div className="customer-reward-target" role="radiogroup" aria-label="Damga neye basılsın">
+                            {(
+                              [
+                                ['product', 'Bir ürün', Package],
+                                ['group', 'Bir grup', Folders],
+                              ] as const
+                            ).map(([id, label, Icon]) => (
+                              <button
+                                key={id}
+                                type="button"
+                                role="radio"
+                                aria-checked={rewardDraft.stampTarget === id}
+                                className={rewardDraft.stampTarget === id ? 'is-active' : ''}
+                                onClick={() => setRewardDraft((d) => ({ ...d, stampTarget: id }))}
+                              >
+                                <Icon className="w-3.5 h-3.5" />
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="customer-reward-field">
+                          <span>{rewardDraft.stampTarget === 'product' ? 'Ürün' : 'Grup'}</span>
+                          {rewardDraft.stampTarget === 'product' ? (
+                            <SearchableSelect
+                              options={rewardProducts}
+                              value={rewardDraft.productId}
+                              placeholder="Örn. Türk Kahvesi"
+                              onChange={(id) => setRewardDraft((d) => ({ ...d, productId: id }))}
+                            />
+                          ) : (
+                            <SearchableSelect
+                              options={rewardGroups}
+                              value={rewardDraft.groupId}
+                              placeholder="Örn. Sıcak İçecekler"
+                              onChange={(id) => setRewardDraft((d) => ({ ...d, groupId: id }))}
+                            />
+                          )}
+                        </div>
+                        <label>
+                          <span>Kaç adette 1 hediye?</span>
+                          <input
+                            inputMode="numeric"
+                            placeholder="10"
+                            value={rewardDraft.stampGoal}
+                            onChange={(e) =>
+                              setRewardDraft((d) => ({
+                                ...d,
+                                stampGoal: sanitizeNumberInput(e.target.value).slice(0, 2),
+                              }))
+                            }
+                          />
+                        </label>
+                        <label>
+                          <span>Not</span>
+                          <input
+                            type="text"
+                            placeholder="Opsiyonel"
+                            value={rewardDraft.description}
+                            onChange={(e) =>
+                              setRewardDraft((d) => ({
+                                ...d,
+                                description: e.target.value,
+                              }))
+                            }
+                          />
+                        </label>
+                      </>
+                    ) : null}
+
                     {rewardDraft.kind === 'wallet' ? (
                       <>
                         <label>
@@ -2403,7 +2638,7 @@ export default function CustomersPage() {
                           <Icon className="w-3 h-3" />
                           {meta.label}
                         </span>
-                        <em>{rule.pointsCost} puan</em>
+                        <em>{rule.kind === 'stamp' ? `${rule.stampGoal ?? 0} damga` : `${rule.pointsCost} puan`}</em>
                       </div>
                       <strong>{copy.headline}</strong>
                       <p>{copy.detail}</p>

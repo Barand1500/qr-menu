@@ -17,6 +17,7 @@ import {
   type CustomerDiscount,
 } from '../lib/customer-admin.js';
 import { lookupCustomerQrChallenge } from '../lib/customer-qr-challenge.js';
+import { changeStamps, customerStampCards } from '../lib/stamp-cards.js';
 
 const router = Router();
 router.use(authRequired);
@@ -245,6 +246,7 @@ router.get('/:id', async (req, res) => {
       allergenTags: row.allergenTags,
       dietTags: row.dietTags,
     },
+    stampCards: await customerStampCards(restaurantId, id),
     ledger: ledger.map(serializeLedger),
     ledgerPagination: { page: ledgerPage, limit: ledgerLimit, total: ledgerTotal },
   });
@@ -362,6 +364,22 @@ router.post('/:id/undo', async (req, res) => {
     ledger: ledger.map(serializeLedger),
     ledgerPagination: { page: 1, limit: ledgerLimit, total: ledgerTotal },
   });
+});
+
+/** Damga kartı: elle +1 damga ya da hazır hediyeyi kullan. */
+router.post('/:id/stamps', async (req, res) => {
+  const restaurantId = await getRestaurantId(req);
+  if (restaurantId == null) return res.status(401).json({ message: 'Yetkisiz' });
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id)) return res.status(400).json({ message: 'Geçersiz müşteri' });
+  const ruleId = typeof req.body?.ruleId === 'string' ? req.body.ruleId : '';
+  const action = req.body?.action === 'redeem' ? 'redeem' : req.body?.action === 'add' ? 'add' : null;
+  if (!ruleId || !action) return res.status(400).json({ message: 'Geçersiz işlem' });
+  const exists = await prisma.menuCustomer.findUnique({ where: { id }, select: { id: true } });
+  if (!exists) return res.status(404).json({ message: 'Müşteri bulunamadı' });
+  const result = await changeStamps(restaurantId, id, ruleId, action, req.user?.userId ?? null);
+  if (!result.ok) return res.status(400).json({ message: result.message });
+  res.json({ stampCards: result.cards });
 });
 
 router.patch('/:id/points', async (req, res) => {

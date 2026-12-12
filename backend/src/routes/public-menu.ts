@@ -64,6 +64,7 @@ import { buildPublicReviews } from '../lib/reviews-public.js';
 import { CONTACT_CARD_KEY, contactCardHasContent, contactCardVcf, parseContactCard } from '../lib/contact-card.js';
 import { activeOptionGroups, computeUnitPrice, validateSelections, type OptionSelectionInput } from '../lib/product-options.js';
 import { queueSefimOrder } from '../lib/sefim-orders.js';
+import { customerIdFromRequest } from '../lib/stamp-cards.js';
 
 /** Müşteriye yalnızca açık ve içeriği olan kart gider; metinler istenen dile çevrilmiş gelir. */
 function publicContactCard(raw: string | null | undefined, dict: Awaited<ReturnType<typeof loadDict>>, lang: string) {
@@ -1341,7 +1342,10 @@ router.post('/:slug/table-request', async (req, res) => {
 
     if (items.length > 0) {
       const totalPrice = items.reduce((s, i) => s + i.price * i.qty, 0);
+      // Giriş yapmış müşteri: sipariş onaylanınca damga kartına işlenir.
+      const customerId = await customerIdFromRequest(req);
       orderJson = JSON.stringify({
+        ...(customerId ? { customerId } : {}),
         items,
         totalPrice,
         totalCalories:

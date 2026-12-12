@@ -13,6 +13,7 @@ import {
   signCustomerToken,
 } from '../lib/customer-auth.js';
 import { issueCustomerQrChallenge } from '../lib/customer-qr-challenge.js';
+import { customerStampCards } from '../lib/stamp-cards.js';
 import { ContactError, UNAVAILABLE, requestContactChange, verifyContactChange } from '../lib/customer-contact.js';
 import {
   GoogleLoginError,
@@ -299,6 +300,14 @@ router.post('/contact/verify', customerAuthRequired, async (req, res) => {
     if (e instanceof ContactError) return res.status(e.status).json({ message: e.message });
     res.status(503).json({ message: UNAVAILABLE });
   }
+});
+
+/** Avantajlar: bu restorandaki damga kartlarım. */
+router.get('/stamps', customerAuthRequired, async (req, res) => {
+  const restaurantId = Number(req.query.restaurantId);
+  if (!Number.isInteger(restaurantId) || restaurantId <= 0) return res.json({ cards: [] });
+  res.set('Cache-Control', 'no-store');
+  res.json({ cards: await customerStampCards(restaurantId, req.customer!.customerId) });
 });
 
 router.post('/qr-challenge', customerAuthRequired, async (req, res) => {
