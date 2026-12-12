@@ -402,7 +402,7 @@
   letter-spacing: 0.03em;
   text-transform: none;
 }
-/* Masaya özel karşılama: "Bahçe 3'e hoş geldiniz" + son siparişi tekrarla */
+/* Masaya özel karşılama: "Bahçe 3'e hoş geldiniz" */
 .sh-greet {
   display: flex;
   flex-direction: column;
@@ -428,48 +428,6 @@
   border-radius: 50%;
   background: var(--sh-accent);
   animation: sh-pulse 2s ease-out infinite;
-}
-.sh-greet__again {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  max-width: 100%;
-  min-height: 44px;
-  padding: 8px 8px 8px 14px;
-  border: 1px solid var(--sh-line-strong);
-  border-radius: 22px;
-  background: #f6eee412;
-  backdrop-filter: blur(10px);
-  color: inherit;
-  font: 500 13px/1.35 var(--sh-body);
-  text-align: start;
-  cursor: pointer;
-}
-.sh-greet__again > svg {
-  flex-shrink: 0;
-  color: var(--sh-accent);
-}
-.sh-greet__again > span {
-  min-width: 0;
-  flex: 1 1 160px;
-  overflow-wrap: anywhere;
-}
-.sh-greet__again b {
-  font-weight: 700;
-}
-.sh-greet__again > strong {
-  flex-shrink: 0;
-  padding: 7px 13px;
-  border-radius: 999px;
-  background: var(--sh-accent);
-  color: #1a120b;
-  font-size: 12px;
-  font-weight: 700;
-}
-.sh-greet__again:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 .sh-title {
   margin: 0;

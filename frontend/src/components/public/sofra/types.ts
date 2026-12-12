@@ -41,13 +41,6 @@ export type SofraWelcomeProps = {
   /** Masaya özel karşılama: "Bahçe 3'e hoş geldiniz". Verilince başlıktaki masa etiketi yerine görünür. */
   tableGreeting?: string | null;
   /** Aynı cihazdaki son sipariş: "Geçen sefer Latte almıştınız · Yine aynısı?" */
-  lastOrder?: {
-    lead: string;
-    names: string;
-    tail: string;
-    again: string;
-    onAgain: () => void;
-  } | null;
   /** Secondary actions (preferences, feedback…). Chips on desktop, one expanding button on mobile. */
   actions?: SofraWelcomeAction[];
   music?: SofraWelcomeMusic;

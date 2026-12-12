@@ -17,7 +17,6 @@ import {
   Clock,
   Pause,
   Play,
-  RotateCcw,
   VolumeX,
 } from 'lucide-react';
 import { api, imageUrl } from '@/lib/api';
@@ -657,30 +656,15 @@ export default function SahneWelcome(p: SofraWelcomeProps) {
       {p.config.openingHours}
     </span>
   ) : null;
-  // Masaya özel karşılama ve aynı cihazdaki son sipariş; editörde gösterilmez.
+  // Masaya özel karşılama; editörde gösterilmez.
   const greeting =
-    !editing && (p.tableGreeting || p.lastOrder) ? (
+    !editing && p.tableGreeting ? (
       <div className="sh-greet">
         {p.tableGreeting && (
           <p className="sh-greet__table">
             <i aria-hidden="true" />
             {p.tableGreeting}
           </p>
-        )}
-        {p.lastOrder && (
-          <button
-            type="button"
-            className="sh-greet__again"
-            onClick={p.lastOrder.onAgain}
-            disabled={p.entering}
-          >
-            <RotateCcw size={15} aria-hidden="true" />
-            <span>
-              {p.lastOrder.lead} <b>{p.lastOrder.names}</b>
-              {p.lastOrder.tail ? ' ' + p.lastOrder.tail : ''}
-            </span>
-            <strong>{p.lastOrder.again}</strong>
-          </button>
         )}
       </div>
     ) : null;

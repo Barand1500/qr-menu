@@ -13,6 +13,7 @@ import MenuCustomerAuthModal from '@/components/public/MenuCustomerAuthModal';
 import { avatarHue } from '@/lib/customerAvatar';
 import CustomerFilterBar from '@/components/public/CustomerFilterBar';
 import MenuGamesOverlay from '@/components/public/games/MenuGamesOverlay';
+import SahneWelcomeBack from '@/components/public/sahne/SahneWelcomeBack';
 import type { MenuGameId } from '@/lib/menuGames';
 import ServiceCallNotice from '@/components/public/ServiceCallNotice';
 import { isPublicGamesOn, type PublicMenuGames } from '@/lib/menuGamesConfig';
@@ -797,6 +798,7 @@ function PublicMenuPageInner({
           {gamesOverlay}
           {serviceNotice}
           {assistantUi}
+          <SahneWelcomeBack slug={slug} lang={lang} onAgain={(id) => navigate(menuProductPath(id))} />
           <SiparisCartSheet lang={lang} />
           <MenuCustomerAuthModal
             open={customerAuthOpen}

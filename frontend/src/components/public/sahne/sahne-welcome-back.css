@@ -1,0 +1,275 @@
+/* "Sizi hatırladık" notu: karanlık menünün üstünde garsonun krem not kâğıdı.
+   Telefonda alt menünün üstünden kayar; masaüstünde sağ altta, dock'un üstünde durur. */
+.sh-wb {
+  --wb-paper: #f7efe2;
+  --wb-ink: #2a1c12;
+  --wb-muted: #7a6656;
+  position: fixed;
+  z-index: 36;
+  right: 12px;
+  left: 12px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  max-width: 420px;
+  margin-inline: auto;
+  font-family: var(--sh-body);
+  color: var(--wb-ink);
+  animation: sh-wb-in 0.7s var(--sh-spring) both;
+}
+.sh-wb *,
+.sh-wb *::before,
+.sh-wb *::after {
+  box-sizing: border-box;
+}
+.sh-wb.is-out {
+  animation: sh-wb-out 0.32s ease-in both;
+}
+@media (min-width: 1024px) {
+  .sh-wb {
+    right: 32px;
+    left: auto;
+    bottom: 112px;
+    width: 380px;
+    margin: 0;
+  }
+}
+
+.sh-wb__paper {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 14px;
+  padding: 20px 18px 16px 20px;
+  border-radius: 6px 6px 18px 18px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, #fffaf2 0%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 27px, #2a1c120d 27px 28px),
+    var(--wb-paper);
+  box-shadow:
+    0 30px 60px -18px #000000e6,
+    0 2px 0 #ffffff80 inset;
+  transform: rotate(-1.2deg);
+}
+/* Fiş kâğıdı gibi tırtıklı üst kenar */
+.sh-wb__paper::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: radial-gradient(circle at 6px 0, transparent 5px, var(--wb-paper) 5.5px) 0 0 / 12px 8px
+    repeat-x;
+}
+
+.sh-wb__head {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.sh-wb__kicker {
+  margin: 0 0 8px;
+  color: #c2410c;
+  font: 700 10.5px/1.2 var(--sh-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sh-wb__title {
+  margin: 0;
+  font: 400 15px/1.25 var(--sh-body);
+  overflow-wrap: anywhere;
+}
+.sh-wb__lead {
+  color: var(--wb-muted);
+}
+.sh-wb__names {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 2px 0 4px;
+  color: var(--wb-ink);
+  font: italic 400 clamp(26px, 7.4vw, 32px) / 1.02 var(--sh-serif);
+  letter-spacing: -0.01em;
+}
+/* Elle çizilmiş gibi kendini çizen alt çizgi */
+.sh-wb__names > svg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  width: 100%;
+  height: 10px;
+  overflow: visible;
+}
+.sh-wb__names path {
+  fill: none;
+  stroke: var(--sh-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: sh-wb-draw 0.9s var(--sh-ease) 0.75s forwards;
+}
+
+/* Bantla yapıştırılmış polaroid */
+.sh-wb__photo {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 86px;
+  height: 104px;
+  margin-top: -34px;
+  padding: 6px 6px 24px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 14px 26px -10px #2a1c1299;
+  transform: rotate(6deg);
+  animation: sh-wb-drop 0.8s var(--sh-spring) 0.25s both;
+}
+.sh-wb__when {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 3px;
+  overflow: hidden;
+  color: #5b4636;
+  font: italic 400 14px/1.2 var(--sh-serif);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sh-wb__photo > img,
+.sh-wb__initial {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  object-fit: cover;
+}
+.sh-wb__initial {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, var(--sh-accent-2), var(--sh-accent));
+  color: #fff;
+  font: italic 400 38px/1 var(--sh-serif);
+}
+.sh-wb__tape {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  left: 50%;
+  width: 46px;
+  height: 16px;
+  background: #ffd7a8b3;
+  box-shadow: 0 1px 2px #0000001a;
+  transform: translateX(-50%) rotate(-8deg);
+}
+
+.sh-wb__sub {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  color: var(--wb-muted);
+  font: 400 13.5px/1.45 var(--sh-body);
+}
+.sh-wb__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.sh-wb__again {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--wb-ink);
+  color: var(--wb-paper);
+  font: 700 15px/1 var(--sh-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s ease-out, background 0.2s;
+}
+.sh-wb__again:hover {
+  background: #3d2a1c;
+}
+.sh-wb__again:active {
+  transform: scale(0.96);
+}
+.sh-wb__again > svg {
+  color: var(--sh-accent-2);
+  transition: transform 0.4s var(--sh-ease);
+}
+.sh-wb__again:hover > svg {
+  transform: rotate(-200deg);
+}
+.sh-wb__fresh {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--wb-muted);
+  font: 600 13.5px/1.2 var(--sh-body);
+  text-decoration: underline;
+  text-decoration-color: #7a665666;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.sh-wb__fresh:hover {
+  color: var(--wb-ink);
+}
+.sh-wb button:focus-visible {
+  outline: 2px solid var(--sh-accent);
+  outline-offset: 3px;
+}
+
+@keyframes sh-wb-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(3deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sh-wb-out {
+  to {
+    opacity: 0;
+    transform: translateY(30px) rotate(-2deg);
+  }
+}
+@keyframes sh-wb-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) rotate(-14deg) scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(6deg);
+  }
+}
+@keyframes sh-wb-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-wb,
+  .sh-wb.is-out,
+  .sh-wb__photo {
+    animation: none;
+  }
+  .sh-wb__names path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

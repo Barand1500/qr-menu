@@ -1,5 +1,5 @@
 /**
- * Masaya özel karşılama: "Bahçe 3'e hoş geldiniz" ve aynı cihazdaki son sipariş.
+ * Masaya özel karşılama ("Bahçe 3'e hoş geldiniz") ve menüdeki "geçen sefer" notu.
  * Son sipariş yalnızca bu telefonda tutulur; sunucuya ya da kişiye bağlanmaz.
  */
 
@@ -54,22 +54,26 @@ export function tableGreeting(label: string, lang: string): string | null {
 
 export type LastOrder = {
   at: number;
-  items: { productId: number; name: string }[];
+  items: { productId: number; name: string; imageUrl?: string | null }[];
 };
 
 const lastKey = (slug: string) => `menu_last_order_${slug}`;
-/** Aynı ziyaret içinde "geçen sefer" demeyelim; çok eski siparişi de hatırlatmayalım. */
-const MIN_AGE = 3 * 60 * 60 * 1000;
+const shownKey = (slug: string) => `menu_last_order_shown_${slug}`;
+/**
+ * Aynı ziyaret içinde "geçen sefer" demeyelim; çok eski siparişi de hatırlatmayalım.
+ * TEST İÇİN GEÇİCİ: süre 0. Denemeler bitince 3 * 60 * 60 * 1000 (3 saat) geri yazılacak.
+ */
+const MIN_AGE = 0;
 const MAX_AGE = 180 * 24 * 60 * 60 * 1000;
 
 export function rememberLastOrder(
   slug: string,
-  items: { productId: number; name: string; qty: number }[],
+  items: { productId: number; name: string; qty: number; imageUrl?: string | null }[],
 ) {
   const top = [...items]
     .sort((a, b) => b.qty - a.qty)
     .slice(0, 2)
-    .map(({ productId, name }) => ({ productId, name }));
+    .map(({ productId, name, imageUrl }) => ({ productId, name, imageUrl: imageUrl || null }));
   if (!top.length) return;
   try {
     localStorage.setItem(lastKey(slug), JSON.stringify({ at: Date.now(), items: top }));
@@ -95,20 +99,61 @@ export function readLastOrder(slug: string, now = Date.now()): LastOrder | null 
   }
 }
 
-export function lastOrderText(order: LastOrder, lang: string) {
+/** Menüde "sizi hatırladık" notu bu sekmede bir kez çıkar. */
+export function lastOrderNoteSeen(slug: string) {
+  try {
+    return sessionStorage.getItem(shownKey(slug)) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markLastOrderNoteSeen(slug: string) {
+  try {
+    sessionStorage.setItem(shownKey(slug), '1');
+  } catch {
+    /* depolama kapalı */
+  }
+}
+
+function whenText(at: number, now: number, en: boolean) {
+  const day = 24 * 60 * 60 * 1000;
+  const startOf = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const days = Math.round((startOf(now) - startOf(at)) / day);
+  if (days <= 0) return en ? 'Earlier today' : 'Bugün';
+  if (days === 1) return en ? 'Yesterday' : 'Dün';
+  if (days < 7) return en ? `${days} days ago` : `${days} gün önce`;
+  if (days < 14) return en ? 'Last week' : 'Geçen hafta';
+  if (days < 60) return en ? `${Math.round(days / 7)} weeks ago` : `${Math.round(days / 7)} hafta önce`;
+  return en ? `${Math.round(days / 30)} months ago` : `${Math.round(days / 30)} ay önce`;
+}
+
+/** Menüdeki sıcak not için metinler; yalnızca Türkçe ve İngilizce. */
+export function lastOrderNoteText(order: LastOrder, lang: string, now = Date.now()) {
+  const tr = lang.startsWith('tr');
+  if (!tr && !lang.startsWith('en')) return null;
   const names = order.items.map((i) => i.name.trim());
-  if (!lang.startsWith('tr') && !lang.startsWith('en')) return null;
-  if (lang.startsWith('tr'))
-    return {
-      lead: 'Geçen sefer',
-      names: names.join(' ve '),
-      tail: 'almıştınız.',
-      again: 'Yine aynısı?',
-    };
-  return {
-    lead: 'Last time you had',
-    names: names.join(' and '),
-    tail: '',
-    again: 'Same again?',
-  };
+  return tr
+    ? {
+        kicker: 'Sizi hatırladık',
+        when: whenText(order.at, now, false),
+        lead: 'Geçen sefer',
+        names: names.join(' ve '),
+        tail: 'yemiştiniz.',
+        sub: 'Damak tadınızı unutmadık. Bugün de aynısı mı olsun?',
+        again: 'Yine aynısı',
+        fresh: 'Yeni bir şey deneyeyim',
+        close: 'Kapat',
+      }
+    : {
+        kicker: 'We remember you',
+        when: whenText(order.at, now, true),
+        lead: 'Last time you had',
+        names: names.join(' and '),
+        tail: '',
+        sub: 'Your favourite is still here. Same again today?',
+        again: 'Same again',
+        fresh: 'Try something new',
+        close: 'Close',
+      };
 }
