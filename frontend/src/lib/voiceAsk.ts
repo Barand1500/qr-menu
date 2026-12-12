@@ -6,7 +6,8 @@
  */
 import { matchProducts, normalizeSpeech, type VoiceProduct } from './voiceNav';
 
-export type AnswerItem = { product: VoiceProduct; meta: string };
+/** Cevaptaki satır; ürünse dokununca penceresi açılır */
+export type AnswerItem = { key: string; name: string; meta: string; product?: VoiceProduct };
 export type VoiceAnswer = {
   title: string;
   lines: string[];
@@ -47,7 +48,12 @@ export function answerQuestion(
   const inScope = group ? products.filter((p) => p.groupId === group.id) : products;
   const productHits = matchProducts([text], products).filter((h) => h.full);
   const topProducts = productHits.filter((h) => h.chars === productHits[0]?.chars).map((h) => h.product);
-  const item = (p: VoiceProduct, meta = money(p)): AnswerItem => ({ product: p, meta: p.isActive ? meta : `${meta} · gizli` });
+  const item = (p: VoiceProduct, meta = money(p)): AnswerItem => ({
+    key: `p${p.id}`,
+    name: p.name,
+    product: p,
+    meta: p.isActive ? meta : `${meta} · gizli`,
+  });
   const answer = (title: string, lines: string[] = [], items: AnswerItem[] = [], speech = title): VoiceAnswer => ({
     title,
     lines,

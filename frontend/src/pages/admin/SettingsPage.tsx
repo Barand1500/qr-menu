@@ -16,6 +16,7 @@ import {
   KeyRound,
   Mic,
   Volume2,
+  BellRing,
   Link2,
   MapPinned,
   Phone,
@@ -77,7 +78,7 @@ import {
 import ImageFitSettings from '@/components/admin/ImageFitSettings';
 import DefaultMenuImages from '@/components/admin/DefaultMenuImages';
 import IntegrationsSettings from '@/components/admin/IntegrationsSettings';
-import { setVoicePrefs, speak, speechSupported, useVoicePrefs } from '@/lib/voiceSpeak';
+import { announce, setVoicePrefs, speak, speechSupported, useVoicePrefs } from '@/lib/voiceSpeak';
 import { voiceSupported } from '@/lib/voiceForm';
 import '@/admin-settings.css';
 
@@ -907,7 +908,7 @@ export default function SettingsPage() {
             {active === 'voice' && (
               <Section
                 title="Sesli komut"
-                description="Telefon ve tablette, ekranın altındaki mikrofonla sayfa açma, ürün düzenleme, toplu fiyat ve sorular. Seçimler yalnız bu cihazda geçerlidir ve hemen uygulanır."
+                description="Telefon ve tablette mikrofonla sayfa açma, ürün düzenleme, toplu fiyat ve sorular; sipariş ve çağrıların sesli okunması. Seçimler yalnız bu cihazda geçerlidir ve hemen uygulanır."
               >
                 <Toggle
                   label="Sesli komut"
@@ -929,6 +930,18 @@ export default function SettingsPage() {
                     const speakOn = !voicePrefs.speak;
                     setVoicePrefs({ speak: speakOn });
                     if (speakOn) speak('Sesli yanıt açık.');
+                  }}
+                />
+                <Toggle
+                  label="Sipariş ve çağrıları sesli oku"
+                  description="Yeni sipariş ya da masa çağrısı gelince okur: “Yeni sipariş, Masa 1: 2 Latte”, “Masa 3 garson çağırdı”. Bildirim zilinin sesi kapalıyken okumaz. Telefonda, bilgisayarda ve garson uygulamasında çalışır."
+                  icon={BellRing}
+                  checked={voicePrefs.announce}
+                  disabled={!speechSupported()}
+                  onChange={() => {
+                    const on = !voicePrefs.announce;
+                    setVoicePrefs({ announce: on });
+                    if (on) announce('Yeni sipariş, Masa 1: 2 Latte.');
                   }}
                 />
                 {!voiceSupported() && (

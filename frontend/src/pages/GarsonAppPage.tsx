@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, Download, Hash, LogOut, Smartphone } from 'lucide-react';
+import { Camera, Download, Hash, LogOut, Smartphone, Volume2, VolumeX } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import GarsonCallsPanel from '@/components/admin/GarsonCallsPanel';
 import GarsonUnlockDock from '@/components/admin/GarsonUnlockDock';
@@ -20,6 +20,8 @@ import {
   subscribeGarsonInstallReady,
 } from '@/lib/garsonPwa';
 import { formatTableServiceLabel } from '@/lib/tableContext';
+import { announceRequests, markRequestsSpoken } from '@/lib/voiceAnnounce';
+import { announce, setVoicePrefs, speechSupported, useVoicePrefs } from '@/lib/voiceSpeak';
 import type { GarsonCallRow } from '@/components/admin/GarsonCallsPanel';
 import '@/garson-panel.css';
 import '@/garson-app.css';
@@ -40,6 +42,7 @@ export default function GarsonAppPage() {
   const [unlockMode, setUnlockMode] = useState<UnlockMode>(null);
   const lastUnread = useRef<number | null>(null);
   const knownIds = useRef<Set<number>>(new Set());
+  const voicePrefs = useVoicePrefs();
 
   useEffect(() => {
     injectGarsonManifest();
@@ -90,11 +93,14 @@ export default function GarsonAppPage() {
 
     if (prev == null) {
       knownIds.current = new Set(rows.map((r) => r.id));
+      markRequestsSpoken(unreadRows);
       return;
     }
 
     const fresh = unreadRows.filter((r) => !knownIds.current.has(r.id));
     knownIds.current = new Set(rows.map((r) => r.id));
+    // "Masa 1 garson çağırdı", "Yeni sipariş, Masa 1: 2 Latte" (Sesli oku açıksa)
+    announceRequests([...fresh].reverse());
 
     if (fresh.length === 0 && !(unread > prev)) return;
 
@@ -229,6 +235,22 @@ export default function GarsonAppPage() {
               }
             >
               Bildirim aç
+            </button>
+          ) : null}
+          {speechSupported() ? (
+            <button
+              type="button"
+              className={`garson-app__chip${voicePrefs.announce ? ' is-on' : ''}`}
+              aria-pressed={voicePrefs.announce}
+              title={voicePrefs.announce ? 'Yeni çağrı ve siparişleri sesli okur' : 'Sesli okuma kapalı'}
+              onClick={() => {
+                const on = !voicePrefs.announce;
+                setVoicePrefs({ announce: on });
+                if (on) announce('Sesli okuma açık.');
+              }}
+            >
+              {voicePrefs.announce ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              Sesli oku
             </button>
           ) : null}
           <button type="button" className="garson-app__chip is-ghost" onClick={logout} title="Çıkış">

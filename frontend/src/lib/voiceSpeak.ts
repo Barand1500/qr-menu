@@ -2,14 +2,15 @@
  * Sesli komut ayarları (bu cihazda saklanır) ve sesli yanıt.
  * - enabled: telefondaki mikrofon düğmesi görünsün mü
  * - speak: panel cevaplarını yüksek sesle okusun mu
+ * - announce: yeni sipariş ve masa çağrılarını yüksek sesle okusun mu ("Masa 1 garson çağırdı")
  * Ayarlar Ayarlar › Sesli komut bölümünden, sesli yanıt ayrıca paneldeki hoparlör düğmesinden değişir.
  */
 import { useSyncExternalStore } from 'react';
 
-export type VoicePrefs = { enabled: boolean; speak: boolean };
+export type VoicePrefs = { enabled: boolean; speak: boolean; announce: boolean };
 
 const KEY = 'voice_prefs_v1';
-const DEFAULTS: VoicePrefs = { enabled: true, speak: true };
+const DEFAULTS: VoicePrefs = { enabled: true, speak: true, announce: true };
 const listeners = new Set<() => void>();
 let current: VoicePrefs = read();
 
@@ -19,6 +20,7 @@ function read(): VoicePrefs {
     return {
       enabled: typeof raw.enabled === 'boolean' ? raw.enabled : DEFAULTS.enabled,
       speak: typeof raw.speak === 'boolean' ? raw.speak : DEFAULTS.speak,
+      announce: typeof raw.announce === 'boolean' ? raw.announce : DEFAULTS.announce,
     };
   } catch {
     return { ...DEFAULTS };
@@ -35,7 +37,7 @@ export function setVoicePrefs(patch: Partial<VoicePrefs>) {
   } catch {
     /* gizli sekme: yalnız bu oturumda geçerli */
   }
-  if (!current.speak) hush();
+  if (patch.speak === false || patch.announce === false) hush();
   listeners.forEach((fn) => fn());
 }
 function subscribe(fn: () => void) {
@@ -86,11 +88,18 @@ export function spokenText(text: string): string {
     .trim();
 }
 
-/** Ayar açıksa metni okur; önceki okuma yarıda kesilir. */
+/** Ayar açıksa panel cevabını okur; önceki okuma yarıda kesilir. */
 export function speak(text: string) {
-  if (!current.speak || !speechSupported() || !text.trim()) return;
+  if (current.speak) say(text, true);
+}
+/** Ayar açıksa bildirimi okur; okunmakta olanı kesmez, sıraya girer. */
+export function announce(text: string) {
+  if (current.announce) say(text, false);
+}
+function say(text: string, interrupt: boolean) {
+  if (!speechSupported() || !text.trim()) return;
   const synth = window.speechSynthesis;
-  synth.cancel();
+  if (interrupt) synth.cancel();
   const utterance = new SpeechSynthesisUtterance(spokenText(text));
   utterance.lang = 'tr-TR';
   const voice = turkishVoice();

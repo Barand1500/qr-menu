@@ -53,6 +53,7 @@ import { parseIntent, type EntityKind } from '@/lib/voiceIntent';
 import { bulkTitle, parseBulk, resolveBulkScope, setBulkRequest } from '@/lib/voiceBulk';
 import { notifyVoiceChange, parseCampaign, parseMove, parseVisibility } from '@/lib/voiceActions';
 import { answerQuestion, isQuestion, type VoiceAnswer } from '@/lib/voiceAsk';
+import { answerRequests, parseRequestQuestion, type TableRequestLike } from '@/lib/voiceAnnounce';
 import { hush, isSpeaking, setVoicePrefs, speak, speechSupported, useVoicePrefs } from '@/lib/voiceSpeak';
 import './voice-nav.css';
 
@@ -718,6 +719,17 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         setMessage(text);
         speak(text);
       };
+
+      // 0a) Sipariş/çağrı sorusu: "sipariş geldi mi", "bekleyen çağrılar", "masa 1 ne istedi"
+      const requestAsk = parseRequestQuestion(first, isQuestion(first));
+      if (requestAsk) {
+        try {
+          const res = await api<{ data: (TableRequestLike & { isRead: boolean })[] }>('/api/admin/table-requests?limit=12');
+          return showAnswer(answerRequests(res.data || [], requestAsk.table));
+        } catch {
+          return miss('Sipariş ve çağrılara şu an ulaşılamadı.');
+        }
+      }
 
       // 0b) Soru: "kaç ürün gizli", "lattenin fiyatı ne", "en pahalı ürün"
       if (productsPage && isQuestion(first))
@@ -1385,17 +1397,29 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
           </div>
           {answer.items.length > 0 && (
             <ol className="vnav-choices vnav-choices--plain">
-              {answer.items.map((row, i) => (
-                <li key={row.product.id} style={{ ['--n' as string]: i }}>
-                  <button type="button" onClick={() => launchProduct(row.product)}>
-                    <Thumb name={row.product.name} image={row.product.imageUrl} size="sm" />
+              {answer.items.map((row, i) => {
+                const body = (
+                  <>
+                    <Thumb name={row.name} image={row.product?.imageUrl} size="sm" />
                     <span className="vnav-choices__name">
-                      <strong>{row.product.name}</strong>
-                      <small>{row.meta}</small>
+                      <strong>{row.name}</strong>
+                      <small className={row.product ? '' : 'is-wrap'}>{row.meta}</small>
                     </span>
-                  </button>
-                </li>
-              ))}
+                  </>
+                );
+                const product = row.product;
+                return (
+                  <li key={row.key} style={{ ['--n' as string]: i }}>
+                    {product ? (
+                      <button type="button" onClick={() => launchProduct(product)}>
+                        {body}
+                      </button>
+                    ) : (
+                      <div className="vnav-choices__row">{body}</div>
+                    )}
+                  </li>
+                );
+              })}
             </ol>
           )}
           <div className="vnav-form-actions">
@@ -1452,7 +1476,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
           ))}
           {productsPage && <em>Tek cümlede de olur: “lattenin fiyatını 120 yap”</em>}
           {productsPage && <em>Toplu: “sıcak içeceklere yüzde 10 zam yap”, “tatlıları menüde gizle”</em>}
-          {productsPage && <em>Soru: “kaç ürün gizli”, “lattenin fiyatı ne”</em>}
+          {productsPage && <em>Soru: “kaç ürün gizli”, “sipariş geldi mi”, “masa 1 ne istedi”</em>}
         </div>
       )}
       {listening && <small className="vnav-panel__note">Ses, tarayıcınızın tanıma hizmetiyle yazıya çevrilir.</small>}

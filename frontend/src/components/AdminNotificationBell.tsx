@@ -3,6 +3,7 @@ import { Bell, CarFront, Wind, HandHelping, KeyRound, Receipt, Trash2, Volume2, 
 import { api, formatMoney } from '@/lib/api';
 import { playAdminNotificationSound } from '@/lib/notificationSound';
 import { formatTableServiceLabel } from '@/lib/tableContext';
+import { announceRequests, markRequestsSpoken } from '@/lib/voiceAnnounce';
 import {
   parseOrderJson,
   subscribeTableRequestCreated,
@@ -80,6 +81,8 @@ export default function AdminNotificationBell() {
   const prevCodeKeys = useRef<Set<string> | null>(null);
   const initialLoad = useRef(true);
   const mutedRef = useRef(muted);
+  /** İlk yüklemedeki çağrılar okunmaz; sonra gelen her yeni çağrı/sipariş sesli okunur (ayar açıksa) */
+  const announceReady = useRef(false);
 
   useEffect(() => {
     mutedRef.current = muted;
@@ -110,6 +113,10 @@ export default function AdminNotificationBell() {
         ),
       ]);
       setItems(calls.data || []);
+      const unread = (calls.data || []).filter((row) => !row.isRead);
+      if (!announceReady.current || mutedRef.current) markRequestsSpoken(unread);
+      else announceRequests([...unread].reverse());
+      announceReady.current = true;
       setUnreadCount(calls.unreadCount || 0);
       setTotalCount(calls.pagination?.total ?? calls.data?.length ?? 0);
       setPendingCodes(codes.enabled ? codes.items || [] : []);
