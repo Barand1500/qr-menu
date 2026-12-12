@@ -42,6 +42,7 @@ import AdminToast from '@/components/admin/AdminToast';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { AdminGroup as Group } from '@/components/admin/groups/types';
 import '@/components/admin/groups/groups.css';
+import { onVoiceChange } from '@/lib/voiceActions';
 
 const emptyForm: GroupFormState = {
   translations: {},
@@ -131,6 +132,8 @@ export default function GroupsPage() {
   useEffect(() => {
     void reload();
   }, [reload]);
+  // Sesle kategori gizlenince/gösterilince ya da ürün taşınınca liste yenilenir
+  useEffect(() => onVoiceChange('groups', () => void load().catch(() => {})), [load]);
   useEffect(() => {
     if (!imageFile) {
       setImagePreview(editing?.imageUrl && !imageRemoved ? imageUrl(editing.imageUrl) : null);

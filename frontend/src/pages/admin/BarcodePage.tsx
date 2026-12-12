@@ -58,6 +58,7 @@ import {
   type TableStyle,
 } from '@/components/admin/barcode/qr';
 import '@/components/admin/barcode/barcode.css';
+import { onVoiceChange } from '@/lib/voiceActions';
 
 const MODES = [
   {
@@ -283,6 +284,8 @@ export default function BarcodePage() {
       .catch(() => setCampaignState('error'));
   }, []);
   useEffect(loadCampaigns, [loadCampaigns]);
+  // Sesle kampanya eklenince/adı değişince liste yenilenir
+  useEffect(() => onVoiceChange('campaigns', loadCampaigns), [loadCampaigns]);
 
   const activeGroup =
     groups.find((g) => g.id === activeGroupId) || groups[0] || null;
@@ -368,6 +371,21 @@ export default function BarcodePage() {
     // Only the selection matters: typing must not move the "last saved" name.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaignId]);
+  // Sesli komuttan: ?view=campaign&kampanya=ID; &menu=1 ile yeni kampanyanın menüsü açılır
+  const voiceMenu = useRef<number | null>(null);
+  useEffect(() => {
+    if (searchParams.get('view') !== 'campaign' || !qrPack) return;
+    setMode('campaign');
+    const id = Number(searchParams.get('kampanya'));
+    if (!id) return;
+    setCampaignId(id);
+    if (searchParams.get('menu') === '1') voiceMenu.current = id;
+  }, [searchParams, qrPack]);
+  useEffect(() => {
+    if (!voiceMenu.current || campaign?.id !== voiceMenu.current) return;
+    voiceMenu.current = null;
+    setMenuOpen(true);
+  }, [campaign]);
 
   // ── Look of the card being edited
   const locked = !qrPack;

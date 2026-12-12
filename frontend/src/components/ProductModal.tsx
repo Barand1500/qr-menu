@@ -346,8 +346,8 @@ export default function ProductModal({
   // Sesli komut (telefon): pencere açıkken alanlar sesle doldurulabilir. Güncel form ve
   // işlevler ref'te tutulur; kayıt yalnızca açılışta yapılır.
   const voice = useRef<{ apply: (changes: FormChange[]) => AppliedChange[] } | null>(null);
-  const latest = useRef({ form, groups, onSave, saving, error });
-  latest.current = { form, groups, onSave, saving, error };
+  const latest = useRef({ form, groups, onSave, saving, error, prefCatalog });
+  latest.current = { form, groups, onSave, saving, error, prefCatalog };
   const shellRef = useRef<HTMLDivElement>(null);
   const [canVoice] = useState(voiceSupported);
   useEffect(() => {
@@ -356,6 +356,10 @@ export default function ProductModal({
       kind: 'product',
       title: () => latest.current.form.translations.tr?.name?.trim() || 'Yeni ürün',
       groups: () => latest.current.groups,
+      tags: () => [
+        ...catalogToOptions(latest.current.prefCatalog, 'allergen').map((t) => ({ ...t, kind: 'allergen' as const })),
+        ...catalogToOptions(latest.current.prefCatalog, 'diet').map((t) => ({ ...t, kind: 'diet' as const })),
+      ],
       apply: (changes) => voice.current?.apply(changes) || [],
       save: () => !latest.current.saving && latest.current.onSave(),
       status: () => ({ saving: Boolean(latest.current.saving), error: latest.current.error || '' }),
@@ -465,7 +469,8 @@ export default function ProductModal({
       let next = latest.current.form;
       const applied: AppliedChange[] = [];
       for (const change of changes) {
-        const locked = sefimLocked && change.field !== 'description' && change.field !== 'visible';
+        // Şefim'den gelen ürünlerde pencerede de kapalı olan alanlar: ad, fiyat, kategori
+        const locked = sefimLocked && (change.field === 'name' || change.field === 'price' || change.field === 'group');
         if (change.field === 'name') {
           if (!locked) next = nameDraft(next, change.value);
           applied.push({ field: 'name', label: 'Ad', value: change.value, locked });
@@ -491,6 +496,21 @@ export default function ProductModal({
         } else if (change.field === 'recommended') {
           next = { ...next, isRecommended: change.value };
           applied.push({ field: 'recommended', label: 'Önerilen', value: switchText('recommended', change.value) });
+        } else if (change.field === 'ingredients') {
+          const tr = next.translations.tr || trTranslation;
+          const before = tr.ingredients.trim().replace(/[,\s]+$/, '');
+          const ingredients = change.append && before ? `${before}, ${change.value.toLocaleLowerCase('tr')}` : change.value;
+          next = { ...next, translations: { ...next.translations, tr: { ...tr, ingredients } } };
+          applied.push({ field: 'ingredients', label: 'İçindekiler', value: changeText(change) });
+        } else if (change.field === 'tags') {
+          const allergenIds = new Set(latest.current.prefCatalog.allergens.map((t) => t.id));
+          const toggle = (list: string[], ids: string[]) =>
+            change.on ? [...new Set([...list, ...ids])] : list.filter((id) => !ids.includes(id));
+          const allergens = change.ids.filter((id) => allergenIds.has(id));
+          const diets = change.ids.filter((id) => !allergenIds.has(id));
+          if (allergens.length) next = { ...next, allergenTags: toggle(next.allergenTags, allergens) };
+          if (diets.length) next = { ...next, ...flagsFromDietSelection(toggle(dietIdsFromProduct(next, next.dietTags), diets)) };
+          applied.push({ field: 'tags', label: 'Alerjen / tercih', value: changeText(change) });
         }
       }
       // Ad alanı odaktaysa öneri listesi açılıp formu örter; sesle doldururken odak bırakılır
@@ -499,7 +519,9 @@ export default function ProductModal({
         latest.current.form = next;
         onFormChange(next);
       }
-      setActiveTab('general');
+      // İçindekiler Çeviriler sekmesinde; diğer alanlar Genel sekmesinde
+      const onlyIngredients = applied.length > 0 && applied.every((a) => a.field === 'ingredients');
+      setActiveTab(onlyIngredients ? 'translations' : 'general');
       setActiveLang(sortedLangs.find((l) => l.code === 'tr')?.code || activeLang);
       flashFields(applied.filter((a) => !a.locked).map((a) => a.field));
       return applied;
@@ -513,6 +535,8 @@ export default function ProductModal({
       description: '.pe-description',
       prep: 'input[aria-label="Hazırlanma (dk.)"]',
       calories: 'input[aria-label="Kalori (kcal)"]',
+      ingredients: '.pe-ingredient-suggestions',
+      tags: '.pe-details',
     };
     // Alanlar sekme değişiminden sonra çizilir; iki kare bekle
     requestAnimationFrame(() =>
@@ -520,6 +544,10 @@ export default function ProductModal({
         const found = fields
           .map((field) => selectors[field] && shellRef.current?.querySelector<HTMLElement>(selectors[field]))
           .filter((el): el is HTMLElement => Boolean(el));
+        // Alerjenler kapalı bölmede; seçimler görünsün diye açılır
+        found.forEach((el) => {
+          if (el instanceof HTMLDetailsElement) el.open = true;
+        });
         // Ortaya kaydır: alttaki sesli komut paneli alanın üstünü örtmesin
         found[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         found.forEach((el, i) => {

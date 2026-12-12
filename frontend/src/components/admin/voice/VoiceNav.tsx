@@ -14,10 +14,14 @@ import {
   Plus,
   RotateCcw,
   Save,
+  ScrollText,
   Flame,
   Star,
   Timer,
   Type,
+  Volume2,
+  VolumeX,
+  Wheat,
   X,
 } from 'lucide-react';
 import { api, formatMoney, imageUrl } from '@/lib/api';
@@ -47,6 +51,9 @@ import {
 } from '@/lib/voiceForm';
 import { parseIntent, type EntityKind } from '@/lib/voiceIntent';
 import { bulkTitle, parseBulk, resolveBulkScope, setBulkRequest } from '@/lib/voiceBulk';
+import { notifyVoiceChange, parseCampaign, parseMove, parseVisibility } from '@/lib/voiceActions';
+import { answerQuestion, isQuestion, type VoiceAnswer } from '@/lib/voiceAsk';
+import { hush, isSpeaking, setVoicePrefs, speak, speechSupported, useVoicePrefs } from '@/lib/voiceSpeak';
 import './voice-nav.css';
 
 /* Tarayıcının ses tanıma arayüzü (TypeScript'in DOM tanımlarında yok) */
@@ -77,7 +84,7 @@ function recognitionCtor(): RecognitionCtor | null {
  * listening: komut bekliyor · found: kayıt bulundu, penceresi açılıyor · pick: birden çok ürün, seçim bekliyor
  * applied: pencerede alanlar dolduruldu, sıradaki komut bekleniyor
  */
-type Phase = 'idle' | 'listening' | 'done' | 'found' | 'pick' | 'applied' | 'confirm' | 'miss' | 'error';
+type Phase = 'idle' | 'listening' | 'done' | 'found' | 'pick' | 'applied' | 'confirm' | 'answer' | 'miss' | 'error';
 /** Panelin bağlı olduğu pencere: ürün, kategori ya da toplu fiyat (onay isteyen) */
 type PanelKind = EntityKind | 'bulk';
 /**
@@ -106,11 +113,13 @@ const FIELD_ICONS: Record<FormField, typeof Type> = {
   description: AlignLeft,
   prep: Timer,
   calories: Flame,
+  ingredients: ScrollText,
+  tags: Wheat,
   visible: Eye,
   recommended: Star,
 };
 const FORM_EXAMPLES: Record<PanelKind, string[]> = {
-  product: ['Fiyatını 120 yap', 'Süresi 10 dakika', '250 kalori', 'Menüde gizle', 'Öne çıkar', 'Kaydet'],
+  product: ['Fiyatını 120 yap', 'Süresi 10 dakika', 'İçindekiler süt, kahve', 'Alerjen gluten ekle', 'Vegan yap', 'Menüde gizle', 'Kaydet'],
   group: ['Adını … yap', 'Menüde gizle', 'Kaydet'],
   bulk: ['Onayla', 'Seçenekler dahil', 'Yalnız ürün fiyatı'],
 };
@@ -130,10 +139,11 @@ const OPEN_DELAY = 1100;
 /** Pencere bu sürede açılmazsa bekleyen komut bırakılır. */
 const OPEN_TIMEOUT = 6000;
 
-/* Ürün ve kategori listeleri bir dakika saklanır; her mikrofona basışta yeniden indirilmez. */
+/* Ürün ve kategori listeleri bir dakika saklanır; her mikrofona basışta yeniden indirilmez.
+   Sesle değişiklik yapılmadan önce reset() ile tazelenir. */
 function cached<T>(load: () => Promise<T[]>) {
   let cache: { at: number; list: T[] } | null = null;
-  return (): Promise<T[]> => {
+  const get = (): Promise<T[]> => {
     if (cache && Date.now() - cache.at < 60_000) return Promise.resolve(cache.list);
     return load()
       .then((list) => {
@@ -142,6 +152,11 @@ function cached<T>(load: () => Promise<T[]>) {
       })
       .catch(() => cache?.list || []);
   };
+  return Object.assign(get, {
+    reset: () => {
+      cache = null;
+    },
+  });
 }
 const loadProducts = cached(() =>
   api<{ products: VoiceProduct[] }>('/api/admin/products/picker').then((res) => res.products || []),
@@ -149,7 +164,16 @@ const loadProducts = cached(() =>
 const loadGroups = cached(() =>
   api<{ data: VoiceGroup[] }>('/api/admin/groups?limit=200').then((res) => res.data || []),
 );
+type VoiceCampaign = { id: number; name: string };
+const loadCampaigns = cached(() =>
+  api<{ campaigns: VoiceCampaign[] }>('/api/admin/campaigns').then((res) => res.campaigns || []),
+);
 const asSearchable = (g: VoiceGroup): VoiceProduct => ({ ...g, price: 0, currency: null, groupName: '' });
+const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : 'bilinmeyen hata');
+/** Sırayla, en çok dört istek aynı anda */
+async function inBatches<T>(items: T[], run: (item: T) => Promise<unknown>) {
+  for (let i = 0; i < items.length; i += 4) await Promise.all(items.slice(i, i + 4).map(run));
+}
 
 function initials(name: string): string {
   return name
@@ -241,6 +265,8 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
   const [formMode, setFormMode] = useState(false);
   const [formKind, setFormKind] = useState<PanelKind>('product');
   const [summary, setSummary] = useState<VoiceSummary | null>(null);
+  const [answer, setAnswer] = useState<VoiceAnswer | null>(null);
+  const prefs = useVoicePrefs();
   const [formTitle, setFormTitle] = useState('');
   const [applied, setApplied] = useState<AppliedChange[]>([]);
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -256,10 +282,14 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
   const quiet = useRef(false);
   const soft = useRef(false);
   const listenRef = useRef<(mode?: ListenMode) => void>(() => {});
+  /** Pencere açmadan yapılacak, onay bekleyen işlem (toplu gizle, çoklu taşıma) */
+  const action = useRef<{ run: () => Promise<string> } | null>(null);
+  const speechSince = useRef(0);
 
   // Menüde olmayan (yetkisi olmayan) sayfaların kayıtları aranmaz.
   const productsPage = useMemo(() => pages.find((p) => voicePathKey(p.to) === 'products') || null, [pages]);
   const groupsPage = useMemo(() => pages.find((p) => voicePathKey(p.to) === 'groups') || null, [pages]);
+  const barcodePage = useMemo(() => pages.find((p) => voicePathKey(p.to) === 'barcode') || null, [pages]);
 
   const later = useCallback((fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
@@ -280,6 +310,8 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     pending.current = null;
     inForm.current = false;
     quiet.current = false;
+    action.current = null;
+    hush();
     setPhase('idle');
     setText('');
     setMessage('');
@@ -288,6 +320,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     setChoices([]);
     setApplied([]);
     setSummary(null);
+    setAnswer(null);
     setFormMode(false);
     setHost(null);
     setSavingSoon(false);
@@ -297,6 +330,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     (to: string, note: string, here = false) => {
       setPhase('done');
       setMessage(note);
+      speak(note);
       navigator.vibrate?.(12);
       later(() => {
         if (!here) navigate(to);
@@ -326,6 +360,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
       // Panel pencerenin üstünde kalır (is-form); pencere açılınca dolum ya da dinleme sürer
       setFormMode(true);
       setPhase('found');
+      speak(card.badge ? `${card.title}, ${card.meta}. Önizleme hazırlanıyor.` : card.isNew ? `${card.title} hazırlanıyor` : `${card.title} açılıyor`);
       navigator.vibrate?.([10, 40, 14]);
       later(() => {
         navigate(url);
@@ -387,6 +422,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
       setChoices(list);
       setPhase('pick');
       setMessage('Numarasını ya da adını söyleyin');
+      speak(`${list.length} ürün buldum. Numarasını söyleyin.`);
       navigator.vibrate?.(10);
       later(() => picking.current.length && listenRef.current('pick'), 450);
     },
@@ -409,6 +445,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
           setSummary(ready);
           setMessage(ready.prompt);
           setPhase('confirm');
+          speak([ready.title, ...ready.lines, ...ready.samples.slice(0, 1).map((r) => `${r.name} ${r.to} olacak`), ready.prompt].join('. '));
           navigator.vibrate?.([8, 30, 12]);
           if (ready.choices.length) later(() => inForm.current && listenRef.current('more'), 600);
           return;
@@ -418,6 +455,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
           setTicket(null);
           setPhase('miss');
           setMessage(error);
+          speak(error);
           return;
         }
         if (Date.now() - started > 12_000) {
@@ -442,6 +480,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         if (!saving && error) {
           setPhase('miss');
           setMessage(`Uygulanamadı: ${error}`);
+          speak(`Uygulanamadı: ${error}`);
           return;
         }
         if (Date.now() - started > 20_000) return close();
@@ -469,6 +508,8 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         setFormTitle(target.title());
         setPhase('applied');
         setMessage(command.save ? 'Kaydediyorum…' : 'Devam edin ya da “kaydet” deyin');
+        const said = done.map((c) => (c.locked ? `${c.label} değiştirilemez` : `${c.label} ${c.value}`)).join(', ');
+        speak(command.save ? `${said}. Kaydediyorum.` : `${said}.`);
         setSavingSoon(command.save);
         navigator.vibrate?.([8, 30, 12]);
       }
@@ -488,6 +529,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
               if (!saving && error) {
                 setPhase('miss');
                 setMessage(`Kaydedilemedi: ${error}`);
+                speak(`Kaydedilemedi: ${error}`);
                 return;
               }
               if (Date.now() - started > 20_000) return close();
@@ -527,13 +569,14 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
       const weight = (c: FormCommand) => c.changes.length + (c.save ? 1 : 0);
       let best: FormCommand | null = null;
       for (const alt of alternatives) {
-        const command = parseFormCommand(alt, target.groups());
+        const command = parseFormCommand(alt, target.groups(), target.tags?.());
         if (!best || weight(command) > weight(best)) best = command;
       }
       if (!best || !weight(best)) {
         if (quiet.current) return setMessage('Anlayamadım; yeniden söyleyin');
         setPhase('miss');
         setMessage('Anlayamadım. Örneğin “adını … yap” ya da “kaydet” deyin.');
+        speak('Anlayamadım.');
         return;
       }
       applyCommand(target, best);
@@ -541,10 +584,87 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     [applyCommand, awaitSummary, close, stop, summary, watchOutcome],
   );
 
+  /** Onaylanan (ya da onay gerektirmeyen) işlemi yapar; sonucu söyler, panel kısa süre sonra kapanır. */
+  const perform = useCallback(
+    async (run: () => Promise<string>) => {
+      stop();
+      clearTimers();
+      setSummary(null);
+      setAnswer(null);
+      setPhase('done');
+      setMessage('Uygulanıyor…');
+      try {
+        const result = await run();
+        setMessage(result);
+        speak(result);
+        navigator.vibrate?.([8, 30, 12]);
+        later(close, 2600);
+      } catch (e) {
+        const text = `Uygulanamadı: ${errorText(e)}`;
+        setPhase('miss');
+        setMessage(text);
+        speak(text);
+      }
+    },
+    [close, later, stop],
+  );
+  /** Pencere açmadan yapılacak toplu işlem: özeti gösterir, "onayla"yı dinler. */
+  const askConfirm = useCallback(
+    (next: VoiceSummary, run: () => Promise<string>) => {
+      stop();
+      clearTimers();
+      picking.current = [];
+      pending.current = null;
+      inForm.current = false;
+      action.current = { run };
+      setFormMode(false);
+      setHost(null);
+      setTicket(null);
+      setPlan([]);
+      setChoices([]);
+      setAnswer(null);
+      setSummary(next);
+      setMessage(next.prompt);
+      setPhase('confirm');
+      speak([next.title, ...next.lines, next.prompt].join('. '));
+      navigator.vibrate?.(10);
+      later(() => action.current && listenRef.current('more'), 600);
+    },
+    [later, stop],
+  );
+  const confirmAction = useCallback(
+    (alternatives: string[]) => {
+      const current = action.current;
+      if (!current) return;
+      const yes = alternatives.some((alt) => / (onay|uygula|evet|tamam|olur|kaydet)/.test(` ${normalizeSpeech(alt)}`));
+      if (!yes) {
+        setMessage('Anlayamadım; “onayla” deyin ya da dokunun');
+        return;
+      }
+      action.current = null;
+      void perform(current.run);
+    },
+    [perform],
+  );
+  /** Paneldeki seçim düğmeleri: pencere sorusu ya da bekleyen işlem */
+  const choose = (say: string) => (action.current ? confirmAction([say]) : handleForm([say]));
+  const showAnswer = useCallback(
+    (next: VoiceAnswer) => {
+      setAnswer(next);
+      setSummary(null);
+      setTicket(null);
+      setPhase('answer');
+      speak(next.speech);
+      navigator.vibrate?.(10);
+    },
+    [],
+  );
+
   const handle = useCallback(
     async (alternatives: string[]) => {
       heard.current = true;
       if (alternatives.some(isCancel)) return close();
+      if (action.current) return confirmAction(alternatives);
       if (inForm.current) return handleForm(alternatives);
 
       // Listeden seçim: "ikinci", "3" ya da listedeki bir adın söylenmesi
@@ -591,6 +711,140 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
             EMPTY,
           );
         }
+      }
+      const first = alternatives[0] || '';
+      const miss = (text: string) => {
+        setPhase('miss');
+        setMessage(text);
+        speak(text);
+      };
+
+      // 0b) Soru: "kaç ürün gizli", "lattenin fiyatı ne", "en pahalı ürün"
+      if (productsPage && isQuestion(first))
+        return showAnswer(
+          answerQuestion(first, products, groups, (p) => formatMoney(p.price, p.currency)),
+        );
+
+      // 0c) Kampanyalar: "iftar kampanyasını aç", "yeni kampanya ekle adı ramazan menüsü"
+      const campaignIntent = barcodePage ? parseCampaign(first) : null;
+      if (campaignIntent && barcodePage) {
+        const owned = await api<{ owned?: string[] }>('/api/admin/addons')
+          .then((res) => res.owned || [])
+          .catch(() => [] as string[]);
+        if (!owned.includes('qr-pack')) return miss('Kampanyalar QR paketiyle kullanılır.');
+        const base = `${barcodePage.to}?view=campaign`;
+        if (campaignIntent.kind === 'list') return goPage(base, 'Kampanyalar açılıyor');
+        if (campaignIntent.kind === 'create') {
+          const { name } = campaignIntent;
+          if (!name) return miss('Kampanyanın adını da söyleyin: “yeni kampanya ekle adı ramazan menüsü”.');
+          return perform(async () => {
+            const created = await api<VoiceCampaign>('/api/admin/campaigns', { method: 'POST', body: JSON.stringify({ name }) });
+            loadCampaigns.reset();
+            notifyVoiceChange('campaigns');
+            navigate(`${base}&kampanya=${created.id}&menu=1`);
+            return `${created.name} kampanyası eklendi. Ürünlerini seçin.`;
+          });
+        }
+        const campaigns = await loadCampaigns();
+        const hits = matchProducts([campaignIntent.ref], campaigns.map((c) => ({ ...c, price: 0, currency: null, imageUrl: null, isActive: true, groupName: '' })));
+        const hit = hits.find((h) => h.full) || (hits.length === 1 ? hits[0] : undefined);
+        if (!hit) return miss(`“${campaignIntent.ref}” adında bir kampanya bulamadım.`);
+        if (campaignIntent.kind === 'open') return goPage(`${base}&kampanya=${hit.product.id}`, `${hit.product.name} kampanyası açılıyor`);
+        const { name } = campaignIntent;
+        return perform(async () => {
+          await api(`/api/admin/campaigns/${hit.product.id}`, { method: 'PUT', body: JSON.stringify({ name }) });
+          loadCampaigns.reset();
+          notifyVoiceChange('campaigns');
+          return `Kampanyanın adı ${name} oldu.`;
+        });
+      }
+
+      // 0d) Kategoriye taşıma: "latteyi soğuk içeceklere taşı"
+      const move = productsPage ? parseMove(first, groups, products) : null;
+      if (move) {
+        if (!move.ok)
+          return miss(move.reason === 'group' ? 'Hangi kategoriye? Kategori adını söyleyin.' : 'Hangi ürünleri taşıyalım? Ürün adlarını söyleyin.');
+        const moving = move.products.filter((p) => p.groupId !== move.group.id);
+        if (!moving.length) return miss(`${move.label} zaten ${move.group.name} kategorisinde.`);
+        const run = async () => {
+          const res = await api<{ moved: number }>('/api/admin/products/move-to-group', {
+            method: 'POST',
+            body: JSON.stringify({ groupId: move.group.id, productIds: moving.map((p) => p.id) }),
+          });
+          loadProducts.reset();
+          loadGroups.reset();
+          notifyVoiceChange('products');
+          notifyVoiceChange('groups');
+          return moving.length === 1 ? `${moving[0].name}, ${move.group.name} kategorisine taşındı.` : `${res.moved} ürün ${move.group.name} kategorisine taşındı.`;
+        };
+        if (moving.length === 1) return perform(run);
+        return askConfirm(
+          {
+            title: `${moving.length} ürün taşınacak`,
+            lines: [`Yeni kategori: ${move.group.name}`],
+            samples: moving.slice(0, 3).map((p) => ({ name: p.name, from: p.groupName, to: move.group.name })),
+            prompt: 'Taşımak için “onayla” deyin',
+            choices: [{ label: 'Onayla', say: 'onayla' }],
+          },
+          run,
+        );
+      }
+
+      // 0e) Toplu gizle/göster: "tatlıları menüde gizle", "latte ve türk kahvesini gizle"
+      const onlyVisibility = (() => {
+        const c = parseFormCommand(first, groupOptions);
+        // Yalnız gizle/göster söylenmiş olmalı ("kahvaltılar kategorisini gizle"); başka alan varsa pencere açılır
+        return !c.save && c.changes.every((x) => x.field === 'visible');
+      })();
+      const visibility = onlyVisibility ? parseVisibility(first, groups, products) : null;
+      if (visibility && (visibility.kind === 'groups' ? groupsPage : productsPage)) {
+        const { show } = visibility;
+        const verb = show ? 'gösterilecek' : 'gizlenecek';
+        const state = (on: boolean) => (on ? 'Görünür' : 'Gizli');
+        if (visibility.kind === 'groups') {
+          const changing = visibility.groups.filter((g) => g.isActive !== show);
+          if (!changing.length) return miss(`${visibility.label} zaten ${show ? 'menüde görünüyor' : 'gizli'}.`);
+          const count = changing.reduce((n, g) => n + (g.productCount || 0), 0);
+          return askConfirm(
+            {
+              title: changing.length === 1 ? `${changing[0].name} kategorisi ${verb}` : `${changing.length} kategori ${verb}`,
+              lines: count ? [`İçindeki ${count} ürün müşteriye ${show ? 'görünür' : 'görünmez'}`] : [],
+              samples: changing.slice(0, 3).map((g) => ({ name: g.name, from: state(!show), to: state(show) })),
+              prompt: 'Uygulamak için “onayla” deyin',
+              choices: [{ label: 'Onayla', say: 'onayla' }],
+            },
+            async () => {
+              loadGroups.reset();
+              const fresh = await loadGroups();
+              const todo = changing.filter((g) => fresh.find((f) => f.id === g.id)?.isActive !== show);
+              await inBatches(todo, (g) => api(`/api/admin/groups/${g.id}/toggle`, { method: 'PATCH' }));
+              loadGroups.reset();
+              notifyVoiceChange('groups');
+              const names = changing.map((g) => g.name).join(', ');
+              return `${names} ${show ? 'menüde gösteriliyor' : 'menüde gizlendi'}.`;
+            },
+          );
+        }
+        const changing = visibility.products.filter((p) => p.isActive !== show);
+        if (!changing.length) return miss(`${visibility.label} zaten ${show ? 'menüde görünüyor' : 'gizli'}.`);
+        return askConfirm(
+          {
+            title: `${changing.length} ürün ${verb}`,
+            lines: [visibility.label.length > 60 ? `${visibility.label.slice(0, 57)}…` : visibility.label],
+            samples: changing.slice(0, 3).map((p) => ({ name: p.name, from: state(!show), to: state(show) })),
+            prompt: 'Uygulamak için “onayla” deyin',
+            choices: [{ label: 'Onayla', say: 'onayla' }],
+          },
+          async () => {
+            loadProducts.reset();
+            const fresh = await loadProducts();
+            const todo = changing.filter((p) => fresh.find((f) => f.id === p.id)?.isActive !== show);
+            await inBatches(todo, (p) => api(`/api/admin/products/${p.id}/toggle`, { method: 'PATCH' }));
+            loadProducts.reset();
+            notifyVoiceChange('products');
+            return `${todo.length} ürün ${show ? 'menüde gösteriliyor' : 'menüde gizlendi'}.`;
+          },
+        );
       }
       const commandOf = (rest: string) => (rest ? parseFormCommand(rest, groupOptions) : { ...EMPTY, changes: [] });
       const intent = parseIntent(alternatives[0] || '');
@@ -668,15 +922,44 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
       if (hits.length === 1) return launchProduct(hits[0].product);
       if (hits.length > 1) return askPick(hits);
 
-      setPhase('miss');
-      setMessage(productsPage ? 'Bu adla bir sayfa ya da kayıt bulamadım.' : 'Hangi sayfayı istediğinizi anlayamadım.');
+      miss(productsPage ? 'Bu adla bir sayfa ya da kayıt bulamadım.' : 'Hangi sayfayı istediğinizi anlayamadım.');
     },
-    [askPick, close, goPage, groupsPage, handleForm, launch, launchGroup, launchProduct, pages, pathname, productsPage],
+    [
+      askConfirm,
+      askPick,
+      barcodePage,
+      close,
+      confirmAction,
+      goPage,
+      groupsPage,
+      handleForm,
+      launch,
+      launchGroup,
+      launchProduct,
+      navigate,
+      pages,
+      pathname,
+      perform,
+      productsPage,
+      showAnswer,
+    ],
   );
 
   const listen = useCallback(
     (mode: ListenMode = 'command') => {
       if (!Ctor) return;
+      // Telefon kendi okumasını komut sanmasın: devam dinlemeleri okuma bitince başlar
+      if (mode === 'command') hush();
+      else if (isSpeaking()) {
+        // Okuma takılırsa (bazı cihazlarda bitiş haberi gelmez) en çok 8 sn beklenir
+        if (!speechSince.current) speechSince.current = Date.now();
+        if (Date.now() - speechSince.current < 8000) {
+          later(() => listenRef.current(mode), 250);
+          return;
+        }
+        hush();
+      }
+      speechSince.current = 0;
       stop();
       quiet.current = mode === 'pick' || mode === 'more';
       soft.current = mode === 'soft';
@@ -707,6 +990,8 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         picking.current = [];
         setChoices([]);
         setSummary(null);
+        setAnswer(null);
+        action.current = null;
         setTicket(null);
         setPlan([]);
         if (productsPage) {
@@ -776,7 +1061,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         setMessage('Ses tanıma başlatılamadı.');
       }
     },
-    [Ctor, close, groupsPage, handle, productsPage, stop],
+    [Ctor, close, groupsPage, handle, later, productsPage, stop],
   );
   listenRef.current = listen;
 
@@ -838,7 +1123,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     [productsPage, sample],
   );
 
-  if (!Ctor) return null;
+  if (!Ctor || !prefs.enabled) return null;
   const listening = phase === 'listening';
   const resting = phase === 'idle' || phase === 'miss' || phase === 'error';
   const status = {
@@ -849,6 +1134,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     pick: `${choices.length} ürün buldum`,
     applied: 'Doldurdum',
     confirm: summary?.choices.length === 1 ? 'Onayınızı bekliyorum' : 'Seçiminizi bekliyorum',
+    answer: 'Cevap',
     miss: 'Tekrar deneyin',
     error: 'Olmadı',
   }[phase];
@@ -879,6 +1165,17 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
           <i aria-hidden="true" />
           {status}
         </span>
+        {speechSupported() && (
+          <button
+            type="button"
+            className={`vnav-panel__sound${prefs.speak ? ' is-on' : ''}`}
+            aria-label={prefs.speak ? 'Sesli yanıtı kapat' : 'Sesli yanıtı aç'}
+            aria-pressed={prefs.speak}
+            onClick={() => setVoicePrefs({ speak: !prefs.speak })}
+          >
+            {prefs.speak ? <Volume2 size={17} /> : <VolumeX size={17} />}
+          </button>
+        )}
         <button type="button" className="vnav-panel__close" aria-label="Kapat" onClick={close}>
           <X size={18} />
         </button>
@@ -911,7 +1208,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
             ”
           </p>
         )
-      ) : phase === 'pick' || phase === 'applied' || phase === 'confirm' ? (
+      ) : phase === 'pick' || phase === 'applied' || phase === 'confirm' || phase === 'answer' ? (
         text && <p className="vnav-panel__heard">“{text}”</p>
       ) : (
         <p className={`vnav-panel__text${text ? '' : ' is-empty'}`}>
@@ -1061,7 +1358,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
                   <Mic size={15} aria-hidden="true" /> Söyle
                 </button>
                 {summary.choices.map((choice) => (
-                  <button key={choice.say} type="button" className="vnav-save" onClick={() => handleForm([choice.say])}>
+                  <button key={choice.say} type="button" className="vnav-save" onClick={() => choose(choice.say)}>
                     {choice.label === 'Onayla' && <Check size={15} strokeWidth={3} aria-hidden="true" />}
                     {choice.label}
                   </button>
@@ -1071,6 +1368,41 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
           ) : (
             <p className="vnav-sum__note">{summary.prompt}</p>
           )}
+        </>
+      )}
+
+      {phase === 'answer' && answer && (
+        <>
+          <div className="vnav-sum vnav-sum--answer">
+            <strong className="vnav-sum__title">{answer.title}</strong>
+            {answer.lines.length > 0 && (
+              <p className="vnav-sum__lines">
+                {answer.lines.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </p>
+            )}
+          </div>
+          {answer.items.length > 0 && (
+            <ol className="vnav-choices vnav-choices--plain">
+              {answer.items.map((row, i) => (
+                <li key={row.product.id} style={{ ['--n' as string]: i }}>
+                  <button type="button" onClick={() => launchProduct(row.product)}>
+                    <Thumb name={row.product.name} image={row.product.imageUrl} size="sm" />
+                    <span className="vnav-choices__name">
+                      <strong>{row.product.name}</strong>
+                      <small>{row.meta}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="vnav-form-actions">
+            <button type="button" className="vnav-panel__retry vnav-panel__retry--soft" onClick={() => listen()}>
+              <Mic size={15} aria-hidden="true" /> Başka soru
+            </button>
+          </div>
         </>
       )}
 
@@ -1119,7 +1451,8 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
             </button>
           ))}
           {productsPage && <em>Tek cümlede de olur: “lattenin fiyatını 120 yap”</em>}
-          {productsPage && <em>Toplu: “sıcak içeceklere yüzde 10 zam yap”</em>}
+          {productsPage && <em>Toplu: “sıcak içeceklere yüzde 10 zam yap”, “tatlıları menüde gizle”</em>}
+          {productsPage && <em>Soru: “kaç ürün gizli”, “lattenin fiyatı ne”</em>}
         </div>
       )}
       {listening && <small className="vnav-panel__note">Ses, tarayıcınızın tanıma hizmetiyle yazıya çevrilir.</small>}

@@ -14,6 +14,8 @@ import {
   Disc3,
   Footprints,
   KeyRound,
+  Mic,
+  Volume2,
   Link2,
   MapPinned,
   Phone,
@@ -75,10 +77,12 @@ import {
 import ImageFitSettings from '@/components/admin/ImageFitSettings';
 import DefaultMenuImages from '@/components/admin/DefaultMenuImages';
 import IntegrationsSettings from '@/components/admin/IntegrationsSettings';
+import { setVoicePrefs, speak, speechSupported, useVoicePrefs } from '@/lib/voiceSpeak';
+import { voiceSupported } from '@/lib/voiceForm';
 import '@/admin-settings.css';
 
 type SectionId =
-  'business' | 'menu' | 'images' | 'integrations' | 'localization' | 'social' | 'connections';
+  'business' | 'menu' | 'images' | 'integrations' | 'localization' | 'social' | 'connections' | 'voice';
 interface Language {
   id: number;
   code: string;
@@ -152,6 +156,12 @@ const SECTIONS: {
     description: 'Yapay Zekâ ve lisans',
     icon: Plug,
   },
+  {
+    id: 'voice',
+    title: 'Sesli komut',
+    description: 'Telefonda sesle yönetim',
+    icon: Mic,
+  },
 ];
 function Section({
   title,
@@ -221,6 +231,7 @@ const errorMessage = (err: unknown) =>
 export default function SettingsPage() {
   const { user, refreshUser } = useAuth();
   const { isOwned, isEnabled, setEnabled } = useAddons();
+  const voicePrefs = useVoicePrefs();
   const [searchParams, setSearchParams] = useSearchParams();
   const [active, setActive] = useState<SectionId>(() =>
     searchParams.get('focus') === 'languages' ? 'localization' : 'business',
@@ -893,6 +904,38 @@ export default function SettingsPage() {
               </>
             )}
             {active === 'integrations' && <IntegrationsSettings onToast={toast} adminEmail={user?.email} />}
+            {active === 'voice' && (
+              <Section
+                title="Sesli komut"
+                description="Telefon ve tablette, ekranın altındaki mikrofonla sayfa açma, ürün düzenleme, toplu fiyat ve sorular. Seçimler yalnız bu cihazda geçerlidir ve hemen uygulanır."
+              >
+                <Toggle
+                  label="Sesli komut"
+                  description="Kapalıyken mikrofon düğmesi bu cihazda hiç görünmez."
+                  icon={Mic}
+                  checked={voicePrefs.enabled}
+                  onChange={() => {
+                    setVoicePrefs({ enabled: !voicePrefs.enabled });
+                    toast(voicePrefs.enabled ? 'Sesli komut kapatıldı.' : 'Sesli komut açıldı.');
+                  }}
+                />
+                <Toggle
+                  label="Sesli yanıt"
+                  description="Açıkken panel cevaplarını yüksek sesle okur (“Latte açılıyor”, “3 ürün gizlendi”). Paneldeki hoparlör düğmesiyle de açılıp kapanır."
+                  icon={Volume2}
+                  checked={voicePrefs.speak}
+                  disabled={!voicePrefs.enabled || !speechSupported()}
+                  onChange={() => {
+                    const speakOn = !voicePrefs.speak;
+                    setVoicePrefs({ speak: speakOn });
+                    if (speakOn) speak('Sesli yanıt açık.');
+                  }}
+                />
+                {!voiceSupported() && (
+                  <p className="ast-hint">Bu tarayıcı ses tanımayı desteklemiyor; sesli komut Chrome, Edge ve Safari’de çalışır.</p>
+                )}
+              </Section>
+            )}
             {active === 'business' && (
               <>
                 <Section

@@ -6,14 +6,33 @@
  *   (vazgeçme sözleri yalnız paneli kapatır, pencereye dokunmaz)
  */
 import { matchProducts, normalizeSpeech, type VoiceProduct } from './voiceNav';
+import { ALLERGEN_CATALOG, DIET_CATALOG } from './dietAllergens';
 
-export type FormField = 'name' | 'price' | 'description' | 'group' | 'prep' | 'calories' | 'visible' | 'recommended';
+export type FormField =
+  | 'name'
+  | 'price'
+  | 'description'
+  | 'group'
+  | 'prep'
+  | 'calories'
+  | 'ingredients'
+  | 'tags'
+  | 'visible'
+  | 'recommended';
 /** Değeri alan sözcüğünden sonra (sayılarda önce de olabilir: "250 kalori") söylenenler */
-type KeyedField = 'name' | 'price' | 'description' | 'group' | 'prep' | 'calories';
+type KeyedField = 'name' | 'price' | 'description' | 'group' | 'prep' | 'calories' | 'ingredients';
 export type FormChange =
   | { field: 'name' | 'price' | 'description' | 'prep' | 'calories'; value: string }
+  | { field: 'ingredients'; value: string; append?: boolean }
+  | { field: 'tags'; value: string; ids: string[]; on: boolean }
   | { field: 'group'; value: string; id: number }
   | { field: 'visible' | 'recommended'; value: boolean };
+/** Alerjen ve diyet/yaşam tarzı etiketleri (işletmenin kendi ekledikleri dahil) */
+export type VoiceTag = { id: string; label: string; kind: 'allergen' | 'diet' };
+export const DEFAULT_TAGS: VoiceTag[] = [
+  ...ALLERGEN_CATALOG.map((t) => ({ id: t.id, label: t.label.tr, kind: 'allergen' as const })),
+  ...DIET_CATALOG.map((t) => ({ id: t.id, label: t.label.tr, kind: 'diet' as const })),
+];
 export type FormCommand = { changes: FormChange[]; save: boolean };
 /** Uygulanan (ya da kilitli olduğu için uygulanamayan) değişikliğin panelde görünen özeti */
 export type AppliedChange = { field: FormField; label: string; value: string; locked?: boolean };
@@ -26,6 +45,8 @@ export type VoiceFormTarget = {
   /** Panelde "… düzenleniyor" diye görünen ad */
   title: () => string;
   groups: () => { id: number; name: string }[];
+  /** Alerjen/tercih etiketleri; verilmezse hazır liste kullanılır */
+  tags?: () => VoiceTag[];
   apply: (changes: FormChange[]) => AppliedChange[];
   save: () => void;
   /** Kayıt sürüyor mu, pencerede hata var mı: "kaydet" sonrası panel sonucu buna bakarak söyler */
@@ -131,10 +152,15 @@ export function fieldOf(word: string): KeyedField | null {
   // "hazırlanma süresini 10 dakika yap", "hazırlık süresi", "süresi 10 dk", "10 dakika"
   if (/^(hazirlanma|hazirlik|pisme|sure|suresi|suresini|dakika|dakikada|dk)$/.test(word)) return 'prep';
   if (/^(kalori|kalorisi|kalorisini|kcal|kkal)$/.test(word)) return 'calories';
+  // "içindekiler süt, kahve", "içindekilere tarçın ekle", "malzemeleri … yap"
+  if (/^(icindekiler|icerik|icerig|malzeme)/.test(word)) return 'ingredients';
   return null;
 }
+/** Alerjen/tercih komutunu başlatan sözcük: "alerjenlerine süt ekle", "vegan yap", "glutensiz" */
+const TAG_WORD = /^(alerjen|tercih|diyet|vegan|vejetaryen|glutensiz|diyabetik)/;
+const TAG_OFF = /^(cikar|kaldir|sil|yok|degil|iceremez|icermez|icermiyor)/;
 const TAIL = new Set([
-  'yap', 'yapin', 'yapar', 'yapalim', 'olsun', 'olarak', 'degistir', 'degistirin', 'et', 'koy', 'yaz',
+  'ekle', 'ekleyin', 'yap', 'yapin', 'yapar', 'yapalim', 'olsun', 'olarak', 'degistir', 'degistirin', 'et', 'koy', 'yaz',
   'ayarla', 'olacak', 'sec', 'al', 've', 'de', 'da', 'ile', 'lutfen',
 ]);
 const LEAD = new Set(['de', 'da', 've', 'olarak', 'yeni']);
@@ -194,7 +220,7 @@ export function commandIndex(text: string): number {
       while (back > 0 && isNumberWord(norm[back - 1])) back--;
       return back;
     }
-    if (field || controlAt(norm, i) || money?.from === i) return i;
+    if (field || controlAt(norm, i) || money?.from === i || TAG_WORD.test(norm[i])) return i;
   }
   return -1;
 }
@@ -216,12 +242,51 @@ function sentenceCase(words: string[]): string {
   const s = words.join(' ').trim();
   return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
 }
+/** "süt kahve ve şeker" / "süt, kahve, şeker" → "Süt kahve, şeker" / "Süt, kahve, şeker" */
+function listText(words: string[]): string {
+  const s = words
+    .join(' ')
+    .replace(/\s+ve\s+/gi, ', ')
+    .replace(/\s*,\s*/g, ', ')
+    .replace(/^[,\s]+|[,\s]+$/g, '');
+  return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
+}
+
+/**
+ * Alerjen/tercih etiketleri: "alerjenlerine süt ve gluten ekle", "vegan yap", "alerjenlerden glüteni çıkar".
+ * Önce diyetler eşlenir ("glutensiz" Gluten alerjeni sayılmasın). Kullanılan sözcükler atlanır.
+ */
+function tagChange(norm: string[], used: Set<number>, tags: VoiceTag[]): FormChange | null {
+  if (!norm.some((w, i) => !used.has(i) && TAG_WORD.test(w))) return null;
+  const taken = new Set(used);
+  const hits: VoiceTag[] = [];
+  const ordered = [...tags.filter((t) => t.kind === 'diet'), ...tags.filter((t) => t.kind === 'allergen')];
+  for (const tag of ordered) {
+    // "Süt / Laktoz": iki söyleyişten biri yeter; çok sözcüklüde ("Yer fıstığı") hepsi aranır
+    const parts = tag.label.split('/').map((part) => normalizeSpeech(part).split(/\s+/).filter((w) => w.length >= 3));
+    for (const tokens of parts) {
+      if (!tokens.length) continue;
+      const at = tokens.map((token) => norm.findIndex((w, i) => !taken.has(i) && w.startsWith(token)));
+      if (at.some((i) => i < 0)) continue;
+      at.forEach((i) => taken.add(i));
+      hits.push(tag);
+      break;
+    }
+  }
+  if (!hits.length) return null;
+  const on = !norm.some((w, i) => !used.has(i) && TAG_OFF.test(w));
+  return { field: 'tags', value: hits.map((t) => t.label).join(', '), ids: hits.map((t) => t.id), on };
+}
 
 /**
  * Söylenen cümleyi alan değişikliklerine böler. Alan sözcüğünden sonraki sözcükler bir sonraki
  * alan sözcüğüne kadar değerdir; sondaki "yap/olsun/olarak" ve "kaydet" değerden atılır.
  */
-export function parseFormCommand(text: string, groups: { id: number; name: string }[]): FormCommand {
+export function parseFormCommand(
+  text: string,
+  groups: { id: number; name: string }[],
+  tags: VoiceTag[] = DEFAULT_TAGS,
+): FormCommand {
   const words = text.split(/\s+/).filter(Boolean);
   const norm = words.map((w) => normalizeSpeech(w).replace(/\s+/g, ''));
   const starts: { at: number; field: KeyedField }[] = [];
@@ -258,11 +323,14 @@ export function parseFormCommand(text: string, groups: { id: number; name: strin
       while (from < to && LEAD.has(norm[from])) from++;
     }
     const value = words.slice(from, to);
+    // "içindekilere tarçın ekle": var olan içeriğe eklenir
+    const append = s.field === 'ingredients' && (/(lere|ine|ye)$/.test(norm[s.at]) || norm.slice(s.at + 1, end).some((w) => /^ekle/.test(w)));
     if (command.changes.some((c) => c.field === s.field)) return;
     for (let i = from; i < to; i++) used.add(i);
     if (!value.length) return;
     if (s.field === 'name') command.changes.push({ field: 'name', value: titleCase(value) });
     else if (s.field === 'description') command.changes.push({ field: 'description', value: sentenceCase(value) });
+    else if (s.field === 'ingredients') command.changes.push({ field: 'ingredients', value: listText(value), append });
     else if (s.field === 'price') {
       const price = parsePrice(value);
       if (price) command.changes.push({ field: 'price', value: price });
@@ -295,8 +363,11 @@ export function parseFormCommand(text: string, groups: { id: number; name: strin
     if (control.save) command.save = true;
     const change = control.change;
     if (change && !command.changes.some((c) => c.field === change.field)) command.changes.push(change);
+    for (let k = 0; k < control.size; k++) used.add(i + k);
     i += control.size - 1;
   }
+  const tagged = tagChange(norm, used, tags);
+  if (tagged) command.changes.push(tagged);
   return command;
 }
 
@@ -307,6 +378,8 @@ const LABELS: Record<FormField, string> = {
   group: 'Kategori',
   prep: 'Hazırlanma',
   calories: 'Kalori',
+  ingredients: 'İçindekiler',
+  tags: 'Alerjen / tercih',
   visible: 'Menüde',
   recommended: 'Önerilen',
 };
@@ -321,6 +394,8 @@ export function changeText(c: FormChange): string {
   if (typeof value === 'boolean') return switchText(c.field === 'visible' ? 'visible' : 'recommended', value);
   if (c.field === 'prep') return `${value} dk`;
   if (c.field === 'calories') return `${value} kcal`;
+  if (c.field === 'ingredients' && c.append) return `+ ${value}`;
+  if (c.field === 'tags' && !c.on) return `${value} çıkarıldı`;
   return value;
 }
 /** Henüz uygulanmamış değişikliklerin panelde "sırada" diye görünen özeti */

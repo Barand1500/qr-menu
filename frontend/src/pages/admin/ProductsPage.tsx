@@ -28,6 +28,7 @@ import BulkPriceModal, {
   type BulkPriceApplyResult,
 } from '@/components/BulkPriceModal';
 import { takeBulkRequest, type BulkPreset } from '@/lib/voiceBulk';
+import { onVoiceChange } from '@/lib/voiceActions';
 import AdminToast, {
   type AdminToastNotice,
 } from '@/components/admin/AdminToast';
@@ -280,6 +281,8 @@ export default function ProductsPage() {
     },
     [query],
   );
+  // Sesle gizleme/taşıma yapılınca liste yenilenir
+  useEffect(() => onVoiceChange('products', () => void load()), [load]);
   useEffect(() => {
     const abort = new AbortController();
     const timer = setTimeout(
