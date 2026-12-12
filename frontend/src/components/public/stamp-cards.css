@@ -1,7 +1,8 @@
-/* Dijital damga kartı: krem kafe kartı, mürekkep damgalar, altın hediye kutusu. */
+/* Dijital damga kartı: müşteri penceresinin diliyle (kart zemini, turkuaz damga, sarı hediye).
+   Renkler pencerenin --ca-* değişkenlerinden gelir; açık ve koyu temada uyumlu. */
 .stc {
   display: grid;
-  gap: 12px;
+  gap: 0.6rem;
 }
 .stc *,
 .stc *::before,
@@ -9,50 +10,31 @@
   box-sizing: border-box;
 }
 .stc-card {
-  --stc-paper: #fbf6ec;
-  --stc-ink: #0f766e;
-  --stc-text: #2a2119;
-  --stc-mute: #7c6d5f;
-  --stc-gold: #d99a1e;
   position: relative;
   overflow: hidden;
-  padding: 16px 16px 14px;
-  border-radius: 18px;
-  background:
-    radial-gradient(130% 80% at 100% 0%, #ffffffb3 0%, transparent 55%),
-    radial-gradient(#2a21190d 1px, transparent 1.2px) 0 0 / 7px 7px,
-    var(--stc-paper);
-  box-shadow:
-    0 18px 34px -20px #000000b3,
-    inset 0 0 0 1px #2a211914;
-  color: var(--stc-text);
-}
-/* Kartın sol kenarında delikli zımba izi */
-.stc-card::before {
-  content: '';
-  position: absolute;
-  top: 14px;
-  bottom: 14px;
-  left: 5px;
-  width: 4px;
-  background: radial-gradient(circle, #2a21192e 1.6px, transparent 2px) 0 0 / 4px 12px repeat-y;
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.95rem;
+  border: 1px solid var(--ca-line);
+  border-radius: 20px;
+  background: var(--ca-card);
+  color: var(--ca-text);
 }
 .stc-card__head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 .stc-card__thumb {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   overflow: hidden;
   border-radius: 14px;
-  background: linear-gradient(140deg, #14b8a6, #0f766e);
+  background: linear-gradient(135deg, #0f766e, #134e4a);
   color: #fff;
-  box-shadow: 0 6px 14px -8px #0f766e;
 }
 .stc-card__thumb img {
   width: 100%;
@@ -60,99 +42,105 @@
   object-fit: cover;
 }
 .stc-card__thumb b {
-  font-size: 20px;
+  font-size: 18px;
 }
 .stc-card__titles {
   display: grid;
+  gap: 1px;
   min-width: 0;
 }
 .stc-card__titles strong {
   overflow: hidden;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: 0.98rem;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .stc-card__titles small {
-  color: var(--stc-mute);
-  font-size: 12px;
+  color: var(--ca-mute);
+  font-size: 0.78rem;
   line-height: 1.35;
 }
 .stc-card__count {
-  padding: 5px 9px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: #0f766e17;
-  color: var(--stc-ink);
-  font-size: 11.5px;
-  font-weight: 800;
+  background: var(--ca-soft);
+  color: var(--ca-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .stc-card__grid {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 5), minmax(0, 58px));
-  justify-content: space-between;
-  gap: 8px;
-  margin: 14px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .stc-slot {
+  --size: 44px;
   position: relative;
   display: grid;
   place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
-  border: 1.5px dashed #2a211933;
+  width: var(--size);
+  height: var(--size);
+  border: 1.5px dashed var(--ca-line);
   border-radius: 50%;
-  color: #2a211959;
-  font-size: 11px;
+  color: var(--ca-mute);
+  font-size: 0.72rem;
+}
+.stc-card__grid.is-dense .stc-slot {
+  --size: 36px;
 }
 .stc-slot > i {
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
 }
 .stc-slot.is-gift {
-  border: 1.5px dashed var(--stc-gold);
-  background: #d99a1e14;
-  color: #b7791f;
-  gap: 0;
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.12);
+  color: #f59e0b;
   align-content: center;
+  gap: 1px;
 }
 .stc-slot.is-gift > span {
-  font-size: 9.5px;
+  font-size: 0.5rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+.stc-slot.is-gift > svg {
+  width: 16px;
+  height: 16px;
 }
 .stc-slot.is-on {
   border-color: transparent;
   background: none;
   align-content: stretch;
 }
-/* Mürekkep damga: çift halka, hafif eğik, kenarları biraz silik */
+/* Basılmış damga: puan kartıyla aynı turkuaz, içinde sarı yıldız; hafif eğik */
 .stc-ink {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  border: 2.5px solid currentColor;
   border-radius: 50%;
-  color: var(--stc-ink);
-  background: radial-gradient(circle, transparent 58%, #0f766e1f 60%, transparent 66%);
-  box-shadow: inset 0 0 0 3px var(--stc-paper), inset 0 0 0 4.5px currentColor;
-  font-size: 15px;
-  opacity: 0.88;
+  background: linear-gradient(135deg, #14b8a6, #0f766e 60%, #134e4a);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.16),
+    0 4px 10px -6px #0f766e;
+  color: #fde68a;
   transform: rotate(var(--tilt, 0deg));
-  -webkit-mask: radial-gradient(#000 62%, #000c 80%, #0009 100%);
-  mask: radial-gradient(#000 62%, #000c 80%, #0009 100%);
-}
-.stc-ink b {
-  font-weight: 900;
 }
 .stc-slot.is-gift.is-on .stc-ink {
-  color: var(--stc-gold);
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  box-shadow: 0 4px 12px -6px #f59e0b;
+  color: #422006;
 }
 .stc-slot.is-new .stc-ink {
   animation: stc-press 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) var(--delay, 0ms) both;
@@ -161,67 +149,70 @@
   content: '';
   position: absolute;
   inset: -4px;
+  border: 2px solid var(--ca-accent);
   border-radius: 50%;
-  border: 2px solid var(--stc-ink);
   opacity: 0;
   animation: stc-ring 0.6s ease-out calc(var(--delay, 0ms) + 0.2s) both;
 }
 
 .stc-card__left,
 .stc-card__ready {
-  margin: 12px 0 0;
-  font-size: 13px;
+  margin: 0;
+  font-size: 0.82rem;
   line-height: 1.45;
 }
 .stc-card__left {
-  color: var(--stc-mute);
+  color: var(--ca-mute);
 }
 .stc-card__ready {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: linear-gradient(100deg, #f6c453, #f59e0b);
-  color: #3b2205;
+  padding: 0.65rem 0.8rem;
+  border-radius: 14px;
+  background: rgba(251, 191, 36, 0.14);
+  color: var(--ca-text);
 }
 .stc-card__ready > svg {
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: 2px;
+  color: #f59e0b;
 }
 .stc-card.is-ready {
-  box-shadow:
-    0 0 0 2px #f6c453,
-    0 18px 40px -16px #f59e0bb3;
+  border-color: rgba(251, 191, 36, 0.55);
 }
-/* Hazır kartta parıltı geçer */
+.stc-card.is-ready .stc-card__count {
+  background: rgba(251, 191, 36, 0.16);
+  color: #f59e0b;
+}
+/* Hazır kartta hafif parıltı geçer */
 .stc-card.is-ready::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 35%, #ffffff8c 50%, transparent 65%);
+  background: linear-gradient(105deg, transparent 38%, rgba(253, 230, 138, 0.12) 50%, transparent 62%);
   transform: translateX(-100%);
-  animation: stc-shine 2.8s ease-in-out 0.4s infinite;
+  animation: stc-shine 3.2s ease-in-out 0.4s infinite;
   pointer-events: none;
 }
 .stc-how {
   margin: 0;
-  color: var(--ca-mute, #7c6d5f);
-  font-size: 11.5px;
+  color: var(--ca-mute);
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
 @keyframes stc-press {
   0% {
     opacity: 0;
-    transform: rotate(var(--tilt)) scale(2.1);
+    transform: rotate(var(--tilt)) scale(2);
   }
   60% {
     opacity: 1;
     transform: rotate(var(--tilt)) scale(0.9);
   }
   100% {
-    opacity: 0.88;
+    opacity: 1;
     transform: rotate(var(--tilt)) scale(1);
   }
 }

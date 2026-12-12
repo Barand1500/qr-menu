@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Gift, Sparkles } from 'lucide-react';
+import { Gift, Sparkles, Star } from 'lucide-react';
 import { imageUrl } from '@/lib/api';
 import {
   fetchStampCards,
@@ -100,8 +100,7 @@ export default function StampCards({ restaurantId, lang = 'tr' }: { restaurantId
             </header>
 
             <ol
-              className="stc-card__grid"
-              style={{ '--cols': card.goal <= 6 ? card.goal : card.goal <= 10 ? Math.ceil(card.goal / 2) : 5 } as CSSProperties}
+              className={`stc-card__grid${card.goal > 12 ? ' is-dense' : ''}`}
               aria-label={t.stamps(Math.min(filled, card.goal), card.goal)}
             >
               {Array.from({ length: card.goal }, (_, i) => {
@@ -121,7 +120,7 @@ export default function StampCards({ restaurantId, lang = 'tr' }: { restaurantId
                       </>
                     ) : on ? (
                       <span className="stc-ink" aria-hidden="true">
-                        {last ? <Gift size={18} /> : <b>{name.trim().charAt(0).toLocaleUpperCase('tr')}</b>}
+                        {last ? <Gift size={17} /> : <Star size={15} fill="currentColor" />}
                       </span>
                     ) : (
                       <i aria-hidden="true">{i + 1}</i>
