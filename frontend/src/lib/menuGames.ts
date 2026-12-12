@@ -45,7 +45,7 @@ export function notifyWaiterCalled(details: {
   }
 }
 
-export type MenuGameId = 'memory' | 'xox' | 'detective' | 'blitz';
+export type MenuGameId = 'memory' | 'xox' | 'detective' | 'blitz' | 'wheel';
 
 export const MENU_GAMES_CATALOG: {
   id: MenuGameId;
@@ -92,15 +92,25 @@ export const MENU_GAMES_CATALOG: {
     badgeTr: 'Solo',
     badgeEn: 'Solo',
   },
+  {
+    id: 'wheel',
+    titleTr: 'Ne Yesem?',
+    titleEn: 'What to Eat?',
+    blurbTr: 'Çarkı çevir, kararı menüye bırak',
+    blurbEn: 'Spin the wheel, let the menu decide',
+    badgeTr: 'Öneri',
+    badgeEn: 'Pick',
+  },
 ];
 
 export function enabledMenuGames(g?: PublicMenuGames | boolean | null): MenuGameId[] {
   if (!isPublicGamesOn(g)) return [];
-  if (typeof g === 'boolean' || g == null) return ['memory', 'xox', 'detective', 'blitz'];
+  if (typeof g === 'boolean' || g == null) return ['memory', 'xox', 'detective', 'blitz', 'wheel'];
   const ids: MenuGameId[] = [];
   if (g.memory?.enabled !== false) ids.push('memory');
   if (g.xox?.enabled !== false) ids.push('xox');
   if (g.detective?.enabled !== false) ids.push('detective');
   if (g.blitz?.enabled !== false) ids.push('blitz');
+  if (g.wheel?.enabled !== false) ids.push('wheel');
   return ids;
 }

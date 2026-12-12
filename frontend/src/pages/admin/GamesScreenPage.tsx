@@ -23,7 +23,7 @@ import GamePreview from '@/components/admin/games/GamePreview';
 import type { MenuGamesConfig } from '@/lib/menuGamesConfig';
 import '@/components/admin/games/games-screen.css';
 
-export type GameCardId = 'memory' | 'xox' | 'detective' | 'blitz';
+export type GameCardId = 'memory' | 'xox' | 'detective' | 'blitz' | 'wheel';
 const GAMES: {
   id: GameCardId;
   name: string;
@@ -56,6 +56,12 @@ const GAMES: {
     name: 'Sipariş Blitz',
     mode: 'Tek Kişilik',
     description: 'Siparişi aklında tut, doğru lezzetleri süre dolmadan bul.',
+  },
+  {
+    id: 'wheel',
+    name: 'Ne Yesem?',
+    mode: 'Öneri Çarkı',
+    description: 'Kararsız misafire çark seçsin. Önerdiğiniz ürünler öne çıkar.',
   },
 ];
 
@@ -195,7 +201,7 @@ export default function GamesScreenPage() {
             <section className="ags-library" aria-label="Oyunlar">
               <div className="ags-library__heading">
                 <span>OYUN SEÇKİSİ</span>
-                <span>04</span>
+                <span>{String(GAMES.length).padStart(2, '0')}</span>
               </div>
               {GAMES.map((game, i) => (
                 <article
@@ -303,7 +309,9 @@ export default function GamesScreenPage() {
                           : 'Hazır soru havuzu'
                         : selected === 'xox'
                           ? 'İki kişilik'
-                          : 'Hız & hafıza'}
+                          : selected === 'wheel'
+                            ? 'Önerilenler 2 kat şanslı'
+                            : 'Hız & hafıza'}
                   </span>
                   <span>
                     {selected === 'memory'
@@ -312,7 +320,9 @@ export default function GamesScreenPage() {
                         ? 'Masa koduyla eşleşir'
                         : selected === 'detective'
                           ? 'Kendi sorularınızı ekleyin'
-                          : 'Menü ürünleriyle oynanır'}
+                          : selected === 'wheel'
+                            ? 'Sonuçtan ürüne tek dokunuş'
+                            : 'Menü ürünleriyle oynanır'}
                   </span>
                 </div>
                 <Button onClick={() => setPreview(selected)}>

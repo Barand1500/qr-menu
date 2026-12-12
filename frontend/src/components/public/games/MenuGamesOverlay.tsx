@@ -9,6 +9,7 @@ import BlitzGame, {
 import DetectiveGame from '@/components/public/games/DetectiveGame';
 import MemoryGame from '@/components/public/games/MemoryGame';
 import XoxGame from '@/components/public/games/XoxGame';
+import WheelGame from '@/components/public/games/WheelGame';
 import {
   enabledMenuGames,
   MENU_GAMES_CATALOG,
@@ -27,6 +28,8 @@ type Props = {
   initialGame?: MenuGameId | null;
   gamesConfig?: PublicMenuGames | boolean | null;
   products?: BlitzProduct[];
+  /** Çarktan çıkan ürünü açar. */
+  onOpenProduct?: (id: number) => void;
 };
 
 export default function MenuGamesOverlay({
@@ -38,6 +41,7 @@ export default function MenuGamesOverlay({
   initialGame = null,
   gamesConfig,
   products = [],
+  onOpenProduct,
 }: Props) {
   const ui = gamesUi(lang);
   const enabled = useMemo(() => enabledMenuGames(gamesConfig), [gamesConfig]);
@@ -159,6 +163,14 @@ export default function MenuGamesOverlay({
             <XoxGame slug={slug} lang={lang} />
           ) : active === 'detective' ? (
             <DetectiveGame lang={lang} adminQuestions={detectiveQuestions} />
+          ) : active === 'wheel' ? (
+            <WheelGame
+              lang={lang}
+              slug={slug}
+              onOpenProduct={
+                onOpenProduct ? (id) => onOpenProduct(Number(id)) : undefined
+              }
+            />
           ) : (
             <BlitzGame sahne={sahne} lang={lang} products={products} />
           )}

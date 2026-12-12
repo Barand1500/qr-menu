@@ -17,6 +17,7 @@ import {
   Clock,
   Pause,
   Play,
+  RotateCcw,
   VolumeX,
 } from 'lucide-react';
 import { api, imageUrl } from '@/lib/api';
@@ -631,7 +632,9 @@ export default function SahneWelcome(p: SofraWelcomeProps) {
     <header className={`sh-top${p.restaurant.logoUrl ? ' has-logo' : ''}`}>
       <SofraBrand {...p} />
       <div className="sh-top__tools">
-        {p.tableLabel && <span className="sh-pill sh-table">{p.tableLabel}</span>}
+        {p.tableLabel && !p.tableGreeting && (
+          <span className="sh-pill sh-table">{p.tableLabel}</span>
+        )}
         <SahneLanguage
           lang={p.lang}
           languages={p.languages}
@@ -654,6 +657,33 @@ export default function SahneWelcome(p: SofraWelcomeProps) {
       {p.config.openingHours}
     </span>
   ) : null;
+  // Masaya özel karşılama ve aynı cihazdaki son sipariş; editörde gösterilmez.
+  const greeting =
+    !editing && (p.tableGreeting || p.lastOrder) ? (
+      <div className="sh-greet">
+        {p.tableGreeting && (
+          <p className="sh-greet__table">
+            <i aria-hidden="true" />
+            {p.tableGreeting}
+          </p>
+        )}
+        {p.lastOrder && (
+          <button
+            type="button"
+            className="sh-greet__again"
+            onClick={p.lastOrder.onAgain}
+            disabled={p.entering}
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+            <span>
+              {p.lastOrder.lead} <b>{p.lastOrder.names}</b>
+              {p.lastOrder.tail ? ' ' + p.lastOrder.tail : ''}
+            </span>
+            <strong>{p.lastOrder.again}</strong>
+          </button>
+        )}
+      </div>
+    ) : null;
   const title = editing ? (
     <EditableWelcomeTitle
       value={copy.welcomeTitle}
@@ -733,6 +763,7 @@ export default function SahneWelcome(p: SofraWelcomeProps) {
         <div className="sh-scrim" aria-hidden="true" />
         {header}
         <main className="sh-mhero">
+          {greeting}
           {title}
           {subtitle}
           {p.reviews ? <ReviewsTicker reviews={p.reviews} lang={p.lang} /> : null}
@@ -770,6 +801,7 @@ export default function SahneWelcome(p: SofraWelcomeProps) {
         <main className="sh-hero">
           <div className="sh-hero__copy">
             {eyebrow}
+            {greeting}
             {title}
             {subtitle}
             <div className="sh-cta">

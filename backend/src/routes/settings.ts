@@ -875,6 +875,10 @@ router.put('/menu-games', async (req, res) => {
       enabled:
         typeof body.blitz?.enabled === 'boolean' ? body.blitz.enabled : current.blitz.enabled,
     },
+    wheel: {
+      enabled:
+        typeof body.wheel?.enabled === 'boolean' ? body.wheel.enabled : current.wheel.enabled,
+    },
   };
   const normalized = parseMenuGamesConfig(JSON.stringify(next));
   await prisma.setting.upsert({

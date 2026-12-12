@@ -911,8 +911,25 @@ router.get('/:slug/popular-products', async (req, res) => {
 
   const featuredOrder = new Map(featuredIds.map((id, i) => [id, i]));
 
+  const recommendedCount = products.length;
+  /** Çark oyunu: önerilen az ise menünün geri kalanıyla tamamlanır (önerilenler önde kalır). */
+  if (req.query.fill === '1' && products.length < limit) {
+    const extra = await prisma.product.findMany({
+      where: {
+        restaurantId: restaurant.id,
+        isActive: true,
+        ...campaignFilter,
+        NOT: { id: { in: [...products.map((p) => p.id), ...hiddenIds] } },
+      },
+      include: { group: true, currency: true },
+      orderBy: { sortOrder: 'asc' },
+      take: limit * 2,
+    });
+    products.push(...extra);
+  }
+
   const items = products
-    .map((p) => {
+    .map((p, index) => {
       const priced = applyCampaignPrice(
         p.id,
         {
@@ -946,9 +963,10 @@ router.get('/:slug/popular-products', async (req, res) => {
         groupId: p.groupId,
         groupName: getGroupName(p.group.i18n, activeLang),
         hasOptions: activeOptionGroups(p.optionGroups).length > 0,
+        recommended: index < recommendedCount,
         _featOrder: featuredOrder.has(p.id)
           ? featuredOrder.get(p.id)!
-          : 10_000 + p.sortOrder,
+          : 10_000 + index,
       };
     })
     .filter((x): x is NonNullable<typeof x> => x != null)

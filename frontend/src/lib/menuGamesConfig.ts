@@ -31,6 +31,9 @@ export type MenuGamesConfig = {
   blitz: {
     enabled: boolean;
   };
+  wheel: {
+    enabled: boolean;
+  };
 };
 
 export type PublicMenuGames = {
@@ -50,6 +53,9 @@ export type PublicMenuGames = {
   blitz: {
     enabled: boolean;
   };
+  wheel: {
+    enabled: boolean;
+  };
 };
 
 export const DEFAULT_MENU_GAMES_CONFIG: MenuGamesConfig = {
@@ -58,6 +64,7 @@ export const DEFAULT_MENU_GAMES_CONFIG: MenuGamesConfig = {
   xox: { enabled: true },
   detective: { enabled: true, questions: [] },
   blitz: { enabled: true },
+  wheel: { enabled: true },
 };
 
 export function isPublicGamesOn(g?: PublicMenuGames | boolean | null): boolean {

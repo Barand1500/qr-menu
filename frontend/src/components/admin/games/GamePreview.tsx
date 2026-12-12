@@ -3,6 +3,7 @@ import { RotateCcw } from 'lucide-react';
 import MemoryGame from '@/components/public/games/MemoryGame';
 import DetectiveGame from '@/components/public/games/DetectiveGame';
 import BlitzGame from '@/components/public/games/BlitzGame';
+import WheelGame from '@/components/public/games/WheelGame';
 import type { MenuGamesConfig } from '@/lib/menuGamesConfig';
 import type { GameCardId } from '@/pages/admin/GamesScreenPage';
 import '@/menu-games.css';
@@ -81,6 +82,16 @@ export default function GamePreview({
   if (game === 'detective')
     return <DetectiveGame adminQuestions={config.detective.questions} />;
   if (game === 'xox') return <LocalXox />;
+  if (game === 'wheel')
+    return (
+      <>
+        <p className="ags-demo-note">
+          Denemede örnek ürünler kullanılır; müşteri menüsünde önerdiğiniz
+          ürünler önde olmak üzere kendi ürünleriniz görünür.
+        </p>
+        <WheelGame />
+      </>
+    );
   return (
     <>
       <p className="ags-demo-note">

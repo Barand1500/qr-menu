@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  Disc3,
   Globe2,
   Layers3,
   Leaf,
@@ -342,6 +343,8 @@ export default function SahneMore({
                                 </span>
                               ) : g.id === 'detective' ? (
                                 <Search />
+                              ) : g.id === 'wheel' ? (
+                                <Disc3 />
                               ) : (
                                 <Timer />
                               )}

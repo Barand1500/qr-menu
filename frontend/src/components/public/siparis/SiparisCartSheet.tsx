@@ -12,6 +12,7 @@ import { getMenuBrand } from '@/lib/menuBrand';
 import { resolveTableContext, formatTableServiceLabel } from '@/lib/tableContext';
 import { notifyTableRequestCreated } from '@/lib/tableRequestNotify';
 import { notifyWaiterCalled } from '@/lib/menuGames';
+import { rememberLastOrder } from '@/lib/tableWelcome';
 import { allergenLabel, loadDietaryPrefs } from '@/lib/dietAllergens';
 import { useTableSessionCode } from '@/components/public/TableSessionCodeGate';
 import { presenceVisitorId } from '@/lib/tablePresence';
@@ -117,6 +118,8 @@ export default function SiparisCartSheet({ lang }: { lang: string }) {
       notifyWaiterCalled({ type: res.type, requestId: res.id, tableNumber: res.tableNumber, duplicate: res.duplicate, lang, silent: true });
 
       await new Promise((r) => window.setTimeout(r, Math.max(0, MIN_PROCESSING_MS - (Date.now() - startedAt))));
+      // Bir sonraki gelişte karşılama "Geçen sefer … almıştınız" diyebilsin (yalnızca bu cihazda).
+      if (!tableCtx.isPreview && hookSlug) rememberLastOrder(hookSlug, items);
       // Tüm temalar aynı sepeti kullanır: sipariş iletildi, sepet boşalır; fiş artık kendi verisini taşır.
       clear();
       setSheetOpen(false);

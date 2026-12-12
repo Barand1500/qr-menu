@@ -406,6 +406,13 @@
   box-shadow: 4px 5px 0 #1a2535;
   transform: rotate(8deg);
 }
+.sh-interlude__game--wheel .sh-interlude__game-object {
+  background: #4a2b22;
+  color: #ffb48a;
+  border-color: #ffb48a29;
+  box-shadow: 4px 5px 0 #301a14;
+  transform: rotate(-6deg);
+}
 .sh-interlude__xox {
   font: 40px/0.9 var(--sh-display);
   letter-spacing: -0.2em;

@@ -4,7 +4,8 @@ import { Mail } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMenuSlug } from '@/hooks/useMenuSlug';
-import { enteredKey, menuHomePath } from '@/lib/menuPaths';
+import { enteredKey, menuHomePath, menuProductPath } from '@/lib/menuPaths';
+import { lastOrderText, readLastOrder, tableGreeting } from '@/lib/tableWelcome';
 import GeoLockGate from '@/components/public/GeoLockGate';
 import GeoCheckInBridge from '@/components/public/GeoCheckInBridge';
 import MaintenanceGate from '@/components/public/MaintenanceGate';
@@ -120,6 +121,7 @@ function PublicWelcomePageInner({
     () => localStorage.getItem('menu_lang') || 'tr'
   );
   const tableText = useTableLabel(welcomeUi(selectedLang).table, tableNo, groupSlug);
+  const [lastOrder] = useState(() => readLastOrder(slug));
   const [musicOn, setMusicOn] = useState(
     () => localStorage.getItem('menu_music_muted') !== 'true'
   );
@@ -337,7 +339,7 @@ function PublicWelcomePageInner({
     });
   }
 
-  function enterMenu(lang: string, prefs?: DietaryPrefs) {
+  function enterMenu(lang: string, prefs?: DietaryPrefs, productId?: number) {
     if (!slug) return;
     const nextPrefs = prefs ?? dietaryPrefs;
     saveDietaryPrefs(nextPrefs);
@@ -351,7 +353,8 @@ function PublicWelcomePageInner({
     // Sofra plays a full-screen colour wipe before the menu opens.
     setTimeout(
       () => {
-        navigate(qs ? `${menuHomePath()}?${qs}` : menuHomePath());
+        const path = productId ? menuProductPath(productId) : menuHomePath();
+        navigate(qs ? `${path}?${qs}` : path);
       },
       820
     );
@@ -425,6 +428,13 @@ function PublicWelcomePageInner({
           onEnter={() => enterMenu(selectedLang)}
           entering={entering}
           tableLabel={tableText}
+          tableGreeting={tableText ? tableGreeting(tableText, selectedLang) : null}
+          lastOrder={(() => {
+            const text = lastOrder ? lastOrderText(lastOrder, selectedLang) : null;
+            return lastOrder && text
+              ? { ...text, onAgain: () => enterMenu(selectedLang, undefined, lastOrder.items[0].productId) }
+              : null;
+          })()}
           actions={[
             {
               id: 'prefs',

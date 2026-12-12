@@ -82,6 +82,18 @@ export default function SahneActivityArt({ kind }: { kind: string }) {
           />
           <path d="M47 103H30m17 18H20m27 18H35" opacity=".5" />
         </>
+      ) : kind === "wheel" ? (
+        <>
+          <circle cx="150" cy="118" r="78" />
+          <circle cx="150" cy="118" r="66" opacity=".35" />
+          <path
+            d="M150 52v132M84 118h132M103 71l94 94m0-94-94 94"
+            opacity=".35"
+          />
+          <circle cx="150" cy="118" r="16" fill="#18130f" strokeWidth="2.5" />
+          <path d="m140 28 10 20 10-20Z" fill="currentColor" />
+          <path d="M150 196v-14" opacity=".5" />
+        </>
       ) : kind === "valet" ? (
         <>
           <g transform="rotate(-9 150 115)">

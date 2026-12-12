@@ -640,6 +640,11 @@ function PublicMenuPageInner({
           name: p.name,
           imageUrl: p.imageUrl,
         }))}
+        onOpenProduct={(id) => {
+          setGamesOpen(false);
+          setGamesInitial(null);
+          navigate(menuProductPath(id));
+        }}
       />
     ) : null;
 

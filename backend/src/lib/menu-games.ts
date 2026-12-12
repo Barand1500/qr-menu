@@ -38,6 +38,9 @@ export type MenuGamesConfig = {
   blitz: {
     enabled: boolean;
   };
+  wheel: {
+    enabled: boolean;
+  };
 };
 
 export const DEFAULT_MENU_GAMES_CONFIG: MenuGamesConfig = {
@@ -56,6 +59,9 @@ export const DEFAULT_MENU_GAMES_CONFIG: MenuGamesConfig = {
     questions: [],
   },
   blitz: {
+    enabled: true,
+  },
+  wheel: {
     enabled: true,
   },
 };
@@ -141,6 +147,9 @@ export function parseMenuGamesConfig(
     if (j.blitz && typeof j.blitz === 'object' && typeof j.blitz.enabled === 'boolean') {
       base.blitz.enabled = j.blitz.enabled;
     }
+    if (j.wheel && typeof j.wheel === 'object' && typeof j.wheel.enabled === 'boolean') {
+      base.wheel.enabled = j.wheel.enabled;
+    }
   } catch {
     /* keep defaults */
   }
@@ -171,6 +180,9 @@ export function publicMenuGamesPayload(config: MenuGamesConfig) {
     },
     blitz: {
       enabled: on && config.blitz.enabled,
+    },
+    wheel: {
+      enabled: on && config.wheel.enabled,
     },
   };
 }

@@ -62,6 +62,17 @@ export default function GameArtwork({ game }: { game: GameCardId }) {
           <i />
         </div>
       )}
+      {game === 'wheel' && (
+        <div className="ags-art__wheel">
+          <span className="ags-art__wheel-pin" />
+          <div className="ags-art__wheel-disc">
+            {Array.from({ length: 8 }, (_, i) => (
+              <i key={i} style={{ transform: `rotate(${i * 45}deg)` }} />
+            ))}
+          </div>
+          <strong>Ne yesem?</strong>
+        </div>
+      )}
     </div>
   );
 }

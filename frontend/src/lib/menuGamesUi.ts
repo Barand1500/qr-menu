@@ -17,6 +17,7 @@ export type GamesUiCopy = {
   xox: GameEntry;
   detective: GameEntry;
   blitz: GameEntry;
+  wheel: GameEntry;
   moves: string;
   matchPairs: string;
   doneIn: (s: number) => string;
@@ -84,6 +85,11 @@ const EN: GamesUiCopy = {
     blurb: 'Memorize the order — find it before time runs out',
     badge: 'Solo',
   },
+  wheel: {
+    title: 'What to Eat?',
+    blurb: 'Spin the wheel, let the menu decide',
+    badge: 'Pick',
+  },
   moves: 'Moves',
   matchPairs: 'Match the pairs',
   doneIn: (s) => `Done in ${s}s`,
@@ -150,6 +156,11 @@ const TR: GamesUiCopy = {
     title: 'Sipariş Blitz',
     blurb: 'Siparişi ezberle — süre dolmadan bul',
     badge: 'Solo',
+  },
+  wheel: {
+    title: 'Ne Yesem?',
+    blurb: 'Çarkı çevir, kararı menüye bırak',
+    badge: 'Öneri',
   },
   moves: 'Hamle',
   matchPairs: 'Eşleri bul',
@@ -426,6 +437,7 @@ export function gamesUi(lang: string): GamesUiCopy {
     xox: raw.xox || EN.xox,
     detective: raw.detective || EN.detective,
     blitz: raw.blitz || EN.blitz,
+    wheel: raw.wheel || EN.wheel,
   };
 }
 
@@ -434,5 +446,6 @@ export function gameCatalogEntry(id: MenuGameId, lang: string) {
   if (id === 'memory') return ui.memory;
   if (id === 'xox') return ui.xox;
   if (id === 'detective') return ui.detective;
+  if (id === 'wheel') return ui.wheel;
   return ui.blitz;
 }
