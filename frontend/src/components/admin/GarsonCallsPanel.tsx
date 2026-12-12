@@ -133,7 +133,15 @@ export default function GarsonCallsPanel({
 }: {
   focusCallId?: number | null;
   onOpenTable?: (masa: string, grup: string | null) => void;
-  onCallsSnapshot?: (rows: GarsonCallRow[], unreadCount: number) => void;
+  /**
+   * rows: bildirim verilecek çağrılar (garsona masa atanmışsa yalnız onlar, yoksa hepsi).
+   * scope.mine: rows garsonun kendi masalarına göre süzüldü mü; scope.all: tüm çağrılar.
+   */
+  onCallsSnapshot?: (
+    rows: GarsonCallRow[],
+    unreadCount: number,
+    scope: { mine: boolean; all: GarsonCallRow[] },
+  ) => void;
 }) {
   const { user } = useAuth();
   const [items, setItems] = useState<GarsonCallRow[]>([]);
@@ -213,7 +221,7 @@ export default function GarsonCallsPanel({
 
       setItems(rows);
       setAssigned(nextAssigned);
-      snapshotRef.current?.(notifyRows, notifyUnread);
+      snapshotRef.current?.(notifyRows, notifyUnread, { mine: nextAssigned.length > 0, all: rows });
     } catch {
       /* ignore */
     } finally {

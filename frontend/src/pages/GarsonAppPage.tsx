@@ -84,8 +84,16 @@ export default function GarsonAppPage() {
     }
   }
 
-  function handleCallsSnapshot(rows: GarsonCallRow[], unread: number) {
+  function handleCallsSnapshot(
+    rows: GarsonCallRow[],
+    unread: number,
+    scope: { mine: boolean; all: GarsonCallRow[] },
+  ) {
     const prev = lastUnread.current;
+    // Sesli okuma yalnız garsonun kendi masaları içindir: diğer masaların çağrıları (masası yoksa
+    // hepsi) okunmuş sayılır; sonradan atanan masanın eski çağrıları da böylece okunmaz.
+    const mineIds = new Set(scope.mine ? rows.map((r) => r.id) : []);
+    markRequestsSpoken(scope.all.filter((r) => !mineIds.has(r.id)));
     lastUnread.current = unread;
 
     const unreadRows = rows.filter((r) => !r.isRead);
@@ -93,14 +101,14 @@ export default function GarsonAppPage() {
 
     if (prev == null) {
       knownIds.current = new Set(rows.map((r) => r.id));
-      markRequestsSpoken(unreadRows);
+      markRequestsSpoken(scope.all);
       return;
     }
 
     const fresh = unreadRows.filter((r) => !knownIds.current.has(r.id));
     knownIds.current = new Set(rows.map((r) => r.id));
-    // "Masa 1 garson çağırdı", "Yeni sipariş, Masa 1: 2 Latte" (Sesli oku açıksa)
-    announceRequests([...fresh].reverse());
+    // "Masa 1 garson çağırdı", "Yeni sipariş, Masa 1: 2 Latte" (Sesli oku açıksa, yalnız kendi masaları)
+    if (scope.mine) announceRequests([...fresh].reverse());
 
     if (fresh.length === 0 && !(unread > prev)) return;
 
@@ -242,7 +250,7 @@ export default function GarsonAppPage() {
               type="button"
               className={`garson-app__chip${voicePrefs.announce ? ' is-on' : ''}`}
               aria-pressed={voicePrefs.announce}
-              title={voicePrefs.announce ? 'Yeni çağrı ve siparişleri sesli okur' : 'Sesli okuma kapalı'}
+              title={voicePrefs.announce ? 'Masalarınızın yeni çağrı ve siparişlerini sesli okur' : 'Sesli okuma kapalı'}
               onClick={() => {
                 const on = !voicePrefs.announce;
                 setVoicePrefs({ announce: on });

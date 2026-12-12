@@ -1789,3 +1789,9 @@ Doğrulama: Ön yüz tip kontrolü ve Vite derlemesi geçti. Yıldız 320, 768 v
 - Dosyalar: yeni `lib/voiceAnnounce.ts`; `lib/voiceSpeak.ts` (announce ayarı, sıraya giren okuma), `lib/voiceAsk.ts` (cevap satırları ürün dışı kayıtları da gösterir), `components/AdminNotificationBell.tsx`, `pages/GarsonAppPage.tsx`, `pages/admin/SettingsPage.tsx`, `components/admin/voice/VoiceNav.tsx`, `voice-nav.css`.
 - Doğrulama: tsc, vite build; cümle sınamaları (6 bildirim türü, 10 soru); Playwright (375px, sahte okuma ve sunucu): açılışta okunmadı, yeni sipariş ve iki çağrı okundu, tekrar okunmadı, zil sessizken ve ayar kapalıyken okunmadı, "sipariş geldi mi" / "masa 1 ne istedi" cevapları, ayar anahtarı, garson uygulamasında vale çağrısı okundu ve "Sesli oku" kapatınca okunmadı; önceki ses testleri yeniden geçti. Gerçek telefonda, gerçek siparişle denenmedi.
 - Sınır: tarayıcılar, sayfaya hiç dokunulmadıysa sesli okumayı engelleyebilir (mevcut bildirim sesindeki kısıtla aynı); sayfayı açtıktan sonra bir kez dokunmak yeterli. Garson uygulaması, mevcut bildirim sesi gibi, kendisine atanmamış masaların çağrılarını da okur.
+
+## 2026-12-12 — Garson uygulaması yalnız kendi masalarını sesli okur
+- Garson uygulamasında sesli okuma yalnız garsona atanmış masaların sipariş/çağrıları için. Masası yoksa hiçbir şey okunmaz (mevcut bip sesi ve telefon bildirimi değişmedi: masası yoksa tüm çağrılarda, varsa kendi masalarında çalışır). Sonradan atanan masanın eski çağrıları okunmaz.
+- Yönetim panelindeki zil (yönetici) eskisi gibi tüm masaları okur.
+- Dosyalar: `components/admin/GarsonCallsPanel.tsx` (anlık görüntüde süzme bilgisi ve tüm çağrılar), `pages/GarsonAppPage.tsx`.
+- Doğrulama: tsc, vite build; Playwright (sahte okuma/sunucu): masası yokken çağrı okunmadı; Masa 1 atanınca eski çağrısı okunmadı; Masa 1 siparişi okundu, Masa 3 hesabı okunmadı; Masa 3 atanınca eski hesap okunmadı, yeni çağrısı okundu; Masa 2 okunmadı. Gerçek cihazda denenmedi.
