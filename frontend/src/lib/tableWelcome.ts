@@ -59,11 +59,8 @@ export type LastOrder = {
 
 const lastKey = (slug: string) => `menu_last_order_${slug}`;
 const shownKey = (slug: string) => `menu_last_order_shown_${slug}`;
-/**
- * Aynı ziyaret içinde "geçen sefer" demeyelim; çok eski siparişi de hatırlatmayalım.
- * TEST İÇİN GEÇİCİ: süre 0. Denemeler bitince 3 * 60 * 60 * 1000 (3 saat) geri yazılacak.
- */
-const MIN_AGE = 0;
+/** Aynı ziyaret içinde "geçen sefer" demeyelim; çok eski siparişi de hatırlatmayalım. */
+const MIN_AGE = 3 * 60 * 60 * 1000;
 const MAX_AGE = 180 * 24 * 60 * 60 * 1000;
 
 export function rememberLastOrder(
@@ -82,14 +79,17 @@ export function rememberLastOrder(
   }
 }
 
-export function readLastOrder(slug: string, now = Date.now()): LastOrder | null {
+/** Tema Ayarları › Test et: menü `?wbtest=1` ile açılır, not süre beklemeden gösterilir. */
+export const WELCOME_BACK_TEST_PARAM = 'wbtest';
+
+export function readLastOrder(slug: string, now = Date.now(), ignoreAge = false): LastOrder | null {
   try {
     const raw = localStorage.getItem(lastKey(slug));
     if (!raw) return null;
     const data = JSON.parse(raw) as LastOrder;
     const age = now - Number(data?.at);
     if (!Array.isArray(data?.items) || !data.items.length) return null;
-    if (!(age >= MIN_AGE && age <= MAX_AGE)) return null;
+    if (!ignoreAge && !(age >= MIN_AGE && age <= MAX_AGE)) return null;
     const items = data.items.filter(
       (i) => i && typeof i.productId === 'number' && typeof i.name === 'string' && i.name.trim(),
     );

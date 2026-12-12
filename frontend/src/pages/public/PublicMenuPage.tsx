@@ -798,7 +798,13 @@ function PublicMenuPageInner({
           {gamesOverlay}
           {serviceNotice}
           {assistantUi}
-          <SahneWelcomeBack slug={slug} lang={lang} onAgain={(id) => navigate(menuProductPath(id))} />
+          <SahneWelcomeBack
+            slug={slug}
+            lang={lang}
+            enabled={config.welcomeBackEnabled}
+            demo={popularProducts[0] ? { productId: popularProducts[0].id, name: popularProducts[0].name, imageUrl: popularProducts[0].imageUrl } : null}
+            onAgain={(id) => navigate(menuProductPath(id))}
+          />
           <SiparisCartSheet lang={lang} />
           <MenuCustomerAuthModal
             open={customerAuthOpen}

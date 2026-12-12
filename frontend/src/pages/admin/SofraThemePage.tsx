@@ -1,5 +1,5 @@
 import { notifyManagerContactChanged } from '@/lib/managerContact';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Check,
   Mail,
@@ -16,11 +16,17 @@ import {
   ListChecks,
   ShoppingBag,
   ChevronDown,
+  HeartHandshake,
+  Info,
+  ExternalLink,
 } from 'lucide-react';
 import LanguageFlag from '@/components/LanguageFlag';
 import VisibilityToggle from '@/components/admin/VisibilityToggle';
 import { Button, Input, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
+import { menuHomePath } from '@/lib/menuPaths';
+import { ADMIN_PREVIEW_GROUP, ADMIN_PREVIEW_TABLE } from '@/lib/tableContext';
+import { WELCOME_BACK_TEST_PARAM } from '@/lib/tableWelcome';
 import {
   normalizeSofraConfig,
   sofraCopy,
@@ -731,6 +737,44 @@ export default function SofraThemePage() {
                 onToggle={() => setDraft((prev) => ({ ...prev, variantsEnabled: !prev.variantsEnabled }))}
               />
             </div>
+            <div className="sofra-options__row">
+              <span className="sofra-options__icon" aria-hidden="true">
+                <HeartHandshake size={18} />
+              </span>
+              <div>
+                <strong>Sizi hatırladık</strong>
+                <small>Geri gelen müşteriye menüde son siparişini samimi bir notla hatırlatır.</small>
+                <span className="sofra-options__extra">
+                  <button
+                    type="button"
+                    className="sofra-options__test"
+                    onClick={() => {
+                      const params = new URLSearchParams({
+                        masa: ADMIN_PREVIEW_TABLE,
+                        grup: ADMIN_PREVIEW_GROUP,
+                        [WELCOME_BACK_TEST_PARAM]: '1',
+                      });
+                      window.open(`${menuHomePath()}?${params}`, '_blank');
+                    }}
+                  >
+                    <ExternalLink size={14} aria-hidden="true" />
+                    Test et
+                  </button>
+                  <InfoTip label="Nasıl çalışır?">
+                    Müşteri sipariş verdikten <b>en az 3 saat sonra</b> (180 güne kadar) menüyü aynı telefondan
+                    tekrar açarsa, menüye girince “Geçen sefer … yemiştiniz. Yine aynısı?” notu çıkar; tek
+                    dokunuşla aynı ürüne gider. Bilgi yalnızca müşterinin telefonunda tutulur. Test et, menüyü
+                    yeni sekmede açıp notu beklemeden gösterir.
+                  </InfoTip>
+                </span>
+              </div>
+              <VisibilityToggle
+                checked={draft.welcomeBackEnabled}
+                label="Sizi hatırladık notu menüde görünsün"
+                disabled={saving}
+                onToggle={() => setDraft((prev) => ({ ...prev, welcomeBackEnabled: !prev.welcomeBackEnabled }))}
+              />
+            </div>
           </div>
           <div className="sofra-options" role="group" aria-label="Yöneticiye yaz ayarları">
             <div className="sofra-options__row">
@@ -767,5 +811,42 @@ export default function SofraThemePage() {
         }}
       />
     </div>
+  );
+}
+
+/** Küçük “i” düğmesi: üzerine gelince ya da odaklanınca açıklama; dokunmatikte dokununca açılır. */
+function InfoTip({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  return (
+    <span ref={ref} className={`sofra-infotip${open ? ' is-open' : ''}`}>
+      <button
+        type="button"
+        className="sofra-infotip__btn"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Info size={15} aria-hidden="true" />
+        <span>{label}</span>
+      </button>
+      <span className="sofra-infotip__bubble" role="tooltip">
+        {children}
+      </span>
+    </span>
   );
 }

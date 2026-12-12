@@ -25,6 +25,8 @@ export interface SofraConfig {
   variantsEnabled: boolean;
   /** Kategori sayfasında ürünler dönen sushi bandında gösterilsin mi (Ayarlar'dan; varsayılan kapalı) */
   beltView: boolean;
+  /** Geri gelen müşteriye menüde "Geçen sefer … yemiştiniz" notu (aynı cihaz; varsayılan açık) */
+  welcomeBackEnabled: boolean;
   texts: Record<string, Partial<SofraCopy>>;
 }
 export const SOFRA_DEFAULTS: SofraConfig = {
@@ -36,6 +38,7 @@ export const SOFRA_DEFAULTS: SofraConfig = {
   cartEnabled: true,
   variantsEnabled: true,
   beltView: false,
+  welcomeBackEnabled: true,
   texts: {
     tr: {
       welcomeTitle: 'İyi yemek.\nGüzel sohbet.',
@@ -107,6 +110,7 @@ export function normalizeSofraConfig(raw: unknown): SofraConfig {
     cartEnabled: source.cartEnabled !== false,
     variantsEnabled: source.variantsEnabled !== false,
     beltView: source.beltView === true,
+    welcomeBackEnabled: source.welcomeBackEnabled !== false,
     texts,
   };
 }

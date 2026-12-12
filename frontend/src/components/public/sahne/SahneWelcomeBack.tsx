@@ -6,39 +6,86 @@ import {
   lastOrderNoteText,
   markLastOrderNoteSeen,
   readLastOrder,
+  WELCOME_BACK_TEST_PARAM,
   type LastOrder,
 } from '@/lib/tableWelcome';
 import { prefersReducedMotion } from './shared';
 import './sahne-welcome-back.css';
 
+type DemoItem = { productId: number; name: string; imageUrl?: string | null };
+
+const TEST_DONE_KEY = 'menu_wb_test_done';
+
+/** Tema Ayarları › Test et ile açılan sekme: not bir kez, süre beklemeden gösterilir. */
+function testRequested() {
+  try {
+    return (
+      new URLSearchParams(window.location.search).get(WELCOME_BACK_TEST_PARAM) === '1' &&
+      sessionStorage.getItem(TEST_DONE_KEY) !== '1'
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Menüye girince bir kez çıkan "Sizi hatırladık" notu: aynı cihazda verilen son siparişi
  * garsonun not kâğıdı gibi hatırlatır. Sayfayı kilitlemez; seçimle ya da Escape ile kapanır.
+ * Test modunda bu cihazda sipariş yoksa menüden örnek bir ürünle gösterilir.
  */
 export default function SahneWelcomeBack({
   slug,
   lang,
+  enabled = true,
+  demo,
   onAgain,
 }: {
   slug?: string;
   lang: string;
+  enabled?: boolean;
+  demo?: DemoItem | null;
   onAgain: (productId: number) => void;
 }) {
-  const [order] = useState<LastOrder | null>(() =>
-    slug && !lastOrderNoteSeen(slug) ? readLastOrder(slug) : null,
-  );
+  const [test] = useState(testRequested);
+  const [order, setOrder] = useState<LastOrder | null>(() => {
+    if (!slug) return null;
+    if (test) return readLastOrder(slug, Date.now(), true);
+    return enabled && !lastOrderNoteSeen(slug) ? readLastOrder(slug) : null;
+  });
   const [phase, setPhase] = useState<'wait' | 'in' | 'out' | 'gone'>('wait');
+  const [demoWaitOver, setDemoWaitOver] = useState(false);
   const text = order ? lastOrderNoteText(order, lang) : null;
 
+  // Test: bu cihazda sipariş yoksa menüdeki ilk ürünle örnek not hazırla.
   useEffect(() => {
-    if (!order || !text || !slug) return;
-    markLastOrderNoteSeen(slug);
+    if (!test || order) return;
+    if (demo) {
+      setOrder({ at: Date.now() - 864e5, items: [demo] });
+      return;
+    }
+    const t = window.setTimeout(() => setDemoWaitOver(true), 3000);
+    return () => window.clearTimeout(t);
+  }, [test, order, demo]);
+  useEffect(() => {
+    if (test && !order && demoWaitOver)
+      setOrder({ at: Date.now() - 864e5, items: [{ productId: 0, name: lang.startsWith('tr') ? 'Şefin önerisi' : "Chef's pick" }] });
+  }, [test, order, demoWaitOver, lang]);
+
+  useEffect(() => {
+    if (!order || !text || !slug || phase !== 'wait') return;
+    if (test) {
+      try {
+        sessionStorage.setItem(TEST_DONE_KEY, '1');
+      } catch {
+        /* depolama kapalı */
+      }
+    } else markLastOrderNoteSeen(slug);
     // Menü yerleşsin, sonra not gelsin.
     const t = window.setTimeout(() => setPhase('in'), prefersReducedMotion() ? 0 : 900);
     return () => window.clearTimeout(t);
-    // Not yalnızca ilk açılışta hazırlanır.
+    // Not yalnızca bir kez hazırlanır.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [order]);
 
   const close = (after?: () => void) => {
     setPhase('out');
@@ -102,7 +149,7 @@ export default function SahneWelcomeBack({
           <button
             type="button"
             className="sh-wb__again"
-            onClick={() => close(() => onAgain(first.productId))}
+            onClick={() => close(first.productId > 0 ? () => onAgain(first.productId) : undefined)}
           >
             <RotateCcw size={16} aria-hidden="true" />
             {text.again}
