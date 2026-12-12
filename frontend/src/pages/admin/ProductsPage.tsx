@@ -27,6 +27,7 @@ import ProductModal, { type ProductFormState } from '@/components/ProductModal';
 import BulkPriceModal, {
   type BulkPriceApplyResult,
 } from '@/components/BulkPriceModal';
+import { takeBulkRequest, type BulkPreset } from '@/lib/voiceBulk';
 import AdminToast, {
   type AdminToastNotice,
 } from '@/components/admin/AdminToast';
@@ -175,6 +176,23 @@ export default function ProductsPage() {
     [deleteError, setDeleteError] = useState('');
   const [prefs, setPrefs] = useState<PrefCatalog>(defaultPrefCatalog);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkPreset, setBulkPreset] = useState<BulkPreset | null>(null);
+  // Sesli komut: "sıcak içeceklere yüzde 10 zam yap" → toplu fiyat penceresi ayarlarıyla açılır
+  useEffect(() => {
+    if (params.get('bulk') !== 'voice') return;
+    const preset = takeBulkRequest();
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('bulk');
+        return next;
+      },
+      { replace: true },
+    );
+    if (!preset) return;
+    setBulkPreset(preset);
+    setBulkOpen(true);
+  }, [params, setParams]);
   const [priceTransitions, setPriceTransitions] = useState<
     Record<number, PriceTransition>
   >({});
@@ -746,6 +764,7 @@ export default function ProductsPage() {
   }
   async function bulkApplied(result: BulkPriceApplyResult) {
     setBulkOpen(false);
+    setBulkPreset(null);
     if (!begin()) return;
     try {
       const transitions: Record<number, PriceTransition> = {};
@@ -1094,7 +1113,11 @@ export default function ProductsPage() {
       <BulkPriceModal
         open={bulkOpen}
         groups={groupOptions}
-        onClose={() => setBulkOpen(false)}
+        preset={bulkPreset}
+        onClose={() => {
+          setBulkOpen(false);
+          setBulkPreset(null);
+        }}
         onApplied={bulkApplied}
       />
       <GroupsDialog

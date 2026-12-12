@@ -794,6 +794,83 @@
   border-radius: 12px;
   cursor: pointer;
 }
+/* Toplu fiyat: rozet, özet ve örnek fiyatlar */
+.vnav-thumb.is-badge b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.vnav-sum {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--admin-input-bg);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 16px;
+  animation: vnav-ticket-in 0.35s ease-out both;
+}
+.vnav-sum__title {
+  color: var(--admin-text);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.vnav-sum__lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0;
+}
+.vnav-sum__lines span {
+  padding: 2px 8px;
+  color: var(--admin-text-muted);
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--admin-card);
+  border: 1px solid var(--admin-card-border);
+  border-radius: 999px;
+}
+.vnav-sum__samples {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vnav-sum__samples li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13.5px;
+  border-top: 1px dashed var(--admin-card-border);
+  animation: vnav-choice-in 0.35s calc(var(--n, 0) * 90ms + 0.1s) ease-out both;
+}
+.vnav-sum__samples span {
+  overflow: hidden;
+  color: var(--admin-text);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.vnav-sum__samples s {
+  color: var(--admin-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.vnav-sum__samples b {
+  color: var(--admin-accent-text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.vnav-sum__note {
+  margin: 0;
+  color: var(--admin-text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
 @media (prefers-reduced-motion: reduce) {
   .is-voice-filled,
   .is-voice-filled input,

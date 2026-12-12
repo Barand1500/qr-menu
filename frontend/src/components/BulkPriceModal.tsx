@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -11,6 +11,9 @@ import {
 import { api, formatMoney } from '@/lib/api';
 import { Button, Input, Select } from '@/components/ui';
 import AdminOverlay from '@/components/admin/AdminOverlay';
+import { setVoiceForm, voiceSupported } from '@/lib/voiceForm';
+import { normalizeSpeech } from '@/lib/voiceNav';
+import type { BulkPreset } from '@/lib/voiceBulk';
 
 export type BulkPriceDirection = 'up' | 'down';
 export type BulkPriceMode = 'percent' | 'fixed';
@@ -70,6 +73,8 @@ interface BulkPriceModalProps {
   groups: GroupOption[];
   onClose: () => void;
   onApplied: (result: BulkPriceApplyResult) => void | Promise<void>;
+  /** Sesli komuttan gelen ayarlar: pencere bunlarla açılır ve doğrudan önizlemeye geçer */
+  preset?: BulkPreset | null;
 }
 
 const ROUNDING_CHOICES: {
@@ -88,6 +93,7 @@ export default function BulkPriceModal({
   groups,
   onClose,
   onApplied,
+  preset,
 }: BulkPriceModalProps) {
   const [step, setStep] = useState<Step>('setup');
   const [scope, setScope] = useState<BulkScope>('all');
@@ -110,6 +116,7 @@ export default function BulkPriceModal({
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState('');
+  const [autoPreview, setAutoPreview] = useState(false);
 
   const groupSelectOptions = useMemo(
     () =>
@@ -148,6 +155,19 @@ export default function BulkPriceModal({
     setError('');
     setLoading(false);
     setApplying(false);
+    setAutoPreview(false);
+    if (preset) {
+      setScope(preset.scope);
+      if (preset.groupId) setGroupId(String(preset.groupId));
+      setSelectedIds(preset.productIds || []);
+      setDirection(preset.direction);
+      setMode(preset.mode);
+      setValue(preset.value);
+      setRoundingOn(preset.rounding !== 'off');
+      if (preset.rounding !== 'off') setRoundingStep(preset.rounding);
+      setOptionsAction(preset.optionsAction || null);
+      setAutoPreview(true);
+    }
 
     // Reset only on opening; request state and parent renders must not reset the wizard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -255,6 +275,92 @@ export default function BulkPriceModal({
     }
   }
 
+  // Ön ayar state'e işlendikten sonraki çizimde önizleme istenir (goPreview güncel değerleri görsün)
+  useEffect(() => {
+    if (!autoPreview) return;
+    setAutoPreview(false);
+    void goPreview(optionsAction || 'base_only', Boolean(optionsAction));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPreview]);
+
+  /* Sesli komut: panel özeti gösterir, "onayla" / "seçenekler dahil" buradan karşılanır */
+  const changeLabel =
+    direction === 'up'
+      ? mode === 'percent'
+        ? `%${value} zam`
+        : `${value} ₺ zam`
+      : mode === 'percent'
+        ? `%${value} indirim`
+        : `${value} ₺ indirim`;
+  const live = useRef({ step, preview, loading, applying, error, optionsAction, changeLabel, handleApply, chooseOptions });
+  live.current = { step, preview, loading, applying, error, optionsAction, changeLabel, handleApply, chooseOptions };
+  const [canVoice] = useState(voiceSupported);
+  useEffect(() => {
+    if (!open || !canVoice) return;
+    setVoiceForm({
+      kind: 'bulk',
+      title: () => 'Toplu fiyat',
+      groups: () => [],
+      apply: () => [],
+      save: () => void live.current.handleApply(),
+      status: () => ({ saving: live.current.loading || live.current.applying, error: live.current.error }),
+      summary: () => {
+        const { step, preview, loading, applying, optionsAction, changeLabel } = live.current;
+        if (!preview || loading || applying) return null;
+        if (step === 'options')
+          return {
+            title: `${preview.withOptionsCount} üründe seçenek fiyatı var`,
+            lines: [],
+            samples: [],
+            prompt: 'Seçenek fiyatları da değişsin mi?',
+            choices: [
+              { label: 'Yalnız ürün fiyatı', say: 'yalnız ürün fiyatı' },
+              { label: 'Seçenekler dahil', say: 'seçenekler dahil' },
+            ],
+          };
+        if (step !== 'confirm') return null;
+        if (!preview.applyCount)
+          return { title: 'Değişecek ürün yok', lines: [], samples: [], prompt: 'Pencereyi kapatıp yeniden deneyin.', choices: [] };
+        const lines = [`${preview.applyCount} ürün güncellenecek`];
+        if (preview.warnCount) lines.push(`${preview.warnCount} ürün atlanacak`);
+        if (optionsAction === 'base_and_options') lines.push('Seçenek fiyatları dahil');
+        return {
+          title: changeLabel,
+          lines,
+          samples: preview.lines
+            .filter((l) => !l.skipped)
+            .slice(0, 3)
+            .map((l) => ({ name: l.name, from: formatMoney(l.oldPrice, l.currency), to: formatMoney(l.newPrice, l.currency) })),
+          prompt: 'Uygulamak için “onayla” deyin',
+          choices: [{ label: 'Onayla', say: 'onayla' }],
+        };
+      },
+      respond: (alternatives) => {
+        const { step, preview, loading, applying } = live.current;
+        if (!preview || loading || applying) return null;
+        for (const alt of alternatives) {
+          const said = ` ${normalizeSpeech(alt)} `;
+          if (step === 'options') {
+            if (/ (yalniz|sadece|haric|hayir|olmasin|ana fiyat)/.test(said)) {
+              void live.current.chooseOptions('base_only');
+              return { message: 'Seçenek fiyatları aynı kalacak', next: 'wait' };
+            }
+            if (/ (dahil|evet|olsun|hepsi|ikisi|seceneklere de|secenekler de)/.test(said)) {
+              void live.current.chooseOptions('base_and_options');
+              return { message: 'Seçenek fiyatları da değişecek', next: 'wait' };
+            }
+          }
+          if (step === 'confirm' && preview.applyCount && / (onay|uygula|evet|tamam|olur|kaydet)/.test(said)) {
+            void live.current.handleApply();
+            return { message: 'Fiyatlar güncelleniyor…', next: 'done' };
+          }
+        }
+        return null;
+      },
+    });
+    return () => setVoiceForm(null);
+  }, [open, canVoice]);
+
   function toggleProduct(id: number) {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
@@ -264,14 +370,6 @@ export default function BulkPriceModal({
   if (!open) return null;
 
   const valueLabel = mode === 'percent' ? 'Yüzde (%)' : 'Tutar (₺)';
-  const changeLabel =
-    direction === 'up'
-      ? mode === 'percent'
-        ? `%${value} zam`
-        : `${value} ₺ zam`
-      : mode === 'percent'
-        ? `%${value} indirim`
-        : `${value} ₺ indirim`;
 
   return (
     <AdminOverlay

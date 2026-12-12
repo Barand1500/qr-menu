@@ -20,7 +20,7 @@ export type AppliedChange = { field: FormField; label: string; value: string; lo
 
 export type VoiceFormTarget = {
   /** Hangi pencere: sesli komut, açmak istediği pencere açılınca bekleyen değişiklikleri buna uygular */
-  kind: 'product' | 'group';
+  kind: 'product' | 'group' | 'bulk';
   /** Pencere tarayıcının üst katmanında (showModal) açılıyorsa panel onun içine çizilir */
   host?: () => HTMLElement | null;
   /** Panelde "… düzenleniyor" diye görünen ad */
@@ -30,6 +30,18 @@ export type VoiceFormTarget = {
   save: () => void;
   /** Kayıt sürüyor mu, pencerede hata var mı: "kaydet" sonrası panel sonucu buna bakarak söyler */
   status: () => { saving: boolean; error: string };
+  /** Onay isteyen pencere (toplu fiyat): panelde gösterilecek özet; hazır değilse null */
+  summary?: () => VoiceSummary | null;
+  /** Onay isteyen pencerede söyleneni karşılar ("onayla", "seçenekler dahil"); anlaşılmazsa null */
+  respond?: (alternatives: string[]) => { message: string; next: 'wait' | 'done' } | null;
+};
+export type VoiceSummary = {
+  title: string;
+  lines: string[];
+  samples: { name: string; from: string; to: string }[];
+  prompt: string;
+  /** Dokunarak seçim: say, söylenmiş gibi respond'a verilir */
+  choices: { label: string; say: string }[];
 };
 
 /* ───────────── Hedef kaydı ───────────── */

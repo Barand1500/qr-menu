@@ -90,6 +90,7 @@ export type VoiceProduct = {
   imageUrl: string | null;
   isActive: boolean;
   groupName: string;
+  groupId?: number;
 };
 export type ProductHit = { product: VoiceProduct; full: boolean; coverage: number; chars: number };
 

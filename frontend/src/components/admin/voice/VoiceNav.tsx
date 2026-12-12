@@ -43,8 +43,10 @@ import {
   type FormCommand,
   type FormField,
   type VoiceFormTarget,
+  type VoiceSummary,
 } from '@/lib/voiceForm';
 import { parseIntent, type EntityKind } from '@/lib/voiceIntent';
+import { bulkTitle, parseBulk, resolveBulkScope, setBulkRequest } from '@/lib/voiceBulk';
 import './voice-nav.css';
 
 /* Tarayıcının ses tanıma arayüzü (TypeScript'in DOM tanımlarında yok) */
@@ -75,7 +77,9 @@ function recognitionCtor(): RecognitionCtor | null {
  * listening: komut bekliyor · found: kayıt bulundu, penceresi açılıyor · pick: birden çok ürün, seçim bekliyor
  * applied: pencerede alanlar dolduruldu, sıradaki komut bekleniyor
  */
-type Phase = 'idle' | 'listening' | 'done' | 'found' | 'pick' | 'applied' | 'miss' | 'error';
+type Phase = 'idle' | 'listening' | 'done' | 'found' | 'pick' | 'applied' | 'confirm' | 'miss' | 'error';
+/** Panelin bağlı olduğu pencere: ürün, kategori ya da toplu fiyat (onay isteyen) */
+type PanelKind = EntityKind | 'bulk';
 /**
  * command: sayfa/kayıt komutu · pick/more: liste ya da pencerede devam (susmak hata sayılmaz)
  * form: pencerede ilk komut · soft: sesle açılan pencerede kısa dinleme (susulursa panel kendiliğinden kapanır)
@@ -90,6 +94,8 @@ type Ticket = {
   meta?: string;
   hidden?: boolean;
   isNew?: boolean;
+  /** Görsel yerine kısa yazı ("%10") */
+  badge?: string;
 };
 type VoiceGroup = { id: number; name: string; imageUrl: string | null; isActive: boolean; productCount?: number };
 
@@ -103,9 +109,10 @@ const FIELD_ICONS: Record<FormField, typeof Type> = {
   visible: Eye,
   recommended: Star,
 };
-const FORM_EXAMPLES: Record<EntityKind, string[]> = {
+const FORM_EXAMPLES: Record<PanelKind, string[]> = {
   product: ['Fiyatını 120 yap', 'Süresi 10 dakika', '250 kalori', 'Menüde gizle', 'Öne çıkar', 'Kaydet'],
   group: ['Adını … yap', 'Menüde gizle', 'Kaydet'],
+  bulk: ['Onayla', 'Seçenekler dahil', 'Yalnız ürün fiyatı'],
 };
 const EMPTY: FormCommand = { changes: [], save: false };
 const hasWork = (c: FormCommand) => c.changes.length > 0 || c.save;
@@ -153,11 +160,31 @@ function initials(name: string): string {
     .join('');
 }
 
-function Thumb({ name, image, size, isNew }: { name: string; image?: string | null; size: 'lg' | 'sm'; isNew?: boolean }) {
+function Thumb({
+  name,
+  image,
+  size,
+  isNew,
+  badge,
+}: {
+  name: string;
+  image?: string | null;
+  size: 'lg' | 'sm';
+  isNew?: boolean;
+  badge?: string;
+}) {
   const src = image ? imageUrl(image) : '';
   return (
-    <span className={`vnav-thumb vnav-thumb--${size}${isNew ? ' is-new' : ''}`} aria-hidden="true">
-      {isNew ? <Plus size={28} strokeWidth={2.4} /> : src ? <img src={src} alt="" loading="lazy" /> : <b>{initials(name)}</b>}
+    <span className={`vnav-thumb vnav-thumb--${size}${isNew ? ' is-new' : ''}${badge ? ' is-badge' : ''}`} aria-hidden="true">
+      {isNew ? (
+        <Plus size={28} strokeWidth={2.4} />
+      ) : badge ? (
+        <b>{badge}</b>
+      ) : src ? (
+        <img src={src} alt="" loading="lazy" />
+      ) : (
+        <b>{initials(name)}</b>
+      )}
     </span>
   );
 }
@@ -212,7 +239,8 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
   const [pickOn, setPickOn] = useState(false);
   const [sample, setSample] = useState('');
   const [formMode, setFormMode] = useState(false);
-  const [formKind, setFormKind] = useState<EntityKind>('product');
+  const [formKind, setFormKind] = useState<PanelKind>('product');
+  const [summary, setSummary] = useState<VoiceSummary | null>(null);
   const [formTitle, setFormTitle] = useState('');
   const [applied, setApplied] = useState<AppliedChange[]>([]);
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -223,7 +251,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
   const picking = useRef<ProductHit[]>([]);
   const pickCommand = useRef<FormCommand>(EMPTY);
   /** Pencere açılınca uygulanacak komut */
-  const pending = useRef<{ kind: EntityKind; command: FormCommand } | null>(null);
+  const pending = useRef<{ kind: PanelKind; command: FormCommand } | null>(null);
   const inForm = useRef(false);
   const quiet = useRef(false);
   const soft = useRef(false);
@@ -259,6 +287,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     setPlan([]);
     setChoices([]);
     setApplied([]);
+    setSummary(null);
     setFormMode(false);
     setHost(null);
     setSavingSoon(false);
@@ -283,7 +312,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
    * süre dinler ("latteyi aç" … duraklama … "fiyatını 20 yap" de çalışsın diye).
    */
   const launch = useCallback(
-    (kind: EntityKind, url: string, card: Ticket, command: FormCommand) => {
+    (kind: PanelKind, url: string, card: Ticket, command: FormCommand) => {
       stop();
       clearTimers();
       picking.current = [];
@@ -364,6 +393,65 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     [later],
   );
 
+  /**
+   * Onay isteyen pencere (toplu fiyat): önizleme hazır olunca özeti panelde gösterir ve "onayla"yı dinler.
+   * Önizleme hata verirse nedenini söyler.
+   */
+  const awaitSummary = useCallback(
+    (target: VoiceFormTarget) => {
+      const started = Date.now();
+      const check = () => {
+        if (getVoiceForm() !== target) return;
+        const ready = target.summary?.();
+        if (ready) {
+          setTicket(null);
+          setPlan([]);
+          setSummary(ready);
+          setMessage(ready.prompt);
+          setPhase('confirm');
+          navigator.vibrate?.([8, 30, 12]);
+          if (ready.choices.length) later(() => inForm.current && listenRef.current('more'), 600);
+          return;
+        }
+        const { saving, error } = target.status();
+        if (!saving && error) {
+          setTicket(null);
+          setPhase('miss');
+          setMessage(error);
+          return;
+        }
+        if (Date.now() - started > 12_000) {
+          setTicket(null);
+          setPhase('error');
+          setMessage('Önizleme alınamadı. Pencereden devam edin.');
+          return;
+        }
+        later(check, 250);
+      };
+      later(check, 300);
+    },
+    [later],
+  );
+  /** "onayla" sonrası: başarıda pencere kapanır (panel de onunla kapanır); hata olursa panel söyler. */
+  const watchOutcome = useCallback(
+    (target: VoiceFormTarget) => {
+      const started = Date.now();
+      const check = () => {
+        if (getVoiceForm() !== target) return;
+        const { saving, error } = target.status();
+        if (!saving && error) {
+          setPhase('miss');
+          setMessage(`Uygulanamadı: ${error}`);
+          return;
+        }
+        if (Date.now() - started > 20_000) return close();
+        later(check, 300);
+      };
+      later(check, 400);
+    },
+    [close, later],
+  );
+
   /** Açık pencereye komutu uygular; "kaydet" varsa kaydeder, yoksa sıradaki komutu dinler. */
   const applyCommand = useCallback(
     (target: VoiceFormTarget, command: FormCommand) => {
@@ -421,6 +509,21 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     (alternatives: string[]) => {
       const target = getVoiceForm();
       if (!target) return close();
+      if (target.respond) {
+        stop();
+        const answer = target.respond(alternatives);
+        if (!answer) {
+          if (quiet.current || summary) return setMessage('Anlayamadım; “onayla” deyin ya da dokunun');
+          setPhase('miss');
+          setMessage('Anlayamadım. “Onayla” deyin ya da penceredeki düğmeye dokunun.');
+          return;
+        }
+        setSummary(null);
+        setPhase('done');
+        setMessage(answer.message);
+        navigator.vibrate?.(12);
+        return answer.next === 'wait' ? awaitSummary(target) : watchOutcome(target);
+      }
       const weight = (c: FormCommand) => c.changes.length + (c.save ? 1 : 0);
       let best: FormCommand | null = null;
       for (const alt of alternatives) {
@@ -435,7 +538,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
       }
       applyCommand(target, best);
     },
-    [applyCommand, close],
+    [applyCommand, awaitSummary, close, stop, summary, watchOutcome],
   );
 
   const handle = useCallback(
@@ -463,6 +566,32 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         groupsPage ? loadGroups() : Promise.resolve([] as VoiceGroup[]),
       ]);
       const groupOptions = groups.map((g) => ({ id: g.id, name: g.name }));
+
+      // 0) Toplu fiyat: "sıcak içeceklere yüzde 10 zam yap", "tüm ürünlere 5 lira indirim"
+      if (productsPage) {
+        for (const alt of alternatives) {
+          const speech = parseBulk(alt);
+          if (!speech) continue;
+          const scope = resolveBulkScope(alt, speech, groupOptions, products);
+          if (!scope) {
+            setPhase('miss');
+            setMessage(`${bulkTitle(speech)}: hangi ürünlere? “Tüm ürünlere” ya da kategori adını söyleyin.`);
+            return;
+          }
+          setBulkRequest(scope.preset);
+          return launch(
+            'bulk',
+            `${productsPage.to}?bulk=voice`,
+            {
+              kicker: 'Toplu fiyat',
+              title: bulkTitle(speech),
+              meta: scope.label,
+              badge: speech.mode === 'percent' ? `%${speech.value}` : `${speech.value}₺`,
+            },
+            EMPTY,
+          );
+        }
+      }
       const commandOf = (rest: string) => (rest ? parseFormCommand(rest, groupOptions) : { ...EMPTY, changes: [] });
       const intent = parseIntent(alternatives[0] || '');
       const same = (a: string, b: string) => normalizeSpeech(a) === normalizeSpeech(b);
@@ -564,6 +693,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         setFormTitle(target.title());
         setHost(target.host?.() || null);
         setApplied([]);
+        setSummary(null);
         setTicket(null);
         setPlan([]);
         setChoices([]);
@@ -576,6 +706,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         clearTimers();
         picking.current = [];
         setChoices([]);
+        setSummary(null);
         setTicket(null);
         setPlan([]);
         if (productsPage) {
@@ -682,11 +813,14 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         // Pencerenin açılış hareketi bitsin; alanlar ondan sonra sırayla dolsun
         later(() => {
           setHost(target.host?.() || null);
-          if (hasWork(waiting.command)) applyCommand(target, waiting.command);
+          if (target.summary) {
+            setFormTitle(target.title());
+            awaitSummary(target);
+          } else if (hasWork(waiting.command)) applyCommand(target, waiting.command);
           else listenRef.current('soft');
         }, 420);
       }),
-    [applyCommand, close, later],
+    [applyCommand, awaitSummary, close, later],
   );
   useEffect(
     () => () => {
@@ -714,6 +848,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
     found: ticket?.isNew ? 'Hazırlıyorum' : 'Buldum',
     pick: `${choices.length} ürün buldum`,
     applied: 'Doldurdum',
+    confirm: summary?.choices.length === 1 ? 'Onayınızı bekliyorum' : 'Seçiminizi bekliyorum',
     miss: 'Tekrar deneyin',
     error: 'Olmadı',
   }[phase];
@@ -776,7 +911,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
             ”
           </p>
         )
-      ) : phase === 'pick' || phase === 'applied' ? (
+      ) : phase === 'pick' || phase === 'applied' || phase === 'confirm' ? (
         text && <p className="vnav-panel__heard">“{text}”</p>
       ) : (
         <p className={`vnav-panel__text${text ? '' : ' is-empty'}`}>
@@ -787,7 +922,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
       {phase === 'found' && ticket && (
         <article className={`vnav-ticket${ticket.isNew ? ' is-new' : ''}`}>
           <span className="vnav-ticket__halo" aria-hidden="true" />
-          <Thumb name={ticket.title} image={ticket.imageUrl} size="lg" isNew={ticket.isNew} />
+          <Thumb name={ticket.title} image={ticket.imageUrl} size="lg" isNew={ticket.isNew} badge={ticket.badge} />
           <div className="vnav-ticket__body">
             <small>{ticket.kicker}</small>
             <strong>{ticket.title}</strong>
@@ -801,7 +936,15 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
           </div>
           {plan.length > 0 && <FillRows rows={plan} plan />}
           <div className="vnav-ticket__go" style={{ ['--open' as string]: `${OPEN_DELAY}ms` }}>
-            <span>{plan.length ? 'Açıp dolduruyorum' : ticket.isNew ? 'Yeni kayıt açılıyor' : 'Düzenleme açılıyor'}</span>
+            <span>
+              {ticket.badge
+                ? 'Önizleme hazırlanıyor'
+                : plan.length
+                  ? 'Açıp dolduruyorum'
+                  : ticket.isNew
+                    ? 'Yeni kayıt açılıyor'
+                    : 'Düzenleme açılıyor'}
+            </span>
             <i aria-hidden="true" />
           </div>
         </article>
@@ -877,6 +1020,60 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
         </>
       )}
 
+      {phase === 'confirm' && summary && (
+        <>
+          <div className="vnav-sum">
+            <strong className="vnav-sum__title">{summary.title}</strong>
+            {summary.lines.length > 0 && (
+              <p className="vnav-sum__lines">
+                {summary.lines.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </p>
+            )}
+            {summary.samples.length > 0 && (
+              <ul className="vnav-sum__samples">
+                {summary.samples.map((row, i) => (
+                  <li key={row.name + i} style={{ ['--n' as string]: i }}>
+                    <span>{row.name}</span>
+                    <s>{row.from}</s>
+                    <b>{row.to}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {pickOn ? (
+            <div className="vnav-pick-hint is-on">
+              <span className="vnav-mini-wave" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              {message}
+            </div>
+          ) : summary.choices.length ? (
+            <>
+              {message !== summary.prompt && <p className="vnav-sum__note">{message}</p>}
+              <div className="vnav-form-actions">
+                <button type="button" className="vnav-panel__retry vnav-panel__retry--soft" onClick={() => listen('more')}>
+                  <Mic size={15} aria-hidden="true" /> Söyle
+                </button>
+                {summary.choices.map((choice) => (
+                  <button key={choice.say} type="button" className="vnav-save" onClick={() => handleForm([choice.say])}>
+                    {choice.label === 'Onayla' && <Check size={15} strokeWidth={3} aria-hidden="true" />}
+                    {choice.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="vnav-sum__note">{summary.prompt}</p>
+          )}
+        </>
+      )}
+
       {phase === 'done' && (
         <p className="vnav-panel__result">
           <span className="vnav-panel__check" aria-hidden="true">
@@ -922,6 +1119,7 @@ export default function VoiceNav({ pages, hidden }: { pages: VoicePage[]; hidden
             </button>
           ))}
           {productsPage && <em>Tek cümlede de olur: “lattenin fiyatını 120 yap”</em>}
+          {productsPage && <em>Toplu: “sıcak içeceklere yüzde 10 zam yap”</em>}
         </div>
       )}
       {listening && <small className="vnav-panel__note">Ses, tarayıcınızın tanıma hizmetiyle yazıya çevrilir.</small>}
