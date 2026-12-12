@@ -1,13 +1,15 @@
 import 'dotenv/config';
 import { createApp } from './app.js';
 import { config } from './config.js';
-import { ensureDefaultCurrency } from './lib/currencies.js';
+import { ensureDefaultCurrency, normalizeSefimProductCurrencies } from './lib/currencies.js';
 
 const app = createApp();
 
-ensureDefaultCurrency().catch((err) => {
-  console.warn('[backend] Varsayılan para birimi (TRY) oluşturulamadı:', err);
-});
+ensureDefaultCurrency()
+  .then(({ id }) => normalizeSefimProductCurrencies(id))
+  .catch((err) => {
+    console.warn('[backend] Şefim ürünlerinin TRY para birimi hazırlanamadı:', err);
+  });
 
 
 const server = app.listen(config.port, () => {

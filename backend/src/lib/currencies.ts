@@ -1,7 +1,5 @@
 import { prisma } from './prisma.js';
 
-export const DEFAULT_CURRENCY_KEY = 'default_currency_code';
-
 /** Uygulama açılışında en az TRY aktif olsun */
 export async function ensureDefaultCurrency() {
   const existing = await prisma.currency.findUnique({ where: { code: 'TRY' } });
@@ -30,14 +28,14 @@ export async function listCurrencies() {
   return prisma.currency.findMany({ orderBy: { id: 'asc' } });
 }
 
-export async function getRestaurantDefaultCurrency(restaurantId: number) {
-  const setting = await prisma.setting.findUnique({
-    where: { restaurantId_key: { restaurantId, key: DEFAULT_CURRENCY_KEY } },
-    select: { value: true },
-  });
-  if (setting?.value && setting.value !== 'TRY') {
-    const currency = await prisma.currency.findUnique({ where: { code: setting.value } });
-    if (currency?.isActive) return currency;
-  }
-  return ensureDefaultCurrency();
+export async function normalizeSefimProductCurrencies(currencyId: number) {
+  await prisma.$executeRaw`
+    UPDATE urunler AS product
+    INNER JOIN sefim_esler AS mapping
+      ON mapping.restoran_id = product.restoran_id
+      AND mapping.yerel_id = product.id
+      AND mapping.kind = 'product'
+    SET product.para_birimi_id = ${currencyId}
+    WHERE product.para_birimi_id IS NULL OR product.para_birimi_id <> ${currencyId}
+  `;
 }

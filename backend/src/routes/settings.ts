@@ -7,7 +7,7 @@ import { prisma } from '../lib/prisma.js';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
 import { config } from '../config.js';
 import { getLanguages, mergeWelcomeI18n, clearLanguageCache } from '../lib/i18n-json.js';
-import { DEFAULT_CURRENCY_KEY, listCurrencies } from '../lib/currencies.js';
+import { listCurrencies } from '../lib/currencies.js';
 import { ownsAddon } from '../addons/index.js';
 import { parseSocialLinks, serializeSocialLinks, type SocialLinkConfig } from '../lib/social.js';
 import { IMAGE_BACKGROUND_MODE_KEY, parseImageBackgroundMode } from '../lib/image-background.js';
@@ -220,20 +220,8 @@ router.put('/languages', async (req, res) => {
 
 router.put('/currencies', async (req, res, next) => {
   try {
-    const { currencies, defaultCurrencyCode } = req.body as {
-      currencies?: { id: number; isActive: boolean }[];
-      defaultCurrencyCode?: string;
-    };
-    if (defaultCurrencyCode !== undefined && (typeof defaultCurrencyCode !== 'string' || !/^[A-Z]{2,10}$/.test(defaultCurrencyCode))) {
-      return res.status(400).json({ message: 'Geçerli bir varsayılan para birimi seçin.' });
-    }
-    const restaurantId = (await getRestaurantId(req))!;
+    const { currencies } = req.body as { currencies?: { id: number; isActive: boolean }[] };
     const updated = await prisma.$transaction(async (tx) => {
-      if (defaultCurrencyCode !== undefined) {
-        const chosen = await tx.currency.findUnique({ where: { code: defaultCurrencyCode } });
-        const requested = chosen && currencies?.find((currency) => currency.id === chosen.id);
-        if (!chosen || (chosen.code !== 'TRY' && !(requested?.isActive ?? chosen.isActive))) return null;
-      }
       for (const currency of currencies || []) {
         const existing = await tx.currency.findUnique({ where: { id: currency.id } });
         if (!existing) continue;
@@ -242,16 +230,8 @@ router.put('/currencies', async (req, res, next) => {
           await tx.currency.update({ where: { id: existing.id }, data: { isActive } });
         }
       }
-      if (defaultCurrencyCode !== undefined) {
-        await tx.setting.upsert({
-          where: { restaurantId_key: { restaurantId, key: DEFAULT_CURRENCY_KEY } },
-          create: { restaurantId, key: DEFAULT_CURRENCY_KEY, value: defaultCurrencyCode },
-          update: { value: defaultCurrencyCode },
-        });
-      }
       return tx.currency.findMany({ orderBy: { id: 'asc' } });
     });
-    if (!updated) return res.status(400).json({ message: 'Varsayılan para birimi listede etkin olmalı.' });
     res.json(updated);
   } catch (error) {
     next(error);

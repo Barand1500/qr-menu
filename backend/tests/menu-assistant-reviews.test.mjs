@@ -53,11 +53,10 @@ try{
  assert.equal(vcfResponse.headers.get('cache-control'),'no-store');
  assert.match(await vcfResponse.text(),/^TEL;TYPE=WORK,VOICE:\+905321112233\r?$/m);
  assert.equal((await fetch(base+'/menu/other/contact.vcf')).status,404);
- assert.equal((await req('/admin/currencies','PUT',{defaultCurrencyCode:'USD',currencies:[{id:2,isActive:false}]})).status,400);
- assert.equal(currencies[1].isActive,true);
- assert.equal((await req('/admin/currencies','PUT',{defaultCurrencyCode:'USD'})).status,200);
- assert.equal(rows.get('1|default_currency_code')?.value,'USD');
- assert.equal(rows.has('2|default_currency_code'),false);
+ assert.equal((await req('/admin/currencies','PUT',{defaultCurrencyCode:'USD',currencies:[{id:1,isActive:false},{id:2,isActive:false}]})).status,200);
+ assert.equal(currencies[0].isActive,true);
+ assert.equal(currencies[1].isActive,false);
+ assert.equal(rows.has('1|default_currency_code'),false);
  let r=await req('/admin/reviews','PUT',{config:{manualEnabled:true,manual:[{name:'Ada',text:'Çok güzel.',rating:5}]}});assert.equal(r.status,200);
  r=await req('/menu/test/reviews');assert.equal(r.data.reviews.items.length,1);assert.equal(r.headers.get('cache-control'),'no-store');
  r=await req('/admin/reviews','PATCH',{channel:'manualEnabled',enabled:false});assert.equal(r.status,200);assert.equal(r.data.config.manual.length,1);assert.equal((await req('/menu/test/reviews')).data.reviews,null);

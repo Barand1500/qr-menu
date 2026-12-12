@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma.js';
 import { getByLang } from './i18n-json.js';
-import { getRestaurantDefaultCurrency } from './currencies.js';
+import { ensureDefaultCurrency } from './currencies.js';
 import { normalizeOptionGroups } from './product-options.js';
 import { tableCode } from './table-floor.js';
 import { recentOrders } from './sefim-orders.js';
@@ -170,9 +170,7 @@ export function applyNow(restaurantId: number, auto: boolean): Promise<{ summary
 }
 
 async function writePlan(restaurantId: number, plan: Plan) {
-  const currency = plan.ops.some((op) => op.k === 'create')
-    ? await getRestaurantDefaultCurrency(restaurantId)
-    : null;
+  const currency = await ensureDefaultCurrency();
   await prisma.$transaction(
     async (tx) => {
       const groupIds = new Map<string, number>();
@@ -217,7 +215,7 @@ async function writePlan(restaurantId: number, plan: Plan) {
             data: {
               restaurantId,
               groupId,
-              currencyId: currency!.id,
+              currencyId: currency.id,
               price: op.price,
               sortOrder: await orderIn(groupId),
               isActive: op.active,
@@ -227,6 +225,7 @@ async function writePlan(restaurantId: number, plan: Plan) {
           });
           await upsertMap('product', String(op.sid), p.id, { sefimGroup: op.sefimGroup, hiddenBySync: false });
         } else if (op.k === 'link') {
+          await tx.product.update({ where: { id: op.localId, restaurantId }, data: { currencyId: currency.id } });
           await upsertMap('product', String(op.sid), op.localId, { sefimGroup: op.sefimGroup, hiddenBySync: false });
         } else if (op.k === 'update') {
           const data: Prisma.ProductUpdateInput = {};
@@ -438,11 +437,15 @@ export async function itemAction(restaurantId: number, sid: string, action: stri
     const target = await prisma.product.findFirst({ where: { id: Number(localId), restaurantId }, select: { id: true } });
     if (!target) throw new ItemError('Menüde böyle bir ürün yok.');
     // Bir menü ürünü yalnızca bir Şefim ürününe bağlı olabilir
-    await prisma.sefimMap.deleteMany({ where: { restaurantId, kind: 'product', localId: target.id, NOT: { sefimKey: sid } } });
-    await prisma.sefimMap.upsert({
-      where: { restaurantId_kind_sefimKey: { restaurantId, kind: 'product', sefimKey: sid } },
-      create: { restaurantId, kind: 'product', sefimKey: sid, localId: target.id, sefimGroup: sp.group, manual: true },
-      update: { localId: target.id, sefimGroup: sp.group, manual: true, hiddenBySync: false },
+    const currency = await ensureDefaultCurrency();
+    await prisma.$transaction(async (tx) => {
+      await tx.sefimMap.deleteMany({ where: { restaurantId, kind: 'product', localId: target.id, NOT: { sefimKey: sid } } });
+      await tx.product.update({ where: { id: target.id, restaurantId }, data: { currencyId: currency.id } });
+      await tx.sefimMap.upsert({
+        where: { restaurantId_kind_sefimKey: { restaurantId, kind: 'product', sefimKey: sid } },
+        create: { restaurantId, kind: 'product', sefimKey: sid, localId: target.id, sefimGroup: sp.group, manual: true },
+        update: { localId: target.id, sefimGroup: sp.group, manual: true, hiddenBySync: false },
+      });
     });
     return applyOnly(restaurantId, [sid]);
   }
