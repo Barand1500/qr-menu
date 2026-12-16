@@ -26,7 +26,6 @@ import {
   Save,
   Search,
   Share2,
-  ShieldCheck,
   Sparkles,
   Trash2,
   X,
@@ -69,7 +68,7 @@ import { resolveServiceItems, type MenuServiceItem } from '@/lib/tableService';
 import ServiceItemsEditor from '@/components/admin/ServiceItemsEditor';
 import GarsonVibrationEditor from '@/components/admin/GarsonVibrationEditor';
 import { DEFAULT_VIBRATION, parseVibration, type VibrationMap } from '@/lib/garsonVibration';
-import { daysUntilLicenseEnd, formatLicenseDate } from '@/lib/license';
+import LicensePanel from '@/components/admin/LicensePanel';
 import {
   SUPPORT_PHONE_DISPLAY,
   SUPPORT_PHONE_TEL,
@@ -98,7 +97,6 @@ interface SettingsData {
     id: number;
     name: string;
     logoUrl?: string | null;
-    licenseExpiresAt?: string | null;
   };
   languages: Language[];
   currencies?: Currency[];
@@ -798,7 +796,6 @@ export default function SettingsPage() {
           ? 1
           : a.name.localeCompare(b.name, 'tr'),
   );
-  const days = daysUntilLicenseEnd(data.restaurant.licenseExpiresAt);
   const catalogItems =
     picker === 'language' ? LANGUAGE_CATALOG : CURRENCY_CATALOG;
   const existing = new Set(
@@ -1461,26 +1458,7 @@ export default function SettingsPage() {
                   title="Lisans ve Destek"
                   description="Hesabınızın durumunu buradan takip edin."
                 >
-                  <div className="ast-license">
-                    <ShieldCheck size={32} strokeWidth={1.3} />
-                    <div>
-                      <strong>
-                        {days === null
-                          ? 'Lisans Süresi Tanımlanmamış'
-                          : days < 0
-                            ? 'Lisansınız sona erdi'
-                            : days === 0
-                              ? 'Lisansınız bugün sona eriyor'
-                              : `${days} gününüz var.`}
-                      </strong>
-                      {data.restaurant.licenseExpiresAt && days !== null && (
-                        <p>
-                          Bitiş:{' '}
-                          {formatLicenseDate(data.restaurant.licenseExpiresAt)}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                  {user?.role === 'admin' && <LicensePanel toast={toast} />}
                   <div className="ast-support-code">
                     <span>
                       Restoran Kodunuz <b>{data.restaurant.id}</b>

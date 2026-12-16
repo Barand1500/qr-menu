@@ -1,0 +1,757 @@
+/**
+ * Harici lisans doğrulaması (lic.guzelteknoloji.com).
+ *
+ * - Mod A (hesap): LICENSE_AUTH_EMAIL + LICENSE_AUTH_PASSWORD. Yalnızca kendi sunucumuzda geçici kullanım içindir.
+ * - Mod B (API anahtarı): LICENSE_API_KEY. Dış müşteri kurulumlarında kullanılan moddur.
+ *
+ * Sonuç 60 sn (LICENSE_CACHE_TTL_SECONDS) önbellekte tutulur; aynı anda gelen kontroller tek isteğe
+ * birleştirilir, süresi dolan sonuç kullanıcıyı bekletmeden arka planda yenilenir. Lisans sunucusuna
+ * ulaşılamazsa son geçerli kontrolden itibaren LICENSE_GRACE_HOURS (24 sa) tolerans uygulanır; bu zaman
+ * veritabanında da saklanır, böylece yeniden başlatma toleransı sıfırlamaz. Lisans sunucusu açıkça
+ * "geçersiz" derse tolerans uygulanmaz ve kayıt silinir.
+ *
+ * Anahtar, şifre ve API anahtarı hiçbir yanıtta dönmez; loglara yazılmaz.
+ */
+import crypto from 'node:crypto';
+import type { NextFunction, Request, Response } from 'express';
+import { prisma } from './prisma.js';
+
+export const LICENSE_KEY_SETTING = 'license_expected_key';
+export const LICENSE_STATE_SETTING = 'license_state';
+const DEFAULT_API_URL = 'https://lic.guzelteknoloji.com/api/erisim/paket-kontrol';
+const REQUEST_TIMEOUT_MS = 8000;
+const ACCOUNT_TOKEN_TTL_MS = 20 * 60 * 60 * 1000;
+const STATE_WRITE_EVERY_MS = 10 * 60 * 1000;
+/** Bu süreden eski önbellek arka planda değil, beklenerek yenilenir. */
+const STALE_LIMIT_MS = 15 * 60 * 1000;
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+const MAX_KEY_LENGTH = 200;
+
+export type LicenseMode = 'account' | 'api-key';
+export type LicenseReason =
+  | 'ok'
+  | 'grace'
+  | 'disabled'
+  | 'no_key'
+  | 'misconfigured'
+  | 'auth_failed'
+  | 'key_mismatch'
+  | 'not_found'
+  | 'inactive'
+  | 'expired'
+  | 'not_started'
+  | 'denied'
+  | 'unreachable';
+
+export interface LicenseInfo {
+  companyName: string | null;
+  productName: string | null;
+  packageName: string | null;
+  domain: string | null;
+  startsAt: string | null;
+  expiresAt: string | null;
+  unlimited: boolean;
+}
+
+export interface LicenseCheck {
+  valid: boolean;
+  reason: LicenseReason;
+  message: string;
+  /** Yalnızca yönetici ekranında gösterilir (lisans sunucusunun kendi mesajı vb.). */
+  detail: string | null;
+  graceMode: boolean;
+  checkedAt: string | null;
+  lastValidAt: string | null;
+  info: LicenseInfo | null;
+}
+
+export interface LicenseSettings {
+  enabled: boolean;
+  mode: LicenseMode | null;
+  apiUrl: string;
+  apiKey: string;
+  authEmail: string;
+  authPassword: string;
+  domain: string;
+  productId: string;
+  packageId: string;
+  envKey: string;
+  ttlMs: number;
+  graceMs: number;
+}
+
+const MESSAGES: Record<LicenseReason, string> = {
+  ok: 'Lisans geçerli.',
+  grace: 'Lisans sunucusuna ulaşılamıyor; son geçerli kontrole göre geçici olarak çalışıyor.',
+  disabled: 'Lisans denetimi kapalı.',
+  no_key: 'Lisans anahtarı girilmemiş.',
+  misconfigured: 'Lisans ayarları eksik.',
+  auth_failed: 'Lisans sunucusu bu sunucunun erişim bilgilerini kabul etmedi.',
+  key_mismatch: 'Lisans anahtarı bu alan adı için geçerli değil.',
+  not_found: 'Bu alan adı için lisans kaydı bulunamadı.',
+  inactive: 'Lisans aktif değil.',
+  expired: 'Lisans süresi dolmuş.',
+  not_started: 'Lisans henüz başlamamış.',
+  denied: 'Lisans sunucusu erişim vermedi.',
+  unreachable: 'Lisans sunucusuna ulaşılamıyor.',
+};
+
+export function licenseMessage(reason: LicenseReason) {
+  return MESSAGES[reason];
+}
+
+/* ------------------------------------------------------------------ ayarlar */
+
+function parseFlag(value: string | undefined): boolean | null {
+  const v = String(value ?? '').trim().toLowerCase();
+  if (!v) return null;
+  if (['1', 'true', 'yes', 'on', 'evet'].includes(v)) return true;
+  if (['0', 'false', 'no', 'off', 'hayir', 'hayır'].includes(v)) return false;
+  return null;
+}
+
+function numberEnv(value: string | undefined, fallback: number, min: number, max: number) {
+  const raw = String(value ?? '').trim();
+  const n = raw ? Number(raw) : NaN;
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+/** "https://www.ornek.com:443/yol" → "ornek.com" */
+export function normalizeLicenseDomain(value: unknown): string {
+  let v = String(value ?? '').trim().toLowerCase();
+  if (!v || v === '*') return '';
+  v = v.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');
+  v = v.split(/[/?#]/)[0] ?? '';
+  v = v.replace(/^[^@]*@/, '');
+  v = v.replace(/:\d+$/, '');
+  v = v.replace(/^www\./, '').replace(/\.$/, '');
+  return v.includes('*') ? '' : v;
+}
+
+export function licenseSettings(env: NodeJS.ProcessEnv = process.env): LicenseSettings {
+  const apiKey = String(env.LICENSE_API_KEY ?? '').trim();
+  const authEmail = String(env.LICENSE_AUTH_EMAIL ?? '').trim();
+  const authPassword = String(env.LICENSE_AUTH_PASSWORD ?? '');
+  const corsDomain = String(env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map(normalizeLicenseDomain)
+    .find(Boolean);
+  return {
+    enabled: parseFlag(env.LICENSE_ENABLED) ?? env.NODE_ENV === 'production',
+    mode: authEmail && authPassword ? 'account' : apiKey ? 'api-key' : null,
+    apiUrl: String(env.LICENSE_API_URL ?? '').trim() || DEFAULT_API_URL,
+    apiKey,
+    authEmail,
+    authPassword,
+    domain: normalizeLicenseDomain(env.LICENSE_DOMAIN) || corsDomain || '',
+    productId: String(env.LICENSE_PRODUCT_ID ?? '').trim(),
+    packageId: String(env.LICENSE_PACKAGE_ID ?? '').trim(),
+    envKey: String(env.LICENSE_EXPECTED_KEY ?? '').trim(),
+    ttlMs: numberEnv(env.LICENSE_CACHE_TTL_SECONDS, 60, 15, 3600) * 1000,
+    graceMs: numberEnv(env.LICENSE_GRACE_HOURS, 24, 0, 168) * 60 * 60 * 1000,
+  };
+}
+
+/* ------------------------------------------------------------- yardımcılar */
+
+const ISTANBUL_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Istanbul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Europe/Istanbul takvim günü: YYYY-MM-DD */
+export function istanbulDay(date: Date = new Date()) {
+  return ISTANBUL_DAY.format(date);
+}
+
+/**
+ * Lisans sunucusundaki tarihi İstanbul takvim gününe çevirir. Saat dilimi olmayan değerler
+ * ("2027-01-01", "2027-01-01 00:00:00") zaten yerel gün kabul edilir; ISO/UTC değerler
+ * ("2026-12-31T21:00:00.000Z") İstanbul saatine çevrilir.
+ */
+export function licenseDay(value: unknown): string | null {
+  if (value == null) return null;
+  const s = String(value).trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?$/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : istanbulDay(d);
+}
+
+type Obj = Record<string, unknown>;
+const asObj = (v: unknown): Obj | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : null);
+
+function text(o: Obj | null, ...keys: string[]): string | null {
+  if (!o) return null;
+  for (const k of keys) {
+    const v = o[k];
+    if (typeof v === 'string' && v.trim()) return v.trim().slice(0, 160);
+    if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  }
+  return null;
+}
+
+const isTrue = (v: unknown) => v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true';
+
+function keyHash(key: string) {
+  return crypto.createHash('sha256').update(key.trim()).digest('hex');
+}
+
+function sameKey(a: unknown, b: string) {
+  if (typeof a !== 'string' && typeof a !== 'number') return false;
+  const x = crypto.createHash('sha256').update(String(a).trim()).digest();
+  const y = crypto.createHash('sha256').update(b.trim()).digest();
+  return crypto.timingSafeEqual(x, y);
+}
+
+function recordDomains(l: Obj): string[] {
+  const raw = [l.domain, l.alan_adi, l.domainler, l.alan_adlari].filter((v) => v != null);
+  return raw
+    .flatMap((v) => (Array.isArray(v) ? v : String(v).split(/[\s,;]+/)))
+    .map(normalizeLicenseDomain)
+    .filter(Boolean);
+}
+
+function recordInfo(l: Obj, customer: Obj | null, domain: string): LicenseInfo {
+  const product = asObj(l.urun);
+  const pack = asObj(l.paket);
+  const owner = customer ?? asObj(l.musteri);
+  const unlimited = isTrue(l.suresiz);
+  return {
+    companyName:
+      text(owner, 'firma_adi', 'firma', 'unvan', 'sirket_adi', 'musteri_adi', 'ad_soyad', 'ad', 'adi', 'name') ??
+      text(l, 'firma_adi', 'musteri_adi', 'unvan'),
+    productName: text(l, 'urun_adi') ?? text(product, 'urun_adi', 'ad', 'adi', 'name'),
+    packageName: text(l, 'paket_adi') ?? text(pack, 'paket_adi', 'ad', 'adi', 'name'),
+    domain: recordDomains(l)[0] ?? domain,
+    startsAt: licenseDay(l.baslangic_tarihi),
+    expiresAt: unlimited ? null : licenseDay(l.bitis_tarihi),
+    unlimited,
+  };
+}
+
+/** strict: Mod A'da bitiş tarihi olmayan süreli kayıt geçersizdir. Mod B'de karar lic'tedir. */
+function recordReason(l: Obj, today: string, strict: boolean): LicenseReason {
+  const status = text(l, 'durum');
+  if (status ? status.toLowerCase() !== 'aktif' : strict) return 'inactive';
+  const start = licenseDay(l.baslangic_tarihi);
+  if (start && start > today) return 'not_started';
+  if (isTrue(l.suresiz)) return 'ok';
+  const end = licenseDay(l.bitis_tarihi);
+  if (!end) return strict ? 'expired' : 'ok';
+  return end >= today ? 'ok' : 'expired';
+}
+
+/* ------------------------------------------------------------- lic istekleri */
+
+type Outcome =
+  | { kind: 'valid'; info: LicenseInfo }
+  | { kind: 'invalid'; reason: LicenseReason; detail?: string | null; info?: LicenseInfo | null }
+  | { kind: 'unreachable'; detail?: string | null };
+
+class Unreachable extends Error {}
+
+async function requestJson(url: string, init: RequestInit): Promise<{ status: number; body: Obj | null }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { ...init, signal: ctrl.signal });
+    const body = asObj(await res.json().catch(() => null));
+    if (res.status >= 500 || res.status === 408 || res.status === 429) throw new Unreachable(`HTTP ${res.status}`);
+    if (res.ok && !body) throw new Unreachable('Okunamayan yanıt');
+    return { status: res.status, body };
+  } catch (err) {
+    if (err instanceof Unreachable) throw err;
+    throw new Unreachable(ctrl.signal.aborted ? 'Zaman aşımı' : 'Bağlantı kurulamadı');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const remoteMessage = (body: Obj | null) => text(body, 'mesaj', 'message', 'hata', 'error');
+
+let accountToken: { value: string; at: number; email: string } | null = null;
+
+async function loginAccount(s: LicenseSettings, origin: string): Promise<string | null> {
+  const r = await requestJson(`${origin}/api/yetki/giris`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ eposta: s.authEmail, sifre: s.authPassword }),
+  });
+  const token = r.body && r.body.basarili !== false ? text(r.body, 'token') : null;
+  if (!token) return null;
+  accountToken = { value: token, at: Date.now(), email: s.authEmail };
+  return token;
+}
+
+async function verifyWithAccount(s: LicenseSettings, key: string): Promise<Outcome> {
+  const origin = new URL(s.apiUrl).origin;
+  let token =
+    accountToken && accountToken.email === s.authEmail && Date.now() - accountToken.at < ACCOUNT_TOKEN_TTL_MS
+      ? accountToken.value
+      : await loginAccount(s, origin);
+  if (!token) return { kind: 'invalid', reason: 'auth_failed' };
+  const list = (t: string) =>
+    requestJson(`${origin}/api/lisanslar`, { headers: { Authorization: `Bearer ${t}`, Accept: 'application/json' } });
+  let r = await list(token);
+  if (r.status === 401) {
+    accountToken = null;
+    token = await loginAccount(s, origin);
+    if (!token) return { kind: 'invalid', reason: 'auth_failed' };
+    r = await list(token);
+  }
+  if (r.status === 401 || r.status === 403) return { kind: 'invalid', reason: 'auth_failed', detail: remoteMessage(r.body) };
+  if (!r.body || r.body.basarili === false || !Array.isArray(r.body.veri))
+    return { kind: 'invalid', reason: 'denied', detail: remoteMessage(r.body) };
+
+  const today = istanbulDay();
+  const candidates = (r.body.veri as unknown[])
+    .map(asObj)
+    .filter((l): l is Obj => !!l)
+    .filter((l) => recordDomains(l).includes(s.domain))
+    .filter((l) => !s.productId || String(l.urun_id ?? '') === s.productId)
+    .filter((l) => !s.packageId || String(l.paket_id ?? '') === s.packageId);
+  if (!candidates.length) return { kind: 'invalid', reason: 'not_found' };
+  const matching = candidates.filter((l) => sameKey(l.lisans_anahtari, key));
+  if (!matching.length) return { kind: 'invalid', reason: 'key_mismatch' };
+  const good = matching.find((l) => recordReason(l, today, true) === 'ok');
+  if (good) return { kind: 'valid', info: recordInfo(good, null, s.domain) };
+  const first = matching[0]!;
+  return { kind: 'invalid', reason: recordReason(first, today, true), info: recordInfo(first, null, s.domain) };
+}
+
+async function verifyWithApiKey(s: LicenseSettings, key: string): Promise<Outcome> {
+  const body: Obj = { domain: s.domain };
+  if (s.productId) body.urun_id = /^\d+$/.test(s.productId) ? Number(s.productId) : s.productId;
+  if (s.packageId) body.paket_id = /^\d+$/.test(s.packageId) ? Number(s.packageId) : s.packageId;
+  const r = await requestJson(s.apiUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'x-api-key': s.apiKey },
+    body: JSON.stringify(body),
+  });
+  if (r.status === 401) return { kind: 'invalid', reason: 'auth_failed', detail: remoteMessage(r.body) };
+  const data = asObj(r.body?.veri);
+  const lic = asObj(data?.lisans);
+  if (!r.body || r.body.basarili === false || r.body.erisim_var !== true || !lic)
+    return { kind: 'invalid', reason: r.status === 404 ? 'not_found' : 'denied', detail: remoteMessage(r.body) };
+  const info = recordInfo(lic, asObj(data?.musteri), s.domain);
+  if (!sameKey(lic.lisans_anahtari, key)) return { kind: 'invalid', reason: 'key_mismatch' };
+  const reason = recordReason(lic, istanbulDay(), false);
+  return reason === 'ok' ? { kind: 'valid', info } : { kind: 'invalid', reason, info };
+}
+
+async function verifyKey(s: LicenseSettings, key: string): Promise<Outcome> {
+  if (!s.mode) return { kind: 'invalid', reason: 'misconfigured', detail: '.env: LICENSE_API_KEY tanımlı değil.' };
+  if (!s.domain)
+    return { kind: 'invalid', reason: 'misconfigured', detail: '.env: LICENSE_DOMAIN veya CORS_ORIGIN tanımlı değil.' };
+  try {
+    new URL(s.apiUrl);
+  } catch {
+    return { kind: 'invalid', reason: 'misconfigured', detail: '.env: LICENSE_API_URL geçersiz.' };
+  }
+  if (!key) return { kind: 'invalid', reason: 'no_key' };
+  try {
+    return s.mode === 'account' ? await verifyWithAccount(s, key) : await verifyWithApiKey(s, key);
+  } catch (err) {
+    if (err instanceof Unreachable) return { kind: 'unreachable', detail: err.message };
+    return { kind: 'unreachable', detail: 'Beklenmeyen yanıt' };
+  }
+}
+
+/* ------------------------------------------------------- veritabanı kaydı */
+
+interface StoredState {
+  lastValidAt: number;
+  keyHash: string;
+  info: LicenseInfo | null;
+}
+
+async function firstRestaurantId(): Promise<number | null> {
+  const row = await prisma.restaurant.findFirst({ orderBy: { id: 'asc' }, select: { id: true } });
+  return row?.id ?? null;
+}
+
+async function readSetting(key: string): Promise<string | null> {
+  const restaurantId = await firstRestaurantId();
+  if (restaurantId == null) return null;
+  const row = await prisma.setting.findUnique({ where: { restaurantId_key: { restaurantId, key } } });
+  return row?.value ?? null;
+}
+
+async function writeSetting(key: string, value: string): Promise<boolean> {
+  const restaurantId = await firstRestaurantId();
+  if (restaurantId == null) return false;
+  await prisma.setting.upsert({
+    where: { restaurantId_key: { restaurantId, key } },
+    create: { restaurantId, key, value },
+    update: { value },
+  });
+  return true;
+}
+
+/** Restoran henüz yoksa anahtar yalnızca bu çalışma süresince bellekte tutulur. */
+let memoryKey: string | null = null;
+
+async function loadKeyWithSource(s: LicenseSettings): Promise<{ key: string; source: 'database' | 'env' | null }> {
+  if (memoryKey) return { key: memoryKey, source: 'database' };
+  try {
+    const stored = (await readSetting(LICENSE_KEY_SETTING))?.trim();
+    if (stored) return { key: stored, source: 'database' };
+  } catch (err) {
+    console.warn('[license] Anahtar okunamadı:', err instanceof Error ? err.message : err);
+  }
+  return { key: s.envKey, source: s.envKey ? 'env' : null };
+}
+
+async function loadKey(s: LicenseSettings): Promise<string> {
+  return (await loadKeyWithSource(s)).key;
+}
+
+let lastValid: StoredState | null = null;
+let stateLoaded = false;
+let statePersistedAt = 0;
+
+async function loadState(): Promise<StoredState | null> {
+  if (stateLoaded) return lastValid;
+  stateLoaded = true;
+  try {
+    const raw = await readSetting(LICENSE_STATE_SETTING);
+    const o = raw ? asObj(JSON.parse(raw)) : null;
+    if (o && typeof o.lastValidAt === 'number' && typeof o.keyHash === 'string') {
+      lastValid = { lastValidAt: o.lastValidAt, keyHash: o.keyHash, info: (asObj(o.info) as LicenseInfo | null) ?? null };
+      statePersistedAt = Date.now();
+    }
+  } catch (err) {
+    console.warn('[license] Son kontrol kaydı okunamadı:', err instanceof Error ? err.message : err);
+  }
+  return lastValid;
+}
+
+async function persistState(force: boolean) {
+  const now = Date.now();
+  if (!force && now - statePersistedAt < STATE_WRITE_EVERY_MS) return;
+  statePersistedAt = now;
+  try {
+    await writeSetting(LICENSE_STATE_SETTING, JSON.stringify(lastValid ?? { lastValidAt: null }));
+  } catch (err) {
+    console.warn('[license] Son kontrol kaydı yazılamadı:', err instanceof Error ? err.message : err);
+  }
+}
+
+/* ------------------------------------------------------------ önbellek */
+
+let cache: { check: LicenseCheck; at: number } | null = null;
+let inflight: Promise<LicenseCheck> | null = null;
+/** Anahtar değişince artar; eski anahtarla başlamış bir kontrol önbelleği ezmez. */
+let generation = 0;
+
+const iso = (ms: number | null | undefined) => (ms ? new Date(ms).toISOString() : null);
+
+function graceUsable(state: StoredState | null, hash: string, s: LicenseSettings, now: number) {
+  return (
+    !!state &&
+    state.keyHash === hash &&
+    state.lastValidAt <= now + CLOCK_SKEW_MS &&
+    now - state.lastValidAt <= s.graceMs
+  );
+}
+
+async function settle(s: LicenseSettings, key: string, outcome: Outcome, now: number): Promise<LicenseCheck> {
+  const state = await loadState();
+  const hash = key ? keyHash(key) : '';
+  if (outcome.kind === 'valid') {
+    const fresh = !lastValid || lastValid.keyHash !== hash;
+    lastValid = { lastValidAt: now, keyHash: hash, info: outcome.info };
+    await persistState(fresh);
+    return {
+      valid: true,
+      reason: 'ok',
+      message: MESSAGES.ok,
+      detail: null,
+      graceMode: false,
+      checkedAt: iso(now),
+      lastValidAt: iso(now),
+      info: outcome.info,
+    };
+  }
+  if (outcome.kind === 'unreachable') {
+    if (graceUsable(state, hash, s, now)) {
+      return {
+        valid: true,
+        reason: 'grace',
+        message: MESSAGES.grace,
+        detail: outcome.detail ?? null,
+        graceMode: true,
+        checkedAt: iso(now),
+        lastValidAt: iso(state!.lastValidAt),
+        info: state!.info,
+      };
+    }
+    return {
+      valid: false,
+      reason: 'unreachable',
+      message: MESSAGES.unreachable,
+      detail: outcome.detail ?? null,
+      graceMode: false,
+      checkedAt: iso(now),
+      lastValidAt: iso(state?.lastValidAt),
+      info: state?.info ?? null,
+    };
+  }
+  // Lisans sunucusu açıkça reddetti: tolerans hakkı da biter.
+  if (lastValid && key) {
+    lastValid = null;
+    await persistState(true);
+  }
+  return {
+    valid: false,
+    reason: outcome.reason,
+    message: MESSAGES[outcome.reason],
+    detail: outcome.detail ?? null,
+    graceMode: false,
+    checkedAt: iso(now),
+    lastValidAt: null,
+    info: outcome.info ?? null,
+  };
+}
+
+async function runCheck(): Promise<LicenseCheck> {
+  const startedGen = generation;
+  const s = licenseSettings();
+  const now = Date.now();
+  const key = await loadKey(s);
+  const outcome = await verifyKey(s, key);
+  const check = await settle(s, key, outcome, now);
+  if (startedGen === generation) cache = { check, at: Date.now() };
+  return check;
+}
+
+function refresh(): Promise<LicenseCheck> {
+  if (!inflight) {
+    inflight = runCheck()
+      .catch((err): LicenseCheck => {
+        console.warn('[license] Kontrol tamamlanamadı:', err instanceof Error ? err.message : err);
+        return {
+          valid: false,
+          reason: 'unreachable',
+          message: MESSAGES.unreachable,
+          detail: null,
+          graceMode: false,
+          checkedAt: iso(Date.now()),
+          lastValidAt: iso(lastValid?.lastValidAt),
+          info: lastValid?.info ?? null,
+        };
+      })
+      .finally(() => {
+        inflight = null;
+      });
+  }
+  return inflight;
+}
+
+/** Açılışta: veritabanındaki son geçerli kontrol yeni ise beklemeden açılır, kontrol arka planda yapılır. */
+async function bootFromState(s: LicenseSettings): Promise<LicenseCheck | null> {
+  const state = await loadState();
+  if (!state) return null;
+  const key = await loadKey(s);
+  const now = Date.now();
+  if (!key || !graceUsable(state, keyHash(key), s, now)) return null;
+  return {
+    valid: true,
+    reason: 'ok',
+    message: MESSAGES.ok,
+    detail: null,
+    graceMode: false,
+    checkedAt: iso(state.lastValidAt),
+    lastValidAt: iso(state.lastValidAt),
+    info: state.info,
+  };
+}
+
+/** Lisans durumunu döndürür (denetim kapalı olsa da hesaplar; kapalıysa kimseyi engellemez). */
+export async function licenseCheck(): Promise<LicenseCheck> {
+  const s = licenseSettings();
+  const now = Date.now();
+  if (cache) {
+    const age = now - cache.at;
+    if (age < s.ttlMs) return cache.check;
+    if (age < STALE_LIMIT_MS) {
+      void refresh();
+      return cache.check;
+    }
+    return refresh();
+  }
+  const boot = await bootFromState(s).catch(() => null);
+  if (boot) {
+    cache = { check: boot, at: 0 };
+    void refresh();
+    return boot;
+  }
+  return refresh();
+}
+
+export interface LicensePublicStatus {
+  enabled: boolean;
+  valid: boolean;
+  reason: LicenseReason;
+  message: string;
+  companyName: string | null;
+  productName: string | null;
+  packageName: string | null;
+  domain: string | null;
+  startsAt: string | null;
+  expiresAt: string | null;
+  unlimited: boolean;
+  checkedAt: string | null;
+  graceMode: boolean;
+}
+
+function toPublic(enabled: boolean, check: LicenseCheck | null, domain: string): LicensePublicStatus {
+  const info = check?.info;
+  return {
+    enabled,
+    valid: enabled ? !!check?.valid : true,
+    reason: check?.reason ?? 'disabled',
+    message: check?.message ?? MESSAGES.disabled,
+    companyName: info?.companyName ?? null,
+    productName: info?.productName ?? null,
+    packageName: info?.packageName ?? null,
+    domain: info?.domain ?? (domain || null),
+    startsAt: info?.startsAt ?? null,
+    expiresAt: info?.expiresAt ?? null,
+    unlimited: !!info?.unlimited,
+    checkedAt: check?.checkedAt ?? null,
+    graceMode: !!check?.graceMode,
+  };
+}
+
+/** Herkese açık özet. Denetim kapalıyken lisans sunucusuna hiç gidilmez. */
+export async function publicLicenseStatus(): Promise<LicensePublicStatus> {
+  const s = licenseSettings();
+  if (!s.enabled) return toPublic(false, null, s.domain);
+  return toPublic(true, await licenseCheck(), s.domain);
+}
+
+export interface LicenseAdminInfo extends LicensePublicStatus {
+  mode: LicenseMode | null;
+  detail: string | null;
+  lastValidAt: string | null;
+  keyHint: string | null;
+  keySource: 'database' | 'env' | null;
+  /** Denetim kapalıyken de anahtarın lic'te geçerli olup olmadığı */
+  keyValid: boolean;
+}
+
+export async function adminLicenseInfo(): Promise<LicenseAdminInfo> {
+  const s = licenseSettings();
+  const check = await licenseCheck();
+  const { key, source } = await loadKeyWithSource(s);
+  return {
+    ...toPublic(s.enabled, check, s.domain),
+    reason: check.reason,
+    message: check.message,
+    mode: s.mode,
+    detail: check.detail,
+    lastValidAt: check.lastValidAt,
+    keyHint: key ? `•••• ${key.slice(-4)}` : null,
+    keySource: source,
+    keyValid: check.valid,
+  };
+}
+
+export class LicenseKeyError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public reason?: LicenseReason,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Yeni anahtarı önce lisans sunucusunda doğrular; yalnızca geçerliyse kaydeder.
+ * Geçersiz ya da doğrulanamayan anahtar kaydedilmez, mevcut durum değişmez.
+ */
+export async function applyLicenseKey(input: unknown): Promise<LicenseCheck> {
+  const key = typeof input === 'string' ? input.trim() : '';
+  if (!key) throw new LicenseKeyError(400, 'Lisans anahtarını girin.');
+  if (key.length > MAX_KEY_LENGTH || /[\u0000-\u001f]/.test(key))
+    throw new LicenseKeyError(400, 'Lisans anahtarı geçersiz biçimde.');
+  const s = licenseSettings();
+  const outcome = await verifyKey(s, key);
+  if (outcome.kind === 'unreachable')
+    throw new LicenseKeyError(503, 'Lisans sunucusuna ulaşılamadı. Biraz sonra tekrar deneyin.', 'unreachable');
+  if (outcome.kind === 'invalid') {
+    const reason = outcome.reason;
+    const message =
+      reason === 'misconfigured' || reason === 'auth_failed'
+        ? `${MESSAGES[reason]} Sunucu ayarlarını kontrol edin.`
+        : MESSAGES[reason];
+    throw new LicenseKeyError(reason === 'misconfigured' ? 503 : 422, message, reason);
+  }
+  generation += 1;
+  let saved = false;
+  try {
+    saved = await writeSetting(LICENSE_KEY_SETTING, key);
+  } catch (err) {
+    console.warn('[license] Anahtar kaydedilemedi:', err instanceof Error ? err.message : err);
+    throw new LicenseKeyError(500, 'Anahtar doğrulandı ama kaydedilemedi. Tekrar deneyin.');
+  }
+  memoryKey = saved ? null : key;
+  const check = await settle(s, key, outcome, Date.now());
+  cache = { check, at: Date.now() };
+  return check;
+}
+
+/* ------------------------------------------------------- koruma ve sınır */
+
+/** /api altında: sağlık kontrolü ve /api/public/* dışındaki her şey lisans ister. */
+export function licenseGuard(req: Request, res: Response, next: NextFunction) {
+  if (!licenseSettings().enabled) return next();
+  const p = req.path;
+  if (p === '/health' || p === '/public' || p.startsWith('/public/')) return next();
+  licenseCheck()
+    .then((check) => {
+      if (check.valid) return next();
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(403).json({
+        code: 'LICENSE_INVALID',
+        message: 'Lisans doğrulanamadı.',
+        details: { reason: check.reason },
+      });
+    })
+    .catch(next);
+}
+
+const activationBuckets = new Map<string, { start: number; count: number }>();
+const ACTIVATION_WINDOW_MS = 10 * 60 * 1000;
+const ACTIVATION_LIMIT = 10;
+
+export function allowLicenseActivation(ip: string, now = Date.now()) {
+  for (const [k, row] of activationBuckets) if (now - row.start > ACTIVATION_WINDOW_MS) activationBuckets.delete(k);
+  const row = activationBuckets.get(ip);
+  if (!row) {
+    if (activationBuckets.size >= 5000) return false;
+    activationBuckets.set(ip, { start: now, count: 1 });
+    return true;
+  }
+  row.count += 1;
+  return row.count <= ACTIVATION_LIMIT;
+}
+
+/** Yalnızca testler için. */
+export function resetLicenseForTests() {
+  cache = null;
+  inflight = null;
+  generation = 0;
+  accountToken = null;
+  memoryKey = null;
+  lastValid = null;
+  stateLoaded = false;
+  statePersistedAt = 0;
+  activationBuckets.clear();
+}

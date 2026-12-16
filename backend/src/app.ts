@@ -34,6 +34,8 @@ import menuGamesRouter from './routes/menu-games.js';
 import customersRouter from './routes/customers.js';
 import themeSettingsRouter from './routes/theme-settings.js';
 import { sefimAdminRouter, sefimBridgeRouter } from './routes/sefim.js';
+import { adminLicenseRouter, publicLicenseRouter } from './routes/license.js';
+import { licenseGuard } from './lib/license.js';
 
 export function createApp() {
   const app = express();
@@ -58,6 +60,11 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', version: config.version });
   });
+
+  // Lisans: /api/health ve /api/public/* dışındaki tüm API uçları geçerli lisans ister.
+  app.use('/api/public/license', publicLicenseRouter);
+  app.use('/api', licenseGuard);
+  app.use('/api/admin/license', adminLicenseRouter);
 
   app.use('/api/auth', authRouter);
   app.use('/api/customer/auth', customerAuthRouter);

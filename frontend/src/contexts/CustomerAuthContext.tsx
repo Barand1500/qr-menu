@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { api } from '@/lib/api';
+import { isLicenseError } from '@/lib/license';
 import { saveDietaryPrefs, type DietaryPrefs } from '@/lib/dietAllergens';
 
 const TOKEN_KEY = 'customer_token';
@@ -121,7 +122,7 @@ async function customerApi<T>(path: string, options: RequestInit = {}): Promise<
   const res = await fetch(`${base}${path}`, { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: 'İstek başarısız' }));
-    throw new Error(err.message || 'İstek başarısız');
+    throw Object.assign(new Error(err.message || 'İstek başarısız'), { code: err.code });
   }
   return res.json();
 }
@@ -164,8 +165,8 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
           history.replaceState(null, '', window.location.pathname + window.location.search);
         }
         if (readToken()) await refresh();
-      } catch {
-        clearToken();
+      } catch (err) {
+        if (!isLicenseError(err)) clearToken(); // lisans kilidi: müşteri oturumu korunur
         setCustomer(null);
       } finally {
         setLoading(false);

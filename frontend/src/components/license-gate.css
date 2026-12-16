@@ -1,0 +1,175 @@
+.lic-gate {
+  --lg-bg: #f4f5f2;
+  --lg-card: #ffffff;
+  --lg-line: #e3e5df;
+  --lg-text: #1c1f1d;
+  --lg-muted: #6b716c;
+  --lg-accent: #0f766e;
+  --lg-accent-ink: #ffffff;
+  --lg-warn: #b45309;
+  --lg-error: #b91c1c;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: var(--lg-bg);
+  color: var(--lg-text);
+  font-family: inherit;
+}
+@media (prefers-color-scheme: dark) {
+  .lic-gate {
+    --lg-bg: #101413;
+    --lg-card: #19211f;
+    --lg-line: #2a3431;
+    --lg-text: #eef2f0;
+    --lg-muted: #9aa5a1;
+    --lg-accent: #2dd4bf;
+    --lg-accent-ink: #062b27;
+    --lg-warn: #fbbf24;
+    --lg-error: #fca5a5;
+  }
+}
+.lic-gate__card {
+  width: min(100%, 400px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 32px 26px 28px;
+  border: 1px solid var(--lg-line);
+  border-radius: 22px;
+  background: var(--lg-card);
+  box-shadow: 0 18px 50px -30px rgb(0 0 0 / 0.35);
+  animation: lic-gate-in 0.32s ease-out both;
+}
+.lic-gate--quiet .lic-gate__card {
+  align-items: center;
+  text-align: center;
+}
+.lic-gate__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  color: var(--lg-accent);
+  background: color-mix(in srgb, var(--lg-accent) 12%, transparent);
+}
+.lic-gate__icon.is-warn {
+  color: var(--lg-warn);
+  background: color-mix(in srgb, var(--lg-warn) 14%, transparent);
+}
+.lic-gate h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.lic-gate__card > p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--lg-muted);
+}
+.lic-gate__alt {
+  font-size: 12.5px !important;
+  opacity: 0.8;
+}
+.lic-gate__label {
+  margin-top: 24px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lic-gate__label span {
+  color: var(--lg-error);
+}
+.lic-gate__input {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--lg-line);
+  border-radius: 13px;
+  background: transparent;
+  color: var(--lg-text);
+  font: 500 16px/1.2 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  letter-spacing: 0.04em;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.lic-gate__input:focus {
+  border-color: var(--lg-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-accent) 22%, transparent);
+}
+.lic-gate__input[aria-invalid='true'] {
+  border-color: var(--lg-error);
+}
+.lic-gate__error {
+  margin: 8px 0 0 !important;
+  font-size: 13px !important;
+  color: var(--lg-error) !important;
+}
+.lic-gate__submit {
+  margin-top: 18px;
+  min-height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--lg-accent);
+  color: var(--lg-accent-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.15s;
+}
+.lic-gate__submit:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.lic-gate__submit:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.lic-gate__submit:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+.lic-gate__submit:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--lg-accent) 40%, transparent);
+  outline-offset: 2px;
+}
+.lic-gate__spin {
+  animation: lic-gate-spin 0.8s linear infinite;
+}
+@keyframes lic-gate-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes lic-gate-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 420px) {
+  .lic-gate {
+    place-items: start center;
+    padding-top: max(56px, env(safe-area-inset-top));
+  }
+  .lic-gate__card {
+    padding: 28px 20px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lic-gate__card,
+  .lic-gate__spin {
+    animation: none;
+  }
+}

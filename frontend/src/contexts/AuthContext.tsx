@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
+import { isLicenseError } from '@/lib/license';
 
 interface Restaurant {
   id: number;
@@ -53,7 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     refreshUser()
-      .catch(() => {
+      .catch((err) => {
+        if (isLicenseError(err)) return; // lisans kilidi: oturum korunur
         localStorage.removeItem('token');
         sessionStorage.removeItem('token');
         setUser(null);

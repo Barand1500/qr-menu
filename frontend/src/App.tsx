@@ -43,6 +43,8 @@ import {
   getAdminPathSlug,
 } from '@/lib/adminPath';
 import { fetchAndCacheSiteTitle } from '@/lib/siteTitle';
+import { primeLicenseStatus } from '@/lib/license';
+import LicenseGate from '@/components/LicenseGate';
 
 function LegacyMenuRedirect({ to }: { to: 'welcome' | 'home' | 'group' | 'product' }) {
   const { groupId, productId } = useParams();
@@ -114,7 +116,7 @@ function AppRouter() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    void Promise.all([fetchAndCacheAdminPath(), fetchAndCacheSiteTitle()]).then(([p]) => {
+    void Promise.all([fetchAndCacheAdminPath(), fetchAndCacheSiteTitle(), primeLicenseStatus()]).then(([p]) => {
       setSlug(p);
       setReady(true);
     });
@@ -129,29 +131,31 @@ function AppRouter() {
   }
 
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/garson" element={<GarsonAppPage />} />
-      <Route path="/menu" element={<PublicWelcomePage />} />
-      <Route path="/menu/home" element={<PublicMenuPage />} />
-      <Route path="/menu/group/:groupId" element={<PublicMenuPage />} />
-      <Route path="/menu/product/:productId" element={<PublicProductPage />} />
+    <LicenseGate>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/garson" element={<GarsonAppPage />} />
+        <Route path="/menu" element={<PublicWelcomePage />} />
+        <Route path="/menu/home" element={<PublicMenuPage />} />
+        <Route path="/menu/group/:groupId" element={<PublicMenuPage />} />
+        <Route path="/menu/product/:productId" element={<PublicProductPage />} />
 
-      <Route path="/m/:slug" element={<LegacyMenuRedirect to="welcome" />} />
-      <Route path="/m/:slug/menu" element={<LegacyMenuRedirect to="home" />} />
-      <Route path="/m/:slug/group/:groupId" element={<LegacyMenuRedirect to="group" />} />
-      <Route path="/m/:slug/product/:productId" element={<LegacyMenuRedirect to="product" />} />
+        <Route path="/m/:slug" element={<LegacyMenuRedirect to="welcome" />} />
+        <Route path="/m/:slug/menu" element={<LegacyMenuRedirect to="home" />} />
+        <Route path="/m/:slug/group/:groupId" element={<LegacyMenuRedirect to="group" />} />
+        <Route path="/m/:slug/product/:productId" element={<LegacyMenuRedirect to="product" />} />
 
-      {AdminRoutes({ slug })}
+        {AdminRoutes({ slug })}
 
-      {/* Eski /admin: özel yol farklıysa kapat */}
-      {slug !== 'admin' ? (
-        <Route path="/admin/*" element={<Navigate to="/menu" replace />} />
-      ) : null}
+        {/* Eski /admin: özel yol farklıysa kapat */}
+        {slug !== 'admin' ? (
+          <Route path="/admin/*" element={<Navigate to="/menu" replace />} />
+        ) : null}
 
-      <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </LicenseGate>
   );
 }
 
