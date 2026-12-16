@@ -247,9 +247,13 @@ router.post('/close', async (req, res) => {
         data: { status: 'closed', closedAt, accessCode: null, codeExpiresAt: null, codeVerifiedAt: null, metaJson: JSON.stringify(appendLog(rawMeta, { t: closedAt.getTime(), k: 'close', w: me.name })) },
       });
       if (!changed.count) return { status: 409, message: 'Masa bilgileri değişti. Kontrol edip tekrar deneyin.' };
-      await tx.tableServiceRequest.updateMany({ where: { restaurantId, groupSlug: session.groupSlug, tableNumber: session.tableNumber, isRead: false, createdAt: { lte: closedAt } }, data: { isRead: true } });
-      return { status: 200, message: 'Masa kapatıldı' };
+      const pendingWhere = { restaurantId, groupSlug: session.groupSlug, tableNumber: session.tableNumber, isRead: false, createdAt: { lte: closedAt } };
+      // Onaylanmadan kapanan masadaki siparişler de damga kartına işlensin.
+      const pendingOrders = await tx.tableServiceRequest.findMany({ where: { ...pendingWhere, orderJson: { not: null } }, select: { id: true } });
+      await tx.tableServiceRequest.updateMany({ where: pendingWhere, data: { isRead: true } });
+      return { status: 200, message: 'Masa kapatıldı', orderIds: pendingOrders.map((o) => o.id) };
     });
+    for (const id of ('orderIds' in result && result.orderIds) || []) await awardStampsForRequest(restaurantId, id);
     return res.status(result.status).json({ ok: result.status === 200, message: result.message });
   } catch {
     return res.status(500).json({ message: 'Masa kapatılamadı. Lütfen tekrar deneyin.' });
