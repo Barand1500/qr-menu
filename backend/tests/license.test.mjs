@@ -279,6 +279,7 @@ reset();
   let logins = 0;
   let listCalls = 0;
   let expireNext = false;
+  const longToken = (n) => `eyJhbGciOiJIUzI1NiJ9.${'x'.repeat(200)}.sig${n}`; // gerçek JWT boyu (~238)
   const records = [
     { lisans_anahtari: KEY, durum: 'aktif', domain: 'https://menu.ornek.com', urun_id: 9, baslangic_tarihi: dayOffset(-5), bitis_tarihi: dayOffset(5) },
     { lisans_anahtari: KEY, durum: 'aktif', domain: 'baska.com', urun_id: 3, baslangic_tarihi: dayOffset(-5), bitis_tarihi: dayOffset(5) },
@@ -288,7 +289,7 @@ reset();
     if (u === 'https://lic.test/api/yetki/giris') {
       logins += 1;
       assert.deepEqual(JSON.parse(init.body), { eposta: 'ops@gt', sifre: 'gizli' });
-      return { status: 200, body: { basarili: true, token: `tok${logins}` } };
+      return { status: 200, body: { basarili: true, token: longToken(logins) } };
     }
     if (u === 'https://lic.test/api/lisanslar') {
       listCalls += 1;
@@ -296,7 +297,7 @@ reset();
         expireNext = false;
         return { status: 401, body: {} };
       }
-      assert.equal(init.headers.Authorization, `Bearer tok${logins}`);
+      assert.equal(init.headers.Authorization, `Bearer ${longToken(logins)}`, 'token kesilmeden gönderilir');
       return { status: 200, body: { basarili: true, veri: records } };
     }
     throw new Error('beklenmeyen ' + u);

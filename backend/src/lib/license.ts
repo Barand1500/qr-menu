@@ -281,7 +281,9 @@ async function loginAccount(s: LicenseSettings, origin: string): Promise<string 
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ eposta: s.authEmail, sifre: s.authPassword }),
   });
-  const token = r.body && r.body.basarili !== false ? text(r.body, 'token') : null;
+  // JWT ~240 karakter: text() gibi kısaltan bir yardımcıyla okunmamalı.
+  const raw = r.body && r.body.basarili !== false ? r.body.token : null;
+  const token = typeof raw === 'string' ? raw.trim() : null;
   if (!token) return null;
   accountToken = { value: token, at: Date.now(), email: s.authEmail };
   return token;
