@@ -163,7 +163,7 @@ lic = () => okB();
   assert.equal(calls.length, 2, 'arka planda yenilendi');
   const fresh = await L.licenseCheck();
   assert.equal(fresh.valid, false);
-  assert.equal(fresh.reason, 'key_mismatch');
+  assert.equal(fresh.reason, 'KEY_MISMATCH');
   assert.equal(JSON.parse(setting('license_state')).lastValidAt, null, 'lic reddedince tolerans kaydı silinir');
 
   clock += 61_000;
@@ -172,7 +172,7 @@ lic = () => okB();
   await tick();
   const after = await L.licenseCheck();
   assert.equal(after.valid, false, 'reddedilmiş lisans, lic çökünce toleransla geri açılmaz');
-  assert.equal(after.reason, 'unreachable');
+  assert.equal(after.reason, 'SERVER_UNREACHABLE');
 }
 
 /* ------------------------------------- tolerans + yeniden başlatma (DB) */
@@ -190,7 +190,7 @@ assert.equal((await L.licenseCheck()).valid, true);
   const g = await L.licenseCheck();
   assert.equal(g.valid, true);
   assert.equal(g.graceMode, true, 'lic yokken 24 sa tolerans');
-  assert.equal(g.reason, 'grace');
+  assert.equal(g.reason, 'GRACE');
 
   lic = () => ({ status: 500, body: {} });
   clock += 61_000;
@@ -203,7 +203,7 @@ assert.equal((await L.licenseCheck()).valid, true);
   lic = () => 'down';
   const late = await L.licenseCheck();
   assert.equal(late.valid, false, '24 saati geçince kilitlenir');
-  assert.equal(late.reason, 'unreachable');
+  assert.equal(late.reason, 'SERVER_UNREACHABLE');
 }
 {
   // Saat ileri alınmış/oynanmış kayıt toleransa güvenilmez
@@ -216,42 +216,81 @@ assert.equal((await L.licenseCheck()).valid, true);
 /* ------------------------------------------------------ yerel tarih kuralları */
 env({ LICENSE_EXPECTED_KEY: KEY });
 for (const [over, reason] of [
-  [{ bitis_tarihi: dayOffset(-1) }, 'expired'],
-  [{ bitis_tarihi: today }, 'ok'],
-  [{ bitis_tarihi: dayOffset(-400), suresiz: 1 }, 'ok'],
-  [{ baslangic_tarihi: dayOffset(2) }, 'not_started'],
-  [{ durum: 'pasif' }, 'inactive'],
+  [{ bitis_tarihi: dayOffset(-1) }, 'EXPIRED'],
+  [{ bitis_tarihi: today }, 'OK'],
+  [{ bitis_tarihi: dayOffset(-400), suresiz: 1 }, 'OK'],
+  [{ baslangic_tarihi: dayOffset(2) }, 'NOT_STARTED'],
+  [{ durum: 'pasif' }, 'NO_ACTIVE_LICENSE'],
+  [{ durum: 'durduruldu' }, 'PAUSED'],
+  [{ durum: 'Askıda' }, 'SUSPENDED'],
+  [{ durum: 'askida' }, 'SUSPENDED'],
+  [{ durum: 'iptal' }, 'CANCELLED'],
+  [{ durum: 'silindi' }, 'CANCELLED'],
+  [{ durum: 'suresi_dolmus', bitis_tarihi: dayOffset(30) }, 'EXPIRED'],
 ]) {
   reset();
   lic = () => okB(over);
   assert.equal((await L.licenseCheck()).reason, reason, JSON.stringify(over));
 }
+{
+  // lic erişim vermese de kaydı döndürürse: durum + bilgi kartı (kilit ekranı için)
+  reset();
+  lic = () => {
+    const r = okB({ durum: 'durduruldu' });
+    r.body.erisim_var = false;
+    r.body.mesaj = 'Lisans durduruldu';
+    return r;
+  };
+  const c = await L.licenseCheck();
+  assert.equal(c.reason, 'PAUSED');
+  assert.equal(c.message, 'Lisansınız geçici olarak durdurulmuştur.');
+  assert.equal(c.info.companyName, 'Örnek Lokanta', 'geçersizken de firma bilgisi döner');
+  assert.equal(c.info.packageName, 'Pro');
+  const pub = await L.publicLicenseStatus();
+  assert.deepEqual([pub.valid, pub.reason, pub.companyName, pub.expiresAt], [false, 'PAUSED', 'Örnek Lokanta', dayOffset(30)]);
+  // durdurulmuş lisansta anahtar farklıysa yine anahtar uyuşmazlığı
+  reset();
+  lic = () => {
+    const r = okB({ durum: 'durduruldu', lisans_anahtari: 'BASKA' });
+    r.body.erisim_var = false;
+    return r;
+  };
+  assert.equal((await L.licenseCheck()).reason, 'KEY_MISMATCH');
+  // kayıt yok, yalnızca genel durum
+  reset();
+  lic = () => ({ status: 403, body: { basarili: false, erisim_var: false, durum: 'askida' } });
+  assert.equal((await L.licenseCheck()).reason, 'SUSPENDED');
+  reset();
+  lic = () => ({ status: 404, body: { basarili: false, mesaj: 'Lisans yok' } });
+  assert.equal((await L.licenseCheck()).reason, 'NO_ACTIVE_LICENSE');
+  assert.equal(L.normalizeLicenseStatus(' Süresi Dolmuş '), 'suresi-dolmus');
+}
 reset();
 lic = () => ({ status: 200, body: { basarili: true, erisim_var: false, mesaj: 'Paket yok' } });
 {
   const c = await L.licenseCheck();
-  assert.equal(c.reason, 'denied');
+  assert.equal(c.reason, 'SERVICE_DISABLED');
   assert.equal(c.detail, 'Paket yok');
 }
 reset();
 lic = () => ({ status: 401, body: { mesaj: 'API anahtarı geçersiz' } });
-assert.equal((await L.licenseCheck()).reason, 'auth_failed');
+assert.equal((await L.licenseCheck()).reason, 'API_KEY_INVALID');
 
 /* ------------------------------------------------------- eksik ayarlar */
 env({ LICENSE_EXPECTED_KEY: '' });
 reset();
 lic = () => okB();
-assert.equal((await L.licenseCheck()).reason, 'no_key');
+assert.equal((await L.licenseCheck()).reason, 'NOT_CONFIGURED');
 assert.equal(calls.length, 0, 'anahtar yoksa lic\'e gidilmez');
 env({ LICENSE_API_KEY: '', LICENSE_EXPECTED_KEY: KEY });
 reset();
-assert.equal((await L.licenseCheck()).reason, 'misconfigured');
+assert.equal((await L.licenseCheck()).reason, 'MISCONFIGURED');
 
 /* ----------------------------------------------- anahtar kaydı (doğrula → kaydet) */
 env();
 reset();
 lic = (_u, init) => okB();
-await assert.rejects(L.applyLicenseKey('YANLIS'), (e) => e.status === 422 && e.reason === 'key_mismatch');
+await assert.rejects(L.applyLicenseKey('YANLIS'), (e) => e.status === 422 && e.reason === 'KEY_MISMATCH');
 assert.equal(setting('license_expected_key'), null, 'geçersiz anahtar kaydedilmez');
 lic = () => 'down';
 await assert.rejects(L.applyLicenseKey(KEY), (e) => e.status === 503);
@@ -322,7 +361,58 @@ reset();
 
   env({ LICENSE_AUTH_EMAIL: 'ops@gt', LICENSE_AUTH_PASSWORD: 'gizli', LICENSE_EXPECTED_KEY: KEY, LICENSE_PRODUCT_ID: '7' });
   reset();
-  assert.equal((await L.licenseCheck()).reason, 'not_found', 'ürün eşleşmezse kayıt yok');
+  assert.equal((await L.licenseCheck()).reason, 'NO_ACTIVE_LICENSE', 'ürün eşleşmezse kayıt yok');
+}
+{
+  // Mod A: durum filtresi kayıtları silmez; alan adı eşleşen + anahtarı tutan kayıt seçilir
+  env({ LICENSE_AUTH_EMAIL: 'ops@gt', LICENSE_AUTH_PASSWORD: 'gizli', LICENSE_EXPECTED_KEY: KEY });
+  const base = { lisans_anahtari: KEY, domain: 'menu.ornek.com', baslangic_tarihi: dayOffset(-5), bitis_tarihi: dayOffset(5), musteri: { firma_adi: 'Örnek Lokanta' }, paket_adi: 'Pro' };
+  let records = [];
+  lic = (u) =>
+    u.endsWith('/api/yetki/giris')
+      ? { status: 200, body: { basarili: true, token: 't'.repeat(240) } }
+      : { status: 200, body: { basarili: true, veri: records } };
+  const reasonFor = async (list) => {
+    records = list;
+    reset();
+    return L.licenseCheck();
+  };
+  for (const [durum, reason] of [['durduruldu', 'PAUSED'], ['askida', 'SUSPENDED'], ['iptal', 'CANCELLED'], ['silindi', 'CANCELLED'], ['suresi-dolmus', 'EXPIRED']]) {
+    const c = await reasonFor([{ ...base, durum }]);
+    assert.equal(c.reason, reason, durum);
+    assert.equal(c.info.companyName, 'Örnek Lokanta', `${durum}: bilgi kartı dolu`);
+    assert.equal(c.info.packageName, 'Pro');
+  }
+  let c = await reasonFor([{ ...base, durum: 'aktif', bitis_tarihi: dayOffset(-1) }]);
+  assert.equal(c.reason, 'EXPIRED');
+  assert.equal(c.message, 'Lisans süreniz dolmuştur. Devam etmek için lisansınızı yenileyin.');
+  assert.equal(c.info.expiresAt, dayOffset(-1));
+  c = await reasonFor([{ ...base, durum: 'aktif', baslangic_tarihi: dayOffset(3) }]);
+  assert.equal(c.reason, 'NOT_STARTED');
+  assert.equal(c.info.startsAt, dayOffset(3));
+  c = await reasonFor([{ ...base, durum: 'durduruldu', lisans_anahtari: 'BASKA' }]);
+  assert.equal(c.reason, 'KEY_MISMATCH', 'anahtar tutmuyorsa durum söylenmez');
+  assert.equal(c.info, null);
+  c = await reasonFor([{ ...base, domain: 'baska.com' }]);
+  assert.equal(c.reason, 'NO_ACTIVE_LICENSE');
+  c = await reasonFor([{ ...base, durum: 'iptal' }, { ...base, durum: 'durduruldu' }]);
+  assert.equal(c.reason, 'PAUSED', 'geçici durum iptalden önce gösterilir');
+  c = await reasonFor([{ ...base, durum: 'iptal' }, { ...base, durum: 'aktif' }]);
+  assert.equal(c.valid, true, 'aynı anahtarla aktif kayıt varsa geçerli');
+  c = await reasonFor([{ ...base, durum: 'aktif', lisans_anahtari: 'BASKA' }, { ...base, durum: 'askida' }]);
+  assert.equal(c.reason, 'SUSPENDED', 'anahtarı tutan kayıt önceliklidir');
+
+  // "Durumu Kontrol Et": önbelleği beklemeden, ama en fazla 10 sn'de bir
+  records = [{ ...base, durum: 'durduruldu' }];
+  reset();
+  assert.equal((await L.licenseCheck()).reason, 'PAUSED');
+  records = [{ ...base, durum: 'aktif' }];
+  calls.length = 0;
+  clock += 5_000;
+  assert.equal((await L.licenseCheck({ force: true })).reason, 'PAUSED', '10 sn dolmadan zorla yenilenmez');
+  assert.equal(calls.length, 0);
+  clock += 6_000;
+  assert.equal((await L.licenseCheck({ force: true })).valid, true, 'zorla yenileme lic\'e yeniden sorar');
 }
 
 /* ------------------------------------------------- HTTP: koruma ve uçlar */
@@ -351,7 +441,7 @@ try {
   let r = await req('/api/menu/x');
   assert.equal(r.status, 403);
   assert.equal(r.body.code, 'LICENSE_INVALID');
-  assert.equal(r.body.details.reason, 'no_key');
+  assert.equal(r.body.details.reason, 'NOT_CONFIGURED');
   assert.equal((await req('/api/health')).status, 200, 'sağlık kontrolü açık');
   assert.equal((await req('/api/public/site-title')).status, 200, '/api/public açık');
   r = await req('/api/public/license');
@@ -387,7 +477,7 @@ try {
   calls.length = 0;
   assert.equal((await req('/api/menu/x')).status, 200, 'kapalıyken engel yok');
   r = await req('/api/public/license');
-  assert.deepEqual([r.body.enabled, r.body.valid, r.body.reason], [false, true, 'disabled']);
+  assert.deepEqual([r.body.enabled, r.body.valid, r.body.reason], [false, true, 'DISABLED']);
   assert.equal(calls.length, 0, 'kapalıyken herkese açık uç lic\'e gitmez');
   r = await req('/api/public/license/activate', { method: 'POST', body: JSON.stringify({ expectedKey: KEY }) });
   assert.equal(r.status, 409);

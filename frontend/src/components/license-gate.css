@@ -1,13 +1,19 @@
+/*
+ * Lisans kilit ekranları.
+ * - Yönetici / garson: uygulamanın temasını izler (<html data-theme="dark">).
+ * - Müşteri (.lic-gate--quiet): menü kendi temasını yönettiği için cihazın açık/koyu tercihini izler.
+ */
 .lic-gate {
   --lg-bg: #f4f5f2;
   --lg-card: #ffffff;
+  --lg-soft: #f7f8f6;
   --lg-line: #e3e5df;
   --lg-text: #1c1f1d;
   --lg-muted: #6b716c;
   --lg-accent: #0f766e;
   --lg-accent-ink: #ffffff;
-  --lg-warn: #b45309;
   --lg-error: #b91c1c;
+  --lg-tone: var(--lg-accent);
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
@@ -18,49 +24,101 @@
   color: var(--lg-text);
   font-family: inherit;
 }
+[data-theme='dark'] .lic-gate:not(.lic-gate--quiet) {
+  --lg-bg: #101413;
+  --lg-card: #19211f;
+  --lg-soft: #141b19;
+  --lg-line: #2a3431;
+  --lg-text: #eef2f0;
+  --lg-muted: #9aa5a1;
+  --lg-accent: #2dd4bf;
+  --lg-accent-ink: #062b27;
+  --lg-error: #fca5a5;
+}
 @media (prefers-color-scheme: dark) {
-  .lic-gate {
+  .lic-gate--quiet {
     --lg-bg: #101413;
     --lg-card: #19211f;
     --lg-line: #2a3431;
     --lg-text: #eef2f0;
     --lg-muted: #9aa5a1;
     --lg-accent: #2dd4bf;
-    --lg-accent-ink: #062b27;
-    --lg-warn: #fbbf24;
-    --lg-error: #fca5a5;
+    --lg-tone: #2dd4bf;
   }
 }
+
+/* Durum renkleri: ikon, rozet, üst çizgi ve vurgulu bilgi satırı */
+.lic-gate__card[data-tone='amber'] { --lg-tone: #b45309; }
+.lic-gate__card[data-tone='orange'] { --lg-tone: #c2410c; }
+.lic-gate__card[data-tone='blue'] { --lg-tone: #1d4ed8; }
+.lic-gate__card[data-tone='red'] { --lg-tone: #b91c1c; }
+.lic-gate__card[data-tone='rose'] { --lg-tone: #be123c; }
+.lic-gate__card[data-tone='slate'] { --lg-tone: #475569; }
+[data-theme='dark'] .lic-gate__card[data-tone='teal'] { --lg-tone: #2dd4bf; }
+[data-theme='dark'] .lic-gate__card[data-tone='amber'] { --lg-tone: #fbbf24; }
+[data-theme='dark'] .lic-gate__card[data-tone='orange'] { --lg-tone: #fb923c; }
+[data-theme='dark'] .lic-gate__card[data-tone='blue'] { --lg-tone: #60a5fa; }
+[data-theme='dark'] .lic-gate__card[data-tone='red'] { --lg-tone: #f87171; }
+[data-theme='dark'] .lic-gate__card[data-tone='rose'] { --lg-tone: #fb7185; }
+[data-theme='dark'] .lic-gate__card[data-tone='slate'] { --lg-tone: #94a3b8; }
+
 .lic-gate__card {
-  width: min(100%, 400px);
+  position: relative;
+  width: min(100%, 420px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0;
-  padding: 32px 26px 28px;
+  padding: 30px 26px 26px;
   border: 1px solid var(--lg-line);
   border-radius: 22px;
   background: var(--lg-card);
   box-shadow: 0 18px 50px -30px rgb(0 0 0 / 0.35);
+  overflow: hidden;
   animation: lic-gate-in 0.32s ease-out both;
+}
+.lic-gate__card[data-tone]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--lg-tone);
+  opacity: 0.85;
 }
 .lic-gate--quiet .lic-gate__card {
   align-items: center;
   text-align: center;
 }
+.lic-gate__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
 .lic-gate__icon {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 52px;
   height: 52px;
   margin-bottom: 18px;
   border-radius: 16px;
-  color: var(--lg-accent);
-  background: color-mix(in srgb, var(--lg-accent) 12%, transparent);
+  color: var(--lg-tone);
+  background: color-mix(in srgb, var(--lg-tone) 13%, transparent);
 }
-.lic-gate__icon.is-warn {
-  color: var(--lg-warn);
-  background: color-mix(in srgb, var(--lg-warn) 14%, transparent);
+.lic-gate__top .lic-gate__icon {
+  margin-bottom: 0;
+}
+.lic-gate__badge {
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--lg-tone);
+  background: color-mix(in srgb, var(--lg-tone) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lg-tone) 28%, transparent);
 }
 .lic-gate h1 {
   margin: 0;
@@ -75,12 +133,103 @@
   line-height: 1.55;
   color: var(--lg-muted);
 }
+.lic-gate__card > .lic-gate__hint {
+  margin-top: 4px;
+  font-size: 13px;
+}
 .lic-gate__alt {
   font-size: 12.5px !important;
   opacity: 0.8;
 }
+
+/* Bilgi kartı */
+.lic-gate__info {
+  display: grid;
+  margin: 20px 0 0;
+  border: 1px solid var(--lg-line);
+  border-radius: 14px;
+  background: var(--lg-soft);
+  overflow: hidden;
+}
+.lic-gate__info > div {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.lic-gate__info > div + div {
+  border-top: 1px solid var(--lg-line);
+}
+.lic-gate__info dt {
+  font-size: 12px;
+  color: var(--lg-muted);
+}
+.lic-gate__info dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.lic-gate__info > div.is-key {
+  background: color-mix(in srgb, var(--lg-tone) 9%, transparent);
+}
+.lic-gate__info > div.is-key dd {
+  color: var(--lg-tone);
+  font-weight: 650;
+}
+
+/* İşlemler */
+.lic-gate__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 20px;
+}
+.lic-gate__note {
+  min-height: 0;
+  margin: 8px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--lg-muted);
+}
+.lic-gate__note:empty {
+  display: none;
+}
+.lic-gate__link {
+  align-self: center;
+  margin-top: 12px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--lg-muted);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.lic-gate__link:hover {
+  color: var(--lg-text);
+}
+.lic-gate__link:focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.lic-gate__form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+.lic-gate__actions + .lic-gate__form {
+  margin-top: 14px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--lg-line);
+}
 .lic-gate__label {
-  margin-top: 24px;
+  margin-top: 20px;
   font-size: 13px;
   font-weight: 600;
 }
@@ -109,9 +258,9 @@
   border-color: var(--lg-error);
 }
 .lic-gate__error {
-  margin: 8px 0 0 !important;
-  font-size: 13px !important;
-  color: var(--lg-error) !important;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--lg-error);
 }
 .lic-gate__submit {
   margin-top: 18px;
@@ -120,7 +269,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 13px;
   background: var(--lg-accent);
   color: var(--lg-accent-ink);
@@ -128,10 +277,22 @@
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: filter 0.15s, transform 0.15s;
+  transition: filter 0.15s, transform 0.15s, background 0.15s;
+}
+.lic-gate__actions .lic-gate__submit {
+  margin-top: 0;
+}
+.lic-gate__submit.is-secondary {
+  background: transparent;
+  color: var(--lg-text);
+  border-color: var(--lg-line);
 }
 .lic-gate__submit:hover:not(:disabled) {
   filter: brightness(1.06);
+}
+.lic-gate__submit.is-secondary:hover:not(:disabled) {
+  filter: none;
+  background: var(--lg-soft);
 }
 .lic-gate__submit:active:not(:disabled) {
   transform: scale(0.985);
@@ -161,15 +322,25 @@
 @media (max-width: 420px) {
   .lic-gate {
     place-items: start center;
-    padding-top: max(56px, env(safe-area-inset-top));
+    padding-top: max(40px, env(safe-area-inset-top));
   }
   .lic-gate__card {
-    padding: 28px 20px 22px;
+    padding: 26px 20px 22px;
+  }
+  .lic-gate__info > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .lic-gate__info dd {
+    text-align: left;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .lic-gate__card,
   .lic-gate__spin {
     animation: none;
+  }
+  .lic-gate__submit {
+    transition: none;
   }
 }

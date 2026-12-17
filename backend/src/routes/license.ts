@@ -24,8 +24,8 @@ publicLicenseRouter.use((_req, res, next) => {
   next();
 });
 
-publicLicenseRouter.get('/', async (_req, res) => {
-  res.json(await publicLicenseStatus());
+publicLicenseRouter.get('/', async (req, res) => {
+  res.json(await publicLicenseStatus({ force: req.query.refresh === '1' }));
 });
 
 /** Kilit ekranından anahtar girişi. Yalnızca lisans geçersizken çalışır. */
@@ -58,8 +58,8 @@ adminLicenseRouter.use(authRequired, (req, res, next) => {
   next();
 });
 
-adminLicenseRouter.get('/info', async (_req, res) => {
-  res.json(await adminLicenseInfo());
+adminLicenseRouter.get('/info', async (req, res) => {
+  res.json(await adminLicenseInfo({ force: req.query.refresh === '1' }));
 });
 
 adminLicenseRouter.put('/info', async (req, res) => {

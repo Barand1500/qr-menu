@@ -4,19 +4,21 @@ import { api } from '@/lib/api';
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
 export type LicenseReason =
-  | 'ok'
-  | 'grace'
-  | 'disabled'
-  | 'no_key'
-  | 'misconfigured'
-  | 'auth_failed'
-  | 'key_mismatch'
-  | 'not_found'
-  | 'inactive'
-  | 'expired'
-  | 'not_started'
-  | 'denied'
-  | 'unreachable';
+  | 'OK'
+  | 'GRACE'
+  | 'DISABLED'
+  | 'NOT_CONFIGURED'
+  | 'MISCONFIGURED'
+  | 'API_KEY_INVALID'
+  | 'KEY_MISMATCH'
+  | 'NO_ACTIVE_LICENSE'
+  | 'PAUSED'
+  | 'SUSPENDED'
+  | 'CANCELLED'
+  | 'EXPIRED'
+  | 'NOT_STARTED'
+  | 'SERVICE_DISABLED'
+  | 'SERVER_UNREACHABLE';
 
 export interface LicenseStatus {
   enabled: boolean;
@@ -71,10 +73,13 @@ export const isLicenseError = (err: unknown) =>
 
 let pending: Promise<void> | null = null;
 
-/** Herkese açık lisans durumunu yeniler. Ağ hatasında mevcut durum korunur (siteyi kilitlemez). */
-export function refreshLicenseStatus(): Promise<void> {
+/**
+ * Herkese açık lisans durumunu yeniler. Ağ hatasında mevcut durum korunur (siteyi kilitlemez).
+ * force: sunucu önbelleğini beklemeden lic'e yeniden sordurur ("Durumu Kontrol Et").
+ */
+export function refreshLicenseStatus(force = false): Promise<void> {
   if (!pending) {
-    pending = fetch(`${API_BASE}/api/public/license`, { cache: 'no-store' })
+    pending = fetch(`${API_BASE}/api/public/license${force ? '?refresh=1' : ''}`, { cache: 'no-store' })
       .then((res) => (res.ok ? (res.json() as Promise<LicenseStatus>) : null))
       .then((s) => {
         if (s && typeof s.valid === 'boolean') setStatus(s);
@@ -110,7 +115,7 @@ export function watchLicenseResponses() {
               ...(current ?? EMPTY_STATUS),
               enabled: true,
               valid: false,
-              reason: body.details?.reason ?? 'unreachable',
+              reason: body.details?.reason ?? 'SERVER_UNREACHABLE',
             });
           void refreshLicenseStatus();
         })
@@ -123,7 +128,7 @@ export function watchLicenseResponses() {
 const EMPTY_STATUS: LicenseStatus = {
   enabled: true,
   valid: false,
-  reason: 'unreachable',
+  reason: 'SERVER_UNREACHABLE',
   message: '',
   companyName: null,
   productName: null,

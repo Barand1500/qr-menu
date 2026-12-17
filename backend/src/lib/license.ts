@@ -28,20 +28,23 @@ const CLOCK_SKEW_MS = 5 * 60 * 1000;
 const MAX_KEY_LENGTH = 200;
 
 export type LicenseMode = 'account' | 'api-key';
+/** Kilit ekranı ve yönetici paneli bu kodlara göre ikon, renk ve işlem seçer. */
 export type LicenseReason =
-  | 'ok'
-  | 'grace'
-  | 'disabled'
-  | 'no_key'
-  | 'misconfigured'
-  | 'auth_failed'
-  | 'key_mismatch'
-  | 'not_found'
-  | 'inactive'
-  | 'expired'
-  | 'not_started'
-  | 'denied'
-  | 'unreachable';
+  | 'OK'
+  | 'GRACE'
+  | 'DISABLED'
+  | 'NOT_CONFIGURED'
+  | 'MISCONFIGURED'
+  | 'API_KEY_INVALID'
+  | 'KEY_MISMATCH'
+  | 'NO_ACTIVE_LICENSE'
+  | 'PAUSED'
+  | 'SUSPENDED'
+  | 'CANCELLED'
+  | 'EXPIRED'
+  | 'NOT_STARTED'
+  | 'SERVICE_DISABLED'
+  | 'SERVER_UNREACHABLE';
 
 export interface LicenseInfo {
   companyName: string | null;
@@ -81,19 +84,21 @@ export interface LicenseSettings {
 }
 
 const MESSAGES: Record<LicenseReason, string> = {
-  ok: 'Lisans geçerli.',
-  grace: 'Lisans sunucusuna ulaşılamıyor; son geçerli kontrole göre geçici olarak çalışıyor.',
-  disabled: 'Lisans denetimi kapalı.',
-  no_key: 'Lisans anahtarı girilmemiş.',
-  misconfigured: 'Lisans ayarları eksik.',
-  auth_failed: 'Lisans sunucusu bu sunucunun erişim bilgilerini kabul etmedi.',
-  key_mismatch: 'Lisans anahtarı bu alan adı için geçerli değil.',
-  not_found: 'Bu alan adı için lisans kaydı bulunamadı.',
-  inactive: 'Lisans aktif değil.',
-  expired: 'Lisans süresi dolmuş.',
-  not_started: 'Lisans henüz başlamamış.',
-  denied: 'Lisans sunucusu erişim vermedi.',
-  unreachable: 'Lisans sunucusuna ulaşılamıyor.',
+  OK: 'Lisans geçerli.',
+  GRACE: 'Lisans sunucusuna ulaşılamıyor; son geçerli kontrole göre geçici olarak çalışıyor.',
+  DISABLED: 'Lisans denetimi kapalı.',
+  NOT_CONFIGURED: 'Lisans anahtarı girilmemiş.',
+  MISCONFIGURED: 'Sunucunun lisans ayarları eksik.',
+  API_KEY_INVALID: 'Lisans sunucusu bu sunucunun erişim bilgilerini kabul etmedi.',
+  KEY_MISMATCH: 'Lisans anahtarı bu alan adı için geçerli değil.',
+  NO_ACTIVE_LICENSE: 'Bu alan adı için aktif lisans bulunamadı.',
+  PAUSED: 'Lisansınız geçici olarak durdurulmuştur.',
+  SUSPENDED: 'Lisansınız geçici olarak askıya alınmıştır.',
+  CANCELLED: 'Lisansınız iptal edilmiştir.',
+  EXPIRED: 'Lisans süreniz dolmuştur. Devam etmek için lisansınızı yenileyin.',
+  NOT_STARTED: 'Lisans başlangıç tarihi henüz gelmedi.',
+  SERVICE_DISABLED: 'Lisans sunucusu bu alan adına erişim vermedi.',
+  SERVER_UNREACHABLE: 'Lisans sunucusuna ulaşılamıyor.',
 };
 
 export function licenseMessage(reason: LicenseReason) {
@@ -233,17 +238,56 @@ function recordInfo(l: Obj, customer: Obj | null, domain: string): LicenseInfo {
   };
 }
 
-/** strict: Mod A'da bitiş tarihi olmayan süreli kayıt geçersizdir. Mod B'de karar lic'tedir. */
-function recordReason(l: Obj, today: string, strict: boolean): LicenseReason {
-  const status = text(l, 'durum');
-  if (status ? status.toLowerCase() !== 'aktif' : strict) return 'inactive';
-  const start = licenseDay(l.baslangic_tarihi);
-  if (start && start > today) return 'not_started';
-  if (isTrue(l.suresiz)) return 'ok';
-  const end = licenseDay(l.bitis_tarihi);
-  if (!end) return strict ? 'expired' : 'ok';
-  return end >= today ? 'ok' : 'expired';
+/** "Askıda", "suresi_dolmus", "Süresi Dolmuş" → "askida", "suresi-dolmus" */
+export function normalizeLicenseStatus(value: unknown): string {
+  return String(value ?? '')
+    .trim()
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/[\s_]+/g, '-');
 }
+
+const STATUS_REASONS: Record<string, LicenseReason> = {
+  durduruldu: 'PAUSED',
+  askida: 'SUSPENDED',
+  'askiya-alindi': 'SUSPENDED',
+  iptal: 'CANCELLED',
+  'iptal-edildi': 'CANCELLED',
+  silindi: 'CANCELLED',
+  'suresi-dolmus': 'EXPIRED',
+  'suresi-doldu': 'EXPIRED',
+};
+
+/**
+ * Kaydın durumu ve tarihleri (Europe/Istanbul) → sebep.
+ * strict: Mod A'da durumu ya da bitişi olmayan süreli kayıt geçersizdir. Mod B'de son karar lic'tedir.
+ */
+export function recordReason(l: Obj, today: string, strict: boolean): LicenseReason {
+  const raw = l.durum;
+  const status = normalizeLicenseStatus(raw);
+  if (status && status !== 'aktif') return STATUS_REASONS[status] ?? 'NO_ACTIVE_LICENSE';
+  if (!status && strict) return 'NO_ACTIVE_LICENSE';
+  const start = licenseDay(l.baslangic_tarihi);
+  if (start && start > today) return 'NOT_STARTED';
+  if (isTrue(l.suresiz)) return 'OK';
+  const end = licenseDay(l.bitis_tarihi);
+  if (!end) return strict ? 'EXPIRED' : 'OK';
+  return end >= today ? 'OK' : 'EXPIRED';
+}
+
+/** Aynı anahtarla birden çok kayıt varsa geçici durumlar (durdurma/askı) iptal ve süre dolmasından önce gösterilir. */
+const REASON_RANK: Partial<Record<LicenseReason, number>> = {
+  PAUSED: 1,
+  SUSPENDED: 2,
+  NOT_STARTED: 3,
+  EXPIRED: 4,
+  CANCELLED: 5,
+};
 
 /* ------------------------------------------------------------- lic istekleri */
 
@@ -295,19 +339,20 @@ async function verifyWithAccount(s: LicenseSettings, key: string): Promise<Outco
     accountToken && accountToken.email === s.authEmail && Date.now() - accountToken.at < ACCOUNT_TOKEN_TTL_MS
       ? accountToken.value
       : await loginAccount(s, origin);
-  if (!token) return { kind: 'invalid', reason: 'auth_failed' };
+  if (!token) return { kind: 'invalid', reason: 'API_KEY_INVALID' };
   const list = (t: string) =>
     requestJson(`${origin}/api/lisanslar`, { headers: { Authorization: `Bearer ${t}`, Accept: 'application/json' } });
   let r = await list(token);
   if (r.status === 401) {
     accountToken = null;
     token = await loginAccount(s, origin);
-    if (!token) return { kind: 'invalid', reason: 'auth_failed' };
+    if (!token) return { kind: 'invalid', reason: 'API_KEY_INVALID' };
     r = await list(token);
   }
-  if (r.status === 401 || r.status === 403) return { kind: 'invalid', reason: 'auth_failed', detail: remoteMessage(r.body) };
+  if (r.status === 401 || r.status === 403)
+    return { kind: 'invalid', reason: 'API_KEY_INVALID', detail: remoteMessage(r.body) };
   if (!r.body || r.body.basarili === false || !Array.isArray(r.body.veri))
-    return { kind: 'invalid', reason: 'denied', detail: remoteMessage(r.body) };
+    return { kind: 'invalid', reason: 'SERVICE_DISABLED', detail: remoteMessage(r.body) };
 
   const today = istanbulDay();
   const candidates = (r.body.veri as unknown[])
@@ -316,13 +361,16 @@ async function verifyWithAccount(s: LicenseSettings, key: string): Promise<Outco
     .filter((l) => recordDomains(l).includes(s.domain))
     .filter((l) => !s.productId || String(l.urun_id ?? '') === s.productId)
     .filter((l) => !s.packageId || String(l.paket_id ?? '') === s.packageId);
-  if (!candidates.length) return { kind: 'invalid', reason: 'not_found' };
+  // Durumu ne olursa olsun önce alan adı (+ürün/paket) eşleşen kayıtlar; anahtarı tutan kayıt önceliklidir.
+  if (!candidates.length) return { kind: 'invalid', reason: 'NO_ACTIVE_LICENSE' };
   const matching = candidates.filter((l) => sameKey(l.lisans_anahtari, key));
-  if (!matching.length) return { kind: 'invalid', reason: 'key_mismatch' };
-  const good = matching.find((l) => recordReason(l, today, true) === 'ok');
-  if (good) return { kind: 'valid', info: recordInfo(good, null, s.domain) };
-  const first = matching[0]!;
-  return { kind: 'invalid', reason: recordReason(first, today, true), info: recordInfo(first, null, s.domain) };
+  if (!matching.length) return { kind: 'invalid', reason: 'KEY_MISMATCH' };
+  const judged = matching.map((l) => ({ l, reason: recordReason(l, today, true) }));
+  const good = judged.find((j) => j.reason === 'OK');
+  if (good) return { kind: 'valid', info: recordInfo(good.l, null, s.domain) };
+  judged.sort((a, b) => (REASON_RANK[a.reason] ?? 9) - (REASON_RANK[b.reason] ?? 9));
+  const best = judged[0]!;
+  return { kind: 'invalid', reason: best.reason, info: recordInfo(best.l, null, s.domain) };
 }
 
 async function verifyWithApiKey(s: LicenseSettings, key: string): Promise<Outcome> {
@@ -334,27 +382,39 @@ async function verifyWithApiKey(s: LicenseSettings, key: string): Promise<Outcom
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'x-api-key': s.apiKey },
     body: JSON.stringify(body),
   });
-  if (r.status === 401) return { kind: 'invalid', reason: 'auth_failed', detail: remoteMessage(r.body) };
+  if (r.status === 401) return { kind: 'invalid', reason: 'API_KEY_INVALID', detail: remoteMessage(r.body) };
+  const detail = remoteMessage(r.body);
   const data = asObj(r.body?.veri);
   const lic = asObj(data?.lisans);
-  if (!r.body || r.body.basarili === false || r.body.erisim_var !== true || !lic)
-    return { kind: 'invalid', reason: r.status === 404 ? 'not_found' : 'denied', detail: remoteMessage(r.body) };
+  if (!lic) {
+    // Lisans kaydı dönmediyse lic'in genel durum alanına bak (ör. { durum: 'durduruldu' }).
+    const fromStatus = STATUS_REASONS[normalizeLicenseStatus(r.body?.durum ?? data?.durum)];
+    if (fromStatus) return { kind: 'invalid', reason: fromStatus, detail };
+    if (r.status === 404 || r.body?.erisim_var === false) {
+      return { kind: 'invalid', reason: r.status === 404 ? 'NO_ACTIVE_LICENSE' : 'SERVICE_DISABLED', detail };
+    }
+    return { kind: 'invalid', reason: 'SERVICE_DISABLED', detail };
+  }
+  // Erişim verilmese bile kayıt dönerse durumu ve bilgileri kilit ekranında gösterilir.
   const info = recordInfo(lic, asObj(data?.musteri), s.domain);
-  if (!sameKey(lic.lisans_anahtari, key)) return { kind: 'invalid', reason: 'key_mismatch' };
+  if (!sameKey(lic.lisans_anahtari, key)) return { kind: 'invalid', reason: 'KEY_MISMATCH' };
   const reason = recordReason(lic, istanbulDay(), false);
-  return reason === 'ok' ? { kind: 'valid', info } : { kind: 'invalid', reason, info };
+  if (reason !== 'OK') return { kind: 'invalid', reason, info, detail };
+  if (r.body?.basarili === false || r.body?.erisim_var !== true)
+    return { kind: 'invalid', reason: 'SERVICE_DISABLED', info, detail };
+  return { kind: 'valid', info };
 }
 
 async function verifyKey(s: LicenseSettings, key: string): Promise<Outcome> {
-  if (!s.mode) return { kind: 'invalid', reason: 'misconfigured', detail: '.env: LICENSE_API_KEY tanımlı değil.' };
+  if (!s.mode) return { kind: 'invalid', reason: 'MISCONFIGURED', detail: '.env: LICENSE_API_KEY tanımlı değil.' };
   if (!s.domain)
-    return { kind: 'invalid', reason: 'misconfigured', detail: '.env: LICENSE_DOMAIN veya CORS_ORIGIN tanımlı değil.' };
+    return { kind: 'invalid', reason: 'MISCONFIGURED', detail: '.env: LICENSE_DOMAIN veya CORS_ORIGIN tanımlı değil.' };
   try {
     new URL(s.apiUrl);
   } catch {
-    return { kind: 'invalid', reason: 'misconfigured', detail: '.env: LICENSE_API_URL geçersiz.' };
+    return { kind: 'invalid', reason: 'MISCONFIGURED', detail: '.env: LICENSE_API_URL geçersiz.' };
   }
-  if (!key) return { kind: 'invalid', reason: 'no_key' };
+  if (!key) return { kind: 'invalid', reason: 'NOT_CONFIGURED' };
   try {
     return s.mode === 'account' ? await verifyWithAccount(s, key) : await verifyWithApiKey(s, key);
   } catch (err) {
@@ -470,8 +530,8 @@ async function settle(s: LicenseSettings, key: string, outcome: Outcome, now: nu
     await persistState(fresh);
     return {
       valid: true,
-      reason: 'ok',
-      message: MESSAGES.ok,
+      reason: 'OK',
+      message: MESSAGES.OK,
       detail: null,
       graceMode: false,
       checkedAt: iso(now),
@@ -483,8 +543,8 @@ async function settle(s: LicenseSettings, key: string, outcome: Outcome, now: nu
     if (graceUsable(state, hash, s, now)) {
       return {
         valid: true,
-        reason: 'grace',
-        message: MESSAGES.grace,
+        reason: 'GRACE',
+        message: MESSAGES.GRACE,
         detail: outcome.detail ?? null,
         graceMode: true,
         checkedAt: iso(now),
@@ -494,8 +554,8 @@ async function settle(s: LicenseSettings, key: string, outcome: Outcome, now: nu
     }
     return {
       valid: false,
-      reason: 'unreachable',
-      message: MESSAGES.unreachable,
+      reason: 'SERVER_UNREACHABLE',
+      message: MESSAGES.SERVER_UNREACHABLE,
       detail: outcome.detail ?? null,
       graceMode: false,
       checkedAt: iso(now),
@@ -538,8 +598,8 @@ function refresh(): Promise<LicenseCheck> {
         console.warn('[license] Kontrol tamamlanamadı:', err instanceof Error ? err.message : err);
         return {
           valid: false,
-          reason: 'unreachable',
-          message: MESSAGES.unreachable,
+          reason: 'SERVER_UNREACHABLE',
+          message: MESSAGES.SERVER_UNREACHABLE,
           detail: null,
           graceMode: false,
           checkedAt: iso(Date.now()),
@@ -563,8 +623,8 @@ async function bootFromState(s: LicenseSettings): Promise<LicenseCheck | null> {
   if (!key || !graceUsable(state, keyHash(key), s, now)) return null;
   return {
     valid: true,
-    reason: 'ok',
-    message: MESSAGES.ok,
+    reason: 'OK',
+    message: MESSAGES.OK,
     detail: null,
     graceMode: false,
     checkedAt: iso(state.lastValidAt),
@@ -574,9 +634,13 @@ async function bootFromState(s: LicenseSettings): Promise<LicenseCheck | null> {
 }
 
 /** Lisans durumunu döndürür (denetim kapalı olsa da hesaplar; kapalıysa kimseyi engellemez). */
-export async function licenseCheck(): Promise<LicenseCheck> {
+/** "Durumu Kontrol Et": önbelleği beklemeden yeniden sorar; lic'i korumak için en fazla 10 sn'de bir. */
+const FORCE_MIN_INTERVAL_MS = 10_000;
+
+export async function licenseCheck(opts: { force?: boolean } = {}): Promise<LicenseCheck> {
   const s = licenseSettings();
   const now = Date.now();
+  if (opts.force && cache && now - cache.at >= FORCE_MIN_INTERVAL_MS) return refresh();
   if (cache) {
     const age = now - cache.at;
     if (age < s.ttlMs) return cache.check;
@@ -616,8 +680,8 @@ function toPublic(enabled: boolean, check: LicenseCheck | null, domain: string):
   return {
     enabled,
     valid: enabled ? !!check?.valid : true,
-    reason: check?.reason ?? 'disabled',
-    message: check?.message ?? MESSAGES.disabled,
+    reason: check?.reason ?? 'DISABLED',
+    message: check?.message ?? MESSAGES.DISABLED,
     companyName: info?.companyName ?? null,
     productName: info?.productName ?? null,
     packageName: info?.packageName ?? null,
@@ -631,10 +695,10 @@ function toPublic(enabled: boolean, check: LicenseCheck | null, domain: string):
 }
 
 /** Herkese açık özet. Denetim kapalıyken lisans sunucusuna hiç gidilmez. */
-export async function publicLicenseStatus(): Promise<LicensePublicStatus> {
+export async function publicLicenseStatus(opts: { force?: boolean } = {}): Promise<LicensePublicStatus> {
   const s = licenseSettings();
   if (!s.enabled) return toPublic(false, null, s.domain);
-  return toPublic(true, await licenseCheck(), s.domain);
+  return toPublic(true, await licenseCheck(opts), s.domain);
 }
 
 export interface LicenseAdminInfo extends LicensePublicStatus {
@@ -647,9 +711,9 @@ export interface LicenseAdminInfo extends LicensePublicStatus {
   keyValid: boolean;
 }
 
-export async function adminLicenseInfo(): Promise<LicenseAdminInfo> {
+export async function adminLicenseInfo(opts: { force?: boolean } = {}): Promise<LicenseAdminInfo> {
   const s = licenseSettings();
-  const check = await licenseCheck();
+  const check = await licenseCheck(opts);
   const { key, source } = await loadKeyWithSource(s);
   return {
     ...toPublic(s.enabled, check, s.domain),
@@ -686,14 +750,14 @@ export async function applyLicenseKey(input: unknown): Promise<LicenseCheck> {
   const s = licenseSettings();
   const outcome = await verifyKey(s, key);
   if (outcome.kind === 'unreachable')
-    throw new LicenseKeyError(503, 'Lisans sunucusuna ulaşılamadı. Biraz sonra tekrar deneyin.', 'unreachable');
+    throw new LicenseKeyError(503, 'Lisans sunucusuna ulaşılamadı. Biraz sonra tekrar deneyin.', 'SERVER_UNREACHABLE');
   if (outcome.kind === 'invalid') {
     const reason = outcome.reason;
     const message =
-      reason === 'misconfigured' || reason === 'auth_failed'
+      reason === 'MISCONFIGURED' || reason === 'API_KEY_INVALID'
         ? `${MESSAGES[reason]} Sunucu ayarlarını kontrol edin.`
         : MESSAGES[reason];
-    throw new LicenseKeyError(reason === 'misconfigured' ? 503 : 422, message, reason);
+    throw new LicenseKeyError(reason === 'MISCONFIGURED' ? 503 : 422, message, reason);
   }
   generation += 1;
   let saved = false;
