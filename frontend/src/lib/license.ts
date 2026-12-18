@@ -18,7 +18,32 @@ export type LicenseReason =
   | 'EXPIRED'
   | 'NOT_STARTED'
   | 'SERVICE_DISABLED'
-  | 'SERVER_UNREACHABLE';
+  | 'SERVER_UNREACHABLE'
+  | 'IP_NOT_ALLOWED';
+
+/** lic şablon özellikleri; tanımlı değilse hepsi "kısıtlama yok" (null / false). */
+export interface LicenseFeatures {
+  maxUsers: number | null;
+  minUsers: number | null;
+  demo: { active: boolean; days: number | null; remainingDays: number | null };
+  security: {
+    enabled: boolean;
+    ipRestriction: boolean;
+    allowedIps: string[];
+    onlineVerification: boolean;
+    verificationPeriodDays: number | null;
+    macCheck: boolean;
+    maxDevices: number | null;
+  };
+}
+
+export type LicenseArea = 'customer' | 'staff' | 'admin';
+
+export function licenseArea(pathname: string): LicenseArea {
+  if (pathname === '/menu' || pathname.startsWith('/menu/') || pathname.startsWith('/m/')) return 'customer';
+  if (pathname === '/garson' || pathname.startsWith('/garson/')) return 'staff';
+  return 'admin';
+}
 
 export interface LicenseStatus {
   enabled: boolean;
@@ -34,6 +59,7 @@ export interface LicenseStatus {
   unlimited: boolean;
   checkedAt: string | null;
   graceMode: boolean;
+  features?: LicenseFeatures;
 }
 
 export interface LicenseAdminInfo extends LicenseStatus {
@@ -43,6 +69,7 @@ export interface LicenseAdminInfo extends LicenseStatus {
   keyHint: string | null;
   keySource: 'database' | 'env' | null;
   keyValid: boolean;
+  usage?: { activeStaffCount: number };
 }
 
 /* --------------------------------------------- paylaşılan durum (kilit ekranı) */
@@ -79,7 +106,10 @@ let pending: Promise<void> | null = null;
  */
 export function refreshLicenseStatus(force = false): Promise<void> {
   if (!pending) {
-    pending = fetch(`${API_BASE}/api/public/license${force ? '?refresh=1' : ''}`, { cache: 'no-store' })
+    // Müşteri menüsü IP kısıtlamasından muaftır; sunucu buna göre değerlendirir.
+    const scope = typeof window !== 'undefined' && licenseArea(window.location.pathname) === 'customer' ? 'menu' : 'panel';
+    const query = `?scope=${scope}${force ? '&refresh=1' : ''}`;
+    pending = fetch(`${API_BASE}/api/public/license${query}`, { cache: 'no-store' })
       .then((res) => (res.ok ? (res.json() as Promise<LicenseStatus>) : null))
       .then((s) => {
         if (s && typeof s.valid === 'boolean') setStatus(s);

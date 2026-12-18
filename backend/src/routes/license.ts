@@ -25,7 +25,14 @@ publicLicenseRouter.use((_req, res, next) => {
 });
 
 publicLicenseRouter.get('/', async (req, res) => {
-  res.json(await publicLicenseStatus({ force: req.query.refresh === '1' }));
+  res.json(
+    await publicLicenseStatus({
+      force: req.query.refresh === '1',
+      ip: req.ip,
+      // Müşteri menüsü IP kısıtlamasından muaftır; panel/garson ekranları 'panel' ister.
+      scope: req.query.scope === 'menu' ? 'menu' : 'panel',
+    }),
+  );
 });
 
 /** Kilit ekranından anahtar girişi. Yalnızca lisans geçersizken çalışır. */
@@ -44,7 +51,7 @@ publicLicenseRouter.post('/activate', async (req, res) => {
       .json({ message: 'Lisans zaten etkin. Anahtar yalnızca yönetim panelinden değiştirilebilir.' });
   try {
     await applyLicenseKey(req.body?.expectedKey);
-    res.json(await publicLicenseStatus());
+    res.json(await publicLicenseStatus({ ip: req.ip, scope: 'panel' }));
   } catch (err) {
     sendKeyError(res, err);
   }

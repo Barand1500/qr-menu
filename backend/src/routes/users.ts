@@ -2,6 +2,19 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma.js';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
+import { assertUserCapacity, LicenseUserLimitError } from '../lib/license.js';
+
+/** Lisans paketindeki kullanıcı sınırı doluysa 403 döner; sınır tanımlı değilse hiçbir şey yapmaz. */
+async function userLimitBlocked(res: import('express').Response): Promise<boolean> {
+  try {
+    await assertUserCapacity();
+    return false;
+  } catch (err) {
+    if (!(err instanceof LicenseUserLimitError)) throw err;
+    res.status(403).json({ code: err.code, message: err.message, maxUsers: err.maxUsers });
+    return true;
+  }
+}
 
 const router = Router();
 router.use(authRequired);
@@ -58,6 +71,7 @@ router.post('/', async (req, res) => {
 
   const exists = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
   if (exists) return res.status(400).json({ message: 'Bu e-posta zaten kayıtlı' });
+  if ((isActive ?? true) && (await userLimitBlocked(res))) return;
 
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await prisma.user.create({
@@ -96,6 +110,7 @@ router.put('/:id', async (req, res) => {
   if (phone !== undefined) data.phone = phone || null;
   if (role !== undefined) data.role = role === 'admin' ? 'admin' : 'staff';
   if (isActive !== undefined) data.isActive = Boolean(isActive);
+  if (data.isActive === true && !existing.isActive && (await userLimitBlocked(res))) return;
   if (email !== undefined) {
     const nextEmail = String(email).toLowerCase().trim();
     if (nextEmail !== existing.email) {
@@ -132,6 +147,7 @@ router.patch('/:id/toggle', async (req, res) => {
   const id = Number(req.params.id);
   const existing = await prisma.user.findFirst({ where: { id, restaurantId: restaurantId! } });
   if (!existing) return res.status(404).json({ message: 'Kullanıcı bulunamadı' });
+  if (!existing.isActive && (await userLimitBlocked(res))) return;
 
   const user = await prisma.user.update({
     where: { id },

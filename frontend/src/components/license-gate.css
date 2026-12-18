@@ -344,3 +344,76 @@
     transition: none;
   }
 }
+
+/* Demo lisans bandı: yalnızca lic'te demo tanımlıysa, yerleşimi kaydırmadan üstte */
+.lic-demo {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 2147483000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+  padding: 4px 4px 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #78350f;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  box-shadow: 0 6px 18px -10px rgb(0 0 0 / 0.35);
+  transform: translateX(-50%);
+  animation: lic-demo-in 0.28s ease-out both;
+}
+.lic-demo.is-urgent {
+  color: #7f1d1d;
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+[data-theme='dark'] .lic-demo {
+  color: #fde68a;
+  background: #3a2a0a;
+  border-color: #92400e;
+}
+[data-theme='dark'] .lic-demo.is-urgent {
+  color: #fecaca;
+  background: #3b1111;
+  border-color: #991b1b;
+}
+.lic-demo span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lic-demo button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.lic-demo button:hover {
+  background: rgb(0 0 0 / 0.08);
+}
+.lic-demo button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+@keyframes lic-demo-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lic-demo {
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma.js';
+import { assertUserCapacity, LicenseUserLimitError } from '../lib/license.js';
 import { authRequired, getRestaurantId } from '../lib/auth.js';
 import {
   buildGroupI18n,
@@ -265,6 +266,12 @@ async function createUser(
   const normalizedEmail = email.toLowerCase().trim();
   const exists = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (exists) return { reply: 'Bu e-posta zaten kayıtlı.' };
+  try {
+    await assertUserCapacity();
+  } catch (err) {
+    if (err instanceof LicenseUserLimitError) return { reply: err.message };
+    throw err;
+  }
 
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await prisma.user.create({

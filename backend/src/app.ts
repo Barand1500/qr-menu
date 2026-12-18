@@ -39,6 +39,10 @@ import { licenseGuard } from './lib/license.js';
 
 export function createApp() {
   const app = express();
+  // nginx aynı makinede (127.0.0.1) çalışır: yalnızca ondan gelen X-Forwarded-For'a güvenilir, böylece
+  // req.ip gerçek ziyaretçi IP'si olur (lisans IP kısıtlaması ve deneme sınırları için). Dışarıdan
+  // gönderilen sahte başlıkla IP taklit edilemez. Gerekirse TRUST_PROXY ile değiştirilebilir.
+  app.set('trust proxy', process.env.TRUST_PROXY?.trim() || 'loopback');
 
   app.use((_req, res, next) => {
     // OSM / harita karoları için Referer gönderilebilsin (no-referrer engelini gevşet)

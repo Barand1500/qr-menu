@@ -20,7 +20,7 @@
     "test:contact-card": "node tests/contact-card.test.mjs",
     "test:reviews": "node tests/reviews.test.mjs",
     "test:stamps": "node tests/stamp-cards.test.mjs",
-    "test:license": "node tests/license.test.mjs",
+    "test:license": "node tests/license.test.mjs && node tests/license-features.test.mjs",
     "test:sefim": "node tests/sefim-sync.test.mjs && node tests/sefim-link.test.mjs && node tests/sefim-orders.test.mjs",
     "test:garson": "node tests/garson-board.test.mjs && node tests/garson-code.test.mjs && node tests/table-presence.test.mjs && node tests/table-people.test.mjs",
     "test:translations": "node tests/translations.test.mjs && node tests/translations-db.test.mjs",

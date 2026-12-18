@@ -15,6 +15,19 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { prisma } from './prisma.js';
+import {
+  buildFeatures,
+  graceMsFor,
+  ipAllowed,
+  licenseOwnFeatures,
+  noFeatures,
+  parseFeatureList,
+  publicFeatures,
+  restoreFeatures,
+  type LicenseFeatures,
+} from './license-features.js';
+
+export type { LicenseFeatures } from './license-features.js';
 
 export const LICENSE_KEY_SETTING = 'license_expected_key';
 export const LICENSE_STATE_SETTING = 'license_state';
@@ -44,7 +57,8 @@ export type LicenseReason =
   | 'EXPIRED'
   | 'NOT_STARTED'
   | 'SERVICE_DISABLED'
-  | 'SERVER_UNREACHABLE';
+  | 'SERVER_UNREACHABLE'
+  | 'IP_NOT_ALLOWED';
 
 export interface LicenseInfo {
   companyName: string | null;
@@ -54,6 +68,8 @@ export interface LicenseInfo {
   startsAt: string | null;
   expiresAt: string | null;
   unlimited: boolean;
+  /** Şablon özellikleri; lic'te tanımlı değilse hepsi "kısıtlama yok". */
+  features: LicenseFeatures;
 }
 
 export interface LicenseCheck {
@@ -99,6 +115,7 @@ const MESSAGES: Record<LicenseReason, string> = {
   NOT_STARTED: 'Lisans başlangıç tarihi henüz gelmedi.',
   SERVICE_DISABLED: 'Lisans sunucusu bu alan adına erişim vermedi.',
   SERVER_UNREACHABLE: 'Lisans sunucusuna ulaşılamıyor.',
+  IP_NOT_ALLOWED: 'Bu IP adresinden erişime izin verilmiyor.',
 };
 
 export function licenseMessage(reason: LicenseReason) {
@@ -235,7 +252,12 @@ function recordInfo(l: Obj, customer: Obj | null, domain: string): LicenseInfo {
     startsAt: licenseDay(l.baslangic_tarihi),
     expiresAt: unlimited ? null : licenseDay(l.bitis_tarihi),
     unlimited,
+    features: noFeatures(),
   };
+}
+
+function withFeatures(info: LicenseInfo, lic: Obj, features: Map<string, Obj>): LicenseInfo {
+  return { ...info, features: buildFeatures(lic, features, istanbulDay(), info.expiresAt) };
 }
 
 /** "Askıda", "suresi_dolmus", "Süresi Dolmuş" → "askida", "suresi-dolmus" */
@@ -319,6 +341,40 @@ const remoteMessage = (body: Obj | null) => text(body, 'mesaj', 'message', 'hata
 
 let accountToken: { value: string; at: number; email: string } | null = null;
 
+/** Mod A şablonları: 5 dk bellekte. Hata olursa son başarılı liste (yoksa boş) döner; doğrulamayı bozmaz. */
+const TEMPLATE_TTL_MS = 5 * 60 * 1000;
+let templateCache: { at: number; origin: string; list: Obj[] } | null = null;
+
+async function fetchTemplates(origin: string, token: string): Promise<Obj[]> {
+  if (templateCache && templateCache.origin === origin && Date.now() - templateCache.at < TEMPLATE_TTL_MS)
+    return templateCache.list;
+  const stale = templateCache?.origin === origin ? templateCache.list : [];
+  try {
+    const r = await requestJson(`${origin}/api/sablonlar`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    const raw = Array.isArray(r.body?.veri) ? r.body!.veri : null;
+    if (r.status >= 400 || !raw) return stale;
+    const list = (raw as unknown[]).map(asObj).filter((t): t is Obj => !!t);
+    templateCache = { at: Date.now(), origin, list };
+    return list;
+  } catch {
+    return stale;
+  }
+}
+
+async function accountFeatures(lic: Obj, origin: string, token: string): Promise<Map<string, Obj>> {
+  const merged = new Map<string, Obj>();
+  const templateId = lic.sablon_id;
+  if (templateId != null && String(templateId).trim()) {
+    const list = await fetchTemplates(origin, token);
+    const tpl = list.find((t) => String(t.id ?? t.sablon_id ?? '') === String(templateId));
+    if (tpl) for (const [k, v] of parseFeatureList(tpl.ozellikler)) merged.set(k, v);
+  }
+  for (const [k, v] of licenseOwnFeatures(lic)) merged.set(k, v);
+  return merged;
+}
+
 async function loginAccount(s: LicenseSettings, origin: string): Promise<string | null> {
   const r = await requestJson(`${origin}/api/yetki/giris`, {
     method: 'POST',
@@ -367,7 +423,10 @@ async function verifyWithAccount(s: LicenseSettings, key: string): Promise<Outco
   if (!matching.length) return { kind: 'invalid', reason: 'KEY_MISMATCH' };
   const judged = matching.map((l) => ({ l, reason: recordReason(l, today, true) }));
   const good = judged.find((j) => j.reason === 'OK');
-  if (good) return { kind: 'valid', info: recordInfo(good.l, null, s.domain) };
+  if (good) {
+    const features = await accountFeatures(good.l, origin, token);
+    return { kind: 'valid', info: withFeatures(recordInfo(good.l, null, s.domain), good.l, features) };
+  }
   judged.sort((a, b) => (REASON_RANK[a.reason] ?? 9) - (REASON_RANK[b.reason] ?? 9));
   const best = judged[0]!;
   return { kind: 'invalid', reason: best.reason, info: recordInfo(best.l, null, s.domain) };
@@ -396,7 +455,7 @@ async function verifyWithApiKey(s: LicenseSettings, key: string): Promise<Outcom
     return { kind: 'invalid', reason: 'SERVICE_DISABLED', detail };
   }
   // Erişim verilmese bile kayıt dönerse durumu ve bilgileri kilit ekranında gösterilir.
-  const info = recordInfo(lic, asObj(data?.musteri), s.domain);
+  const info = withFeatures(recordInfo(lic, asObj(data?.musteri), s.domain), lic, licenseOwnFeatures(lic));
   if (!sameKey(lic.lisans_anahtari, key)) return { kind: 'invalid', reason: 'KEY_MISMATCH' };
   const reason = recordReason(lic, istanbulDay(), false);
   if (reason !== 'OK') return { kind: 'invalid', reason, info, detail };
@@ -483,7 +542,12 @@ async function loadState(): Promise<StoredState | null> {
     const raw = await readSetting(LICENSE_STATE_SETTING);
     const o = raw ? asObj(JSON.parse(raw)) : null;
     if (o && typeof o.lastValidAt === 'number' && typeof o.keyHash === 'string') {
-      lastValid = { lastValidAt: o.lastValidAt, keyHash: o.keyHash, info: (asObj(o.info) as LicenseInfo | null) ?? null };
+      const info = asObj(o.info) as LicenseInfo | null;
+      lastValid = {
+        lastValidAt: o.lastValidAt,
+        keyHash: o.keyHash,
+        info: info ? { ...info, features: restoreFeatures(info.features) } : null,
+      };
       statePersistedAt = Date.now();
     }
   } catch (err) {
@@ -517,7 +581,7 @@ function graceUsable(state: StoredState | null, hash: string, s: LicenseSettings
     !!state &&
     state.keyHash === hash &&
     state.lastValidAt <= now + CLOCK_SKEW_MS &&
-    now - state.lastValidAt <= s.graceMs
+    now - state.lastValidAt <= graceMsFor(state.info?.features, s.graceMs)
   );
 }
 
@@ -673,6 +737,7 @@ export interface LicensePublicStatus {
   unlimited: boolean;
   checkedAt: string | null;
   graceMode: boolean;
+  features: LicenseFeatures;
 }
 
 function toPublic(enabled: boolean, check: LicenseCheck | null, domain: string): LicensePublicStatus {
@@ -691,14 +756,28 @@ function toPublic(enabled: boolean, check: LicenseCheck | null, domain: string):
     unlimited: !!info?.unlimited,
     checkedAt: check?.checkedAt ?? null,
     graceMode: !!check?.graceMode,
+    features: publicFeatures(enabled ? info?.features : null),
   };
 }
 
+/** Müşteri menüsü uçları: IP kısıtlaması bunlara uygulanmaz (müşteriler kendi bağlantılarından gelir). */
+const CUSTOMER_API_PREFIXES = ['/menu', '/customer', '/map-tiles'];
+const isCustomerApi = (p: string) => CUSTOMER_API_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`));
+
+function ipBlockedStatus(base: LicensePublicStatus): LicensePublicStatus {
+  return { ...base, valid: false, reason: 'IP_NOT_ALLOWED', message: MESSAGES.IP_NOT_ALLOWED };
+}
+
 /** Herkese açık özet. Denetim kapalıyken lisans sunucusuna hiç gidilmez. */
-export async function publicLicenseStatus(opts: { force?: boolean } = {}): Promise<LicensePublicStatus> {
+export async function publicLicenseStatus(
+  opts: { force?: boolean; ip?: string; scope?: 'menu' | 'panel' } = {},
+): Promise<LicensePublicStatus> {
   const s = licenseSettings();
   if (!s.enabled) return toPublic(false, null, s.domain);
-  return toPublic(true, await licenseCheck(opts), s.domain);
+  const check = await licenseCheck(opts);
+  const status = toPublic(true, check, s.domain);
+  if (check.valid && opts.scope !== 'menu' && !ipAllowed(check.info?.features, opts.ip)) return ipBlockedStatus(status);
+  return status;
 }
 
 export interface LicenseAdminInfo extends LicensePublicStatus {
@@ -709,6 +788,12 @@ export interface LicenseAdminInfo extends LicensePublicStatus {
   keySource: 'database' | 'env' | null;
   /** Denetim kapalıyken de anahtarın lic'te geçerli olup olmadığı */
   keyValid: boolean;
+  usage: { activeStaffCount: number };
+}
+
+/** Lisans kapsamındaki aktif panel kullanıcıları (müşteri hesapları hariç). */
+export async function activeStaffCount(): Promise<number> {
+  return prisma.user.count({ where: { isActive: true } });
 }
 
 export async function adminLicenseInfo(opts: { force?: boolean } = {}): Promise<LicenseAdminInfo> {
@@ -725,7 +810,29 @@ export async function adminLicenseInfo(opts: { force?: boolean } = {}): Promise<
     keyHint: key ? `•••• ${key.slice(-4)}` : null,
     keySource: source,
     keyValid: check.valid,
+    features: check.info?.features ?? noFeatures(),
+    usage: { activeStaffCount: await activeStaffCount().catch(() => 0) },
   };
+}
+
+export class LicenseUserLimitError extends Error {
+  code = 'LICENSE_USER_LIMIT_REACHED';
+  constructor(public maxUsers: number) {
+    super(`Lisans paketinizin maksimum kullanıcı sınırına (${maxUsers}) ulaştınız.`);
+  }
+}
+
+/**
+ * Yeni panel kullanıcısı eklemeden / pasif kullanıcıyı aktif etmeden önce çağrılır.
+ * Sınır yalnızca denetim açık, lisans geçerli ve şablonda kullanıcı sayısı tanımlıysa uygulanır.
+ * Mevcut kullanıcıların girişine dokunmaz.
+ */
+export async function assertUserCapacity(): Promise<void> {
+  if (!licenseSettings().enabled) return;
+  const check = await licenseCheck();
+  const max = check.valid ? (check.info?.features?.maxUsers ?? null) : null;
+  if (max == null) return;
+  if ((await activeStaffCount()) >= max) throw new LicenseUserLimitError(max);
 }
 
 export class LicenseKeyError extends Error {
@@ -782,12 +889,17 @@ export function licenseGuard(req: Request, res: Response, next: NextFunction) {
   if (p === '/health' || p === '/public' || p.startsWith('/public/')) return next();
   licenseCheck()
     .then((check) => {
-      if (check.valid) return next();
+      const reason: LicenseReason | null = !check.valid
+        ? check.reason
+        : !isCustomerApi(p) && !ipAllowed(check.info?.features, req.ip)
+          ? 'IP_NOT_ALLOWED'
+          : null;
+      if (!reason) return next();
       res.setHeader('Cache-Control', 'no-store');
       res.status(403).json({
         code: 'LICENSE_INVALID',
-        message: 'Lisans doğrulanamadı.',
-        details: { reason: check.reason },
+        message: reason === 'IP_NOT_ALLOWED' ? MESSAGES.IP_NOT_ALLOWED : 'Lisans doğrulanamadı.',
+        details: { reason },
       });
     })
     .catch(next);
@@ -815,6 +927,7 @@ export function resetLicenseForTests() {
   inflight = null;
   generation = 0;
   accountToken = null;
+  templateCache = null;
   memoryKey = null;
   lastValid = null;
   stateLoaded = false;

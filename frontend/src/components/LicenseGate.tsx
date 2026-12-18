@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ComponentType, type FormEvent,
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Ban,
+  X,
   CalendarClock,
   CalendarX,
   CirclePause,
@@ -19,6 +20,7 @@ import {
   activateLicense,
   formatLicenseDay,
   isLicenseLocked,
+  licenseArea,
   refreshLicenseStatus,
   useLicenseStatus,
   type LicenseReason,
@@ -26,13 +28,6 @@ import {
 } from '@/lib/license';
 import './license-gate.css';
 
-type Area = 'customer' | 'staff' | 'admin';
-
-function areaOf(pathname: string): Area {
-  if (pathname === '/menu' || pathname.startsWith('/menu/') || pathname.startsWith('/m/')) return 'customer';
-  if (pathname === '/garson' || pathname.startsWith('/garson/')) return 'staff';
-  return 'admin';
-}
 
 /**
  * Lisans geçersizken uygulamanın yerine geçer:
@@ -45,6 +40,15 @@ export default function LicenseGate({ children }: { children: ReactNode }) {
   const status = useLicenseStatus();
   const locked = isLicenseLocked(status);
   const { pathname } = useLocation();
+  const area = licenseArea(pathname);
+  const firstArea = useRef(area);
+
+  // Ekran türü değişince (menü ↔ panel) durum yeniden sorulur: IP kısıtlaması yalnızca panelde geçerli.
+  useEffect(() => {
+    if (firstArea.current === area) return;
+    firstArea.current = area;
+    void refreshLicenseStatus();
+  }, [area]);
 
   useEffect(() => {
     if (!locked) return;
@@ -57,8 +61,15 @@ export default function LicenseGate({ children }: { children: ReactNode }) {
     };
   }, [locked]);
 
-  if (!locked) return <>{children}</>;
-  const area = areaOf(pathname);
+  if (!locked)
+    return (
+      <>
+        {area === 'admin' && status?.features?.demo?.active === true && (
+          <DemoBanner remainingDays={status.features.demo.remainingDays} />
+        )}
+        {children}
+      </>
+    );
   if (area === 'customer') return <UnavailableScreen />;
   if (area === 'staff') return <StaffLockedScreen />;
   return <AdminLockScreen status={status!} />;
@@ -138,6 +149,14 @@ const VIEWS: Record<LicenseReason, LockView> = {
     title: 'Sunucu Erişimi Reddedildi',
     action: 'check',
     hint: 'Sunucudaki lisans ayarlarını kontrol edin.',
+  },
+  IP_NOT_ALLOWED: {
+    tone: 'rose',
+    icon: ShieldAlert,
+    badge: 'IP kısıtlaması',
+    title: 'IP Erişim Kısıtlaması',
+    action: 'check',
+    hint: 'Yönetim paneline yalnızca lisansta izin verilen ağlardan erişilebilir.',
   },
   MISCONFIGURED: {
     tone: 'rose',
@@ -227,6 +246,45 @@ function AdminLockScreen({ status }: { status: LicenseStatus }) {
         {showKey && <KeyForm autoFocus={view.action === 'key' ? true : 'reveal'} />}
       </section>
     </main>
+  );
+}
+
+const DEMO_HIDDEN_KEY = 'license_demo_banner_hidden';
+
+/** Yalnızca lic'te demo lisans tanımlıysa: üstte ince, kapatılabilir bant (bu oturum için gizlenir). */
+function DemoBanner({ remainingDays }: { remainingDays: number | null }) {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return sessionStorage.getItem(DEMO_HIDDEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (hidden) return null;
+  const text =
+    remainingDays == null
+      ? 'Demo Lisans'
+      : remainingDays === 0
+        ? 'Demo Lisans — bugün bitiyor'
+        : `Demo Lisans — ${remainingDays} gün kaldı`;
+  return (
+    <div className={`lic-demo${remainingDays != null && remainingDays <= 3 ? ' is-urgent' : ''}`} role="status">
+      <span>{text}</span>
+      <button
+        type="button"
+        aria-label="Demo uyarısını kapat"
+        onClick={() => {
+          setHidden(true);
+          try {
+            sessionStorage.setItem(DEMO_HIDDEN_KEY, '1');
+          } catch {
+            /* yok say */
+          }
+        }}
+      >
+        <X size={14} aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 

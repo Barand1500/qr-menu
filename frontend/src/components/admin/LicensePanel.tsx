@@ -35,6 +35,36 @@ function remaining(info: LicenseAdminInfo) {
   return `${days} gün · ${date}`;
 }
 
+/** Yalnızca lic'te tanımlı özellikler için ek satırlar; tanımlı değilse hiçbir satır eklenmez. */
+function featureRows(info: LicenseAdminInfo): [string, string][] {
+  const f = info.features;
+  if (!f) return [];
+  const rows: [string, string][] = [];
+  if (f.maxUsers != null) {
+    const used = info.usage?.activeStaffCount ?? 0;
+    rows.push(['Kullanıcı Limiti', `${used} / ${f.maxUsers}${used >= f.maxUsers ? ' · dolu' : ''}`]);
+  }
+  if (f.demo.active) {
+    const left = f.demo.remainingDays;
+    rows.push([
+      'Lisans Türü',
+      left == null ? 'Demo' : left === 0 ? 'Demo · bugün bitiyor' : `Demo · ${left} gün kaldı`,
+    ]);
+  }
+  if (f.security.enabled) {
+    const s = f.security;
+    const parts: string[] = [];
+    if (s.ipRestriction)
+      parts.push(s.allowedIps.length ? `IP kısıtlaması: ${s.allowedIps.join(', ')}` : 'IP kısıtlaması (IP listesi boş, uygulanmıyor)');
+    if (s.onlineVerification && s.verificationPeriodDays != null)
+      parts.push(`Çevrimiçi doğrulama: lisans sunucusuna ulaşılamazsa ${s.verificationPeriodDays} gün tolerans`);
+    if (s.macCheck) parts.push('MAC kontrolü');
+    if (s.maxDevices != null) parts.push(`En fazla ${s.maxDevices} cihaz`);
+    rows.push(['Güvenlik Politikası', parts.join(' · ') || 'Tanımlı']);
+  }
+  return rows;
+}
+
 const TONE_ICON = { ok: CircleCheck, warn: Clock3, bad: CircleAlert, off: CircleDashed } as const;
 
 /** Ayarlar > Bağlantılar > Lisans ve Destek: yalnızca yöneticiye görünür. */
@@ -90,6 +120,7 @@ export default function LicensePanel({ toast }: { toast: (text: string, error?: 
     ['Lisanslı Alan Adı', info.domain || '—'],
     ['Başlangıç', formatLicenseDay(info.startsAt) || '—'],
     ['Kalan Süre / Bitiş', remaining(info)],
+    ...featureRows(info),
     ['Son Kontrol', formatLicenseCheckTime(info.checkedAt) || '—'],
     ['Kayıtlı Anahtar', info.keyHint || 'Girilmemiş'],
   ];
